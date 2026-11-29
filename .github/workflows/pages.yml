@@ -36,6 +36,14 @@ jobs:
           fi
           rm -rf _site/__MACOSX
           find _site -name '.DS_Store' -delete
+          # Extra files in overlay/ are added on top of the zips and linked from the home page
+          # (e.g. overlay/reviews.css + overlay/reviews.js: the reviews carousel). Upload a new
+          # docs.zip as usual; these keep applying. Delete a file from overlay/ to remove it.
+          if [ -d overlay ]; then
+            mkdir -p _site/overlay && cp -R overlay/. _site/overlay/
+            for f in overlay/*.css; do if [ -e "$f" ]; then sed -i "s#</head>#<link rel=\"stylesheet\" href=\"$f\"></head>#" _site/index.html; fi; done
+            for f in overlay/*.js; do if [ -e "$f" ]; then sed -i "s#</body>#<script src=\"$f\" defer></script></body>#" _site/index.html; fi; done
+          fi
           # While holding/index.html exists, crt.rw shows the "coming soon" page and the
           # full site lives at crt.rw/preview/ (hidden from search engines).
           # To launch the full site, delete the holding folder on GitHub.
