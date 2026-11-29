@@ -41,8 +41,8 @@ jobs:
           # docs.zip as usual; these keep applying. Delete a file from overlay/ to remove it.
           if [ -d overlay ]; then
             mkdir -p _site/overlay && cp -R overlay/. _site/overlay/
-            for f in overlay/*.css; do if [ -e "$f" ]; then sed -i "s#</head>#<link rel=\"stylesheet\" href=\"$f\"></head>#" _site/index.html; fi; done
-            for f in overlay/*.js; do if [ -e "$f" ]; then sed -i "s#</body>#<script src=\"$f\" defer></script></body>#" _site/index.html; fi; done
+            for f in overlay/*.css; do if [ -e "$f" ]; then sed -i "s#</head>#<link rel=\"stylesheet\" href=\"$f?v=${GITHUB_SHA::7}\"></head>#" _site/index.html; fi; done
+            for f in overlay/*.js; do if [ -e "$f" ]; then sed -i "s#</body>#<script src=\"$f?v=${GITHUB_SHA::7}\" defer></script></body>#" _site/index.html; fi; done
           fi
           # While holding/index.html exists, crt.rw shows the "coming soon" page and the
           # full site lives at crt.rw/preview/ (hidden from search engines).
