@@ -1,0 +1,76 @@
+/* Reviews carousel (2026-11-29). Layout inspired by 250brands.com: arrows, three cards per view,
+   quote mark, person + service tag in the footer. Loaded after site.min.css by the deploy workflow. */
+.rvx{--rvx-gap:16px;--rvx-per:3;position:relative}
+.rvx .rvx-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 20px}
+.rvx .rvx-head .hx-words-h{margin:0}
+.rvx .rvx-kicker{display:block;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--magenta,#d4195a)}
+.rvx .rvx-nav{display:flex;gap:8px;flex:none}
+.rvx .rvx-btn{width:44px;height:44px;border-radius:50%;border:1px solid rgba(20,26,46,.14);background:#fff;color:var(--navy,#26335f);display:grid;place-items:center;cursor:pointer;transition:background .2s,color .2s,border-color .2s,opacity .2s}
+.rvx .rvx-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rvx .rvx-btn:hover:not([aria-disabled="true"]){background:var(--navy,#26335f);border-color:var(--navy,#26335f);color:#fff}
+.rvx .rvx-btn:focus-visible{outline:2px solid var(--magenta,#d4195a);outline-offset:2px}
+.rvx .rvx-btn[aria-disabled="true"]{opacity:.35;cursor:default}
+
+/* Track: native horizontal scrolling with snap, so phones can swipe */
+.rvx .rv3-grid,.rvx .rv3-grid:has(>.rv3-card:nth-child(2):last-child),.rvx .rv3-grid:has(>.rv3-card:only-child){
+  display:flex!important;gap:var(--rvx-gap);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-behavior:smooth;
+  max-width:none;margin:0;padding:4px 2px 6px;grid-template-columns:none;scrollbar-width:none;align-items:stretch}
+.rvx .rv3-grid::-webkit-scrollbar{display:none}
+.rvx .rv3-grid:focus-visible{outline:2px solid var(--magenta,#d4195a);outline-offset:4px;border-radius:22px}
+@media (prefers-reduced-motion:reduce){.rvx .rv3-grid{scroll-behavior:auto}}
+
+/* Card */
+.rvx .rv3-card,.rvx .rv3-grid>.rv3-card:only-child{
+  flex:0 0 calc((100% - (var(--rvx-per) - 1) * var(--rvx-gap)) / var(--rvx-per));scroll-snap-align:start;
+  display:flex;flex-direction:column;gap:14px;height:auto;min-height:0;text-align:left;align-items:stretch;
+  padding:24px 24px 20px;border-radius:20px;background:#fff;border:1px solid rgba(20,26,46,.08);box-shadow:0 1px 2px rgba(20,26,46,.04);
+  transition:border-color .25s,box-shadow .25s,transform .25s}
+.rvx .rv3-card:hover{border-color:rgba(212,25,90,.28);box-shadow:0 14px 34px rgba(20,26,46,.08);transform:translateY(-2px)}
+.rvx .rv3-card:before{content:none}
+.rvx .rv3-top{display:flex;align-items:center;justify-content:space-between;min-height:0}
+.rvx .rvx-mark{width:30px;height:30px;color:var(--magenta,#d4195a)}
+.rvx .rvx-mark svg{width:100%;height:100%;fill:currentColor}
+.rvx .rv3-card blockquote,.rvx .rv3-grid>.rv3-card:only-child blockquote{
+  margin:0;font-size:16.5px;line-height:1.6;font-weight:500;letter-spacing:0;color:var(--ink,#151413);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden;max-height:none}
+.rvx .rv3-card.is-open blockquote{-webkit-line-clamp:unset;display:block}
+.rvx .rv3-more{margin:-4px 0 0;font-size:13px;color:var(--navy,#26335f)}
+.rvx .rv3-foot,.rvx .rv3-grid>.rv3-card:only-child .rv3-foot{
+  display:flex;flex-direction:row;align-items:center;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid rgba(20,26,46,.08)}
+.rvx .rvx-av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;letter-spacing:.02em;color:#fff;background:var(--navy,#26335f)}
+.rvx .rvx-av.t1{background:var(--magenta,#d4195a)}
+.rvx .rvx-av.t2{background:var(--gold,#edb232);color:#2a2100}
+.rvx .rvx-av.t3{background:#151413}
+.rvx .rv3-who,.rvx .rv3-grid>.rv3-card:only-child .rv3-who{flex:1;min-width:0;text-align:left}
+.rvx .rv3-who strong{font-size:14.5px}
+.rvx .rvx-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.rvx .rvx-tag{display:inline-block;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:rgba(38,51,95,.08);color:var(--navy,#26335f)}
+.rvx .rvx-tag.k-photo-video{background:rgba(212,25,90,.09);color:#a3123f}
+.rvx .rvx-tag.k-branding{background:rgba(237,178,50,.2);color:#6b4d00}
+.rvx .rvx-tag.k-social{background:rgba(38,51,95,.09);color:var(--navy,#26335f)}
+.rvx .rvx-tag.k-web{background:#eceae4;color:#151413}
+.rvx .rv3-link{font-size:13px}
+
+/* Last card: invite a review */
+.rvx .rvx-ask{flex:0 0 calc((100% - (var(--rvx-per) - 1) * var(--rvx-gap)) / var(--rvx-per));scroll-snap-align:start;list-style:none;
+  display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px;border-radius:20px;
+  background:var(--navy,#26335f);color:#fff}
+.rvx .rvx-ask b{font-size:clamp(20px,2vw,24px);line-height:1.25;letter-spacing:-.02em}
+.rvx .rvx-ask p{margin:0;font-size:14.5px;line-height:1.55;color:rgba(255,255,255,.78)}
+.rvx .rvx-ask a{align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:11px 18px;border-radius:999px;background:#fff;color:var(--navy,#26335f);font-size:14px;font-weight:700;text-decoration:none;transition:background .2s,color .2s}
+.rvx .rvx-ask a:hover{background:var(--magenta,#d4195a);color:#fff}
+.rvx.has-ask .rv3-ask-line{display:none}
+
+/* Progress bar under the track */
+.rvx .rvx-bar{position:relative;height:3px;margin:18px 0 0;border-radius:3px;background:rgba(20,26,46,.08);overflow:hidden}
+.rvx .rvx-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--magenta,#d4195a);transition:left .15s linear,width .15s linear}
+.rvx.no-scroll .rvx-bar,.rvx.no-scroll .rvx-nav{display:none}
+
+@media (max-width:980px){.rvx{--rvx-per:2}}
+@media (max-width:640px){
+  .rvx{--rvx-per:1.12;--rvx-gap:12px}
+  .rvx .rvx-btn{width:38px;height:38px}
+  .rvx .rv3-card{padding:20px 18px 16px}
+  .rvx .rv3-card blockquote{font-size:15.5px}
+  .rvx .rv3-card .rvx-tag{display:none}
+}
