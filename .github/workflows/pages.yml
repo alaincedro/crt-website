@@ -55,6 +55,8 @@ jobs:
             find _site/preview -name '*.html' -exec sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' {} +
             printf 'User-agent: *\nAllow: /\nDisallow: /preview/\n' > _site/robots.txt
           fi
+          # Logo case studies show as presentations: patch/deck.js is added to every work page.
+          if [ -d patch ]; then mkdir -p _site/patch && cp -R patch/. _site/patch/; for f in _site/work-*/index.html _site/case/index.html; do if [ -f "$f" ]; then sed -i "s#</body>#<script src=\"../patch/deck.js?v=${GITHUB_SHA::7}\" defer></script></body>#" "$f"; fi; done; fi
           touch _site/.nojekyll
           test -f _site/index.html
 
