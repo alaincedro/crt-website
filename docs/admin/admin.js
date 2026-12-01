@@ -620,7 +620,7 @@
     while(all[slug] || caseSeed[slug]) slug = base + '-' + n++;
     const maxOrder = Math.max(-1, ...Object.values(all).map(e => e && e.order != null ? e.order : -1));
     all[slug] = {v: 2, title, category, kicker: '', headline: '', summary: '', cover: null, facts: {client: title, type: '', location: 'Kigali', date: new Date().toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}), services: ''},
-                 brief: '', approach: '', results: [], gallery_title: 'The work, up close.', video: null, videos: [], services: [], industries: [], photos: [], review: null, credits: [], published: false, order: maxOrder + 1, created: new Date().toISOString(), seeded: 1};
+                 brief: '', approach: '', results: [], gallery_title: '', video: null, videos: [], services: [], industries: [], photos: [], review: null, credits: [], published: false, order: maxOrder + 1, created: new Date().toISOString(), seeded: 1};
     $('#new-work').hidden = true;
     rebuildCaseList(); await saveCases('Work added as hidden. Fill it in, then tick “Show this work on the website”.');
     openCase(slug);
