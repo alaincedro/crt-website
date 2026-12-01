@@ -1794,7 +1794,7 @@ window.workTypes = function(services, industries, group, kicker){
     st = {a: '', t: '', s: ''};
     decodeURIComponent(h || '').replace(/^#/, '').split('/').forEach(p => { p = ALIAS[p] !== undefined ? ALIAS[p] : p;
       if(p.startsWith('for-')){ const v = p.slice(4); if(v === 'weddings') st.a = 'weddings'; else if(ind && [...ind.options].some(o => o.value === v)) st.s = v; }
-      else if(AUD.includes(p)) st.a = p; else if(TYPES.includes(p)) st.t = p; });
+      else if(AUD.includes(p)) st.a = p; else if(TYPES.includes(p) && say.querySelector('[data-wk-type]')) st.t = p; });
     if(ind) ind.value = st.s;
     render(false);
   }
