@@ -1318,17 +1318,28 @@ document.addEventListener('click', e => {
     // Photo tour (2026-12-02), as on an Airbnb listing's "Show all photos": a row of labelled thumbnails, one per
     // group (wedding days, printed/designs), then each group as a section: its name on the left, its photos on the
     // right. Landscapes run full width; portraits sit in pairs (a portrait waits for the next one, landscapes don't wait).
+    // Rows that always fill the width (2026-12-02): a row is 4 units; a landscape (3:2) takes 2, a portrait (3:4) takes 1,
+    // so 2 landscapes, 4 portraits or 1 landscape + 2 portraits come out the same width and the same height.
+    // A portrait may step in to fill a gap a landscape can't; a short last row stretches to the full width
+    // (its column count = its units), and a lone last portrait joins the row before it.
     function tourGrid(photos){
-      const out = []; let pend = null;
-      const tile = (p, k) => { const big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160);
-        return `<figure class="cs-tile pt-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) ${k === 'is-wide' ? '100vw' : '50vw'}, ${k === 'is-wide' ? '760px' : '380px'}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; };
-      photos.forEach(p => {
-        const land = p.w && p.h ? p.w > p.h * 1.1 : false;
-        if(land){ out.push(tile(p, 'is-wide')); return; }
-        if(pend){ out.push(tile(pend, 'is-half'), tile(p, 'is-half')); pend = null; } else pend = p;
-      });
-      if(pend) out.push(tile(pend, 'is-half'));
-      return `<div class="cs-gallery pt-grid">${out.join('')}</div>`;
+      const items = photos.map(p => ({p, u: p.w && p.h && p.w > p.h * 1.1 ? 2 : 1})), rows = [];
+      while(items.length){
+        const row = []; let used = 0;
+        while(items.length && used < 4){
+          let i = items.findIndex(x => x.u <= 4 - used);
+          if(i < 0) break;
+          if(i > 0 && items[0].u > 4 - used && items.slice(0, i).some(x => x.u <= 4 - used)) i = 0;
+          const it = items.splice(i, 1)[0]; row.push(it); used += it.u;
+        }
+        rows.push(row);
+      }
+      const last = rows[rows.length - 1];
+      if(rows.length > 1 && last.length === 1 && last[0].u === 1) rows[rows.length - 2].push(rows.pop()[0]);
+      const tile = it => { const p = it.p, k = it.u === 2 ? 'is-wide' : 'is-half', big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160);
+        return `<figure class="cs-tile pt-t ${k}" style="grid-column:span ${it.u}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) ${it.u === 2 ? '100vw' : '50vw'}, ${it.u === 2 ? '500px' : '250px'}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; };
+      return `<div class="cs-gallery pt-grid">${rows.map(r => { const units = r.reduce((n, x) => n + x.u, 0), por = r.filter(x => x.u === 1).length;
+        return `<div class="pt-row${por ? '' : ' all-wide'}${por % 2 ? ' odd-p' : ''}" style="grid-template-columns:repeat(${units},minmax(0,1fr))">${r.map(tile).join('')}</div>`; }).join('')}</div>`;
     }
     function tourGroups(c, photos){
       if(c.category === 'weddings' && Array.isArray(c.days) && c.days.length){
