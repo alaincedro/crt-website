@@ -1322,6 +1322,30 @@ document.addEventListener('click', e => {
     // so 2 landscapes, 4 portraits or 1 landscape + 2 portraits come out the same width and the same height.
     // A portrait may step in to fill a gap a landscape can't; a short last row stretches to the full width
     // (its column count = its units), and a lone last portrait joins the row before it.
+    // Work backbones (2026-12-02): one template, six kinds, chosen only from what the dashboard holds
+    // (the work's section and its main service), so a work added in /admin gets the right layout with no code.
+    const KINDS = {
+      wedding: {steps: ['Their story', 'How we covered it', 'What they received'], facts: ['Couple', 'Where', 'When', 'Coverage'], filmFirst: true, film: 'Their wedding film.', fit: 'cover'},
+      event:   {steps: ['The event', 'How we covered it', 'What we delivered'], facts: ['Client', 'Where', 'When', 'Coverage'], filmFirst: true, film: 'The highlight video.', fit: 'cover'},
+      brand:   {steps: ['The challenge', 'The idea', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'In motion.', fit: 'contain', designsFirst: true},
+      social:  {steps: ['The challenge', 'The system', 'What we deliver'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: true, film: 'Reels and videos.', fit: 'feed'},
+      web:     {steps: ['The challenge', 'What we built', 'What’s on the site'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'Walk-through.', fit: 'contain'},
+      photo:   {steps: ['The challenge', 'What we did', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'Watch it in motion.', fit: 'cover'}
+    };
+    function kindOf(c){
+      const s0 = (Array.isArray(c.services) && c.services[0]) || '';
+      if(c.category === 'weddings') return 'wedding';
+      if(s0 === 'branding' || s0 === 'graphic-design') return 'brand';
+      if(s0 === 'social') return 'social';
+      if(s0 === 'web') return 'web';
+      if(c.category === 'events') return 'event';
+      return 'photo';
+    }
+    // Social media: a feed like an Instagram profile, three across at 4:5, in the order posted
+    function feedGrid(photos){
+      return `<div class="cs-gallery pt-feed">${photos.map(p => { const big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160);
+        return `<figure class="cs-tile pt-t" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(sm || big)}" alt="${esc(cap)}" loading="lazy" decoding="async"></figure>`; }).join('')}</div>`;
+    }
     function tourGrid(photos){
       const items = photos.map(p => ({p, u: p.w && p.h && p.w > p.h * 1.1 ? 2 : 1})), rows = [];
       while(items.length){
@@ -1349,7 +1373,7 @@ document.addEventListener('click', e => {
         if(g.length > 1) return g;
       }
       const pr = photos.filter(p => photoGroup(p) === 'print'), de = photos.filter(p => photoGroup(p) === 'design');
-      if(pr.length && de.length) return [['tour-print', 'Printed and in place', pr], ['tour-design', 'The designs', de]];
+      if(pr.length && de.length) return KINDS[kindOf(c)].designsFirst ? [['tour-design', 'The designs', de], ['tour-print', 'In use', pr]] : [['tour-print', 'Printed and in place', pr], ['tour-design', 'The designs', de]];
       return [['tour-all', '', photos]];
     }
     function photoTour(c, photos, title){
@@ -1357,7 +1381,7 @@ document.addEventListener('click', e => {
       const index = g.length > 1 ? `<nav class="pt-index" aria-label="Photo tour">${g.map(([id, name, list]) => { const f = list[0], im = safeUrl(f.sm || f.url);
         return `<a href="#${id}"><span class="pt-index-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
       const secs = g.map(([id, name, list]) => { const label = name || (g.length === 1 ? title : '');
-        return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${n(list.length)}</span>` : ''}</div>` : ''}${tourGrid(list)}</div>`; }).join('');
+        return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${n(list.length)}</span>` : ''}</div>` : ''}${KINDS[kindOf(c)].fit === 'feed' ? feedGrid(list) : tourGrid(list)}</div>`; }).join('');
       return index + secs;
     }
     function galleryHTML(photos){
@@ -1404,12 +1428,12 @@ document.addEventListener('click', e => {
       lastDraw = [c, index];
       if(!c || !c.title){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t here.</h1><p>It may have moved or been taken down.</p><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
       if(c.published === false && !preview){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t public yet.</h1><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
-      const cat = CAT[c.category] || CAT.business, f = c.facts || {};
+      const cat = CAT[c.category] || CAT.business, f = c.facts || {}, kind = kindOf(c), K = KINDS[kind];
       const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (() => { const b = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''); return (c.photos || []).some(p => p && safeUrl(p.url) && (!cover || b(p.url) !== b(cover.url))); })() ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
       const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${esc(safeUrl(cover.url))} 1600w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
-      const facts = [['Client', T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], ['Location', f.location], ['Year', (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], ['Services', f.services]].filter(([, v]) => T(v));
+      const facts = [[K.facts[0], T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], [K.facts[1], f.location], [K.facts[2], kind === 'wedding' || kind === 'event' ? f.date : (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], [K.facts[3], f.services]].filter(([, v]) => T(v));
       const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
       const base = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''), seen = new Set(cover ? [base(cover.url)] : []);
       const allPhotos = (c.photos || []).filter(p => p && safeUrl(p.url));
@@ -1437,6 +1461,8 @@ document.addEventListener('click', e => {
       const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p><p class="cs3-card-p">${esc(off[1])}</p>
         <a class="btn" href="${esc(bookUrl)}" data-track="case_card_book">Book</a><a class="btn secondary" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
         <p class="cs3-card-s">Your exact price in writing, usually within 2 hours. Nothing is booked until you confirm.</p><a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
+      const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
+      main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       main.innerHTML = `
 <section class="cs3-hero"><div class="cs2-wrap">
   <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
@@ -1444,14 +1470,15 @@ document.addEventListener('click', e => {
   <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
   ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
 </div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
+${K.filmFirst ? filmHTML : ''}
 <section class="cs3-over"><div class="cs2-wrap cs3-over-in${facts.length || T(c.brief) || T(c.approach) || results.length || rv ? '' : ' is-solo'}"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${T(c.brief) || T(c.approach) || results.length ? `<div class="cs3-story"><ol class="cs3-steps">
-  ${T(c.brief) ? `<li><span class="cs3-num">01</span><h3>The challenge</h3><p>${esc(T(c.brief))}</p></li>` : ''}
-  ${T(c.approach) ? `<li><span class="cs3-num">02</span><h3>What we did</h3><p>${esc(T(c.approach))}</p></li>` : ''}
-  ${results.length ? `<li><span class="cs3-num">03</span><h3>What we delivered</h3><ul class="cs3-checks">${results.map(r => `<li>${esc(r)}</li>`).join('')}</ul></li>` : ''}
+  ${T(c.brief) ? `<li><span class="cs3-num">01</span><h3>${esc(K.steps[0])}</h3><p>${esc(T(c.brief))}</p></li>` : ''}
+  ${T(c.approach) ? `<li><span class="cs3-num">02</span><h3>${esc(K.steps[1])}</h3><p>${esc(T(c.approach))}</p></li>` : ''}
+  ${results.length ? `<li><span class="cs3-num">03</span><h3>${esc(K.steps[2])}</h3><ul class="cs3-checks">${results.map(r => `<li>${esc(r)}</li>`).join('')}</ul></li>` : ''}
 </ol></div>` : ''}
 ${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div>` : '')}
 </div>${card}</div></section>
-${video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>Watch it in motion.</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : ''}
+${K.filmFirst ? '' : filmHTML}
 ${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle && tourGroups(c, photos).length > 1 ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length ? photoTour(c, photos, galTitle) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
 ${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
 ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
