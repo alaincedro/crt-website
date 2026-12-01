@@ -1,0 +1,29 @@
+CRT mail: how @crt.rw email works (live since 21 Nov 2026)
+==========================================================
+
+All on Resend's FREE plan: 3,000 emails a month, 100 a day, sending and receiving together.
+
+Mailboxes   hello@, alain@, ziggy@crt.rw. Mail to any other @crt.rw address lands in hello@.
+Read/send   Dashboard → Mail. Attachments, replies, "save as lead".
+Gmail copy  Each mailbox forwards a copy to its Gmail ("Forward a copy to" in Mail settings).
+Enquiries   Website enquiries are copied to the forward address; sign-in codes can come by email.
+
+How it's wired
+- DNS: Cloudflare (zone crt.rw, nameservers aarav / millie.ns.cloudflare.com; registrar AOS).
+- Receiving: MX crt.rw → inbound-smtp.eu-west-1.amazonaws.com (priority 9) → Resend →
+  webhook "email.received" → Supabase function "mail" → dashboard.
+- Sending: Resend domain crt.rw (Ireland), verified. Records: resend._domainkey (DKIM),
+  CNAME send + rsend (Resend Forge). The key in use is "CRT mail 2".
+- DMARC: v=DMARC1; p=none; rua=mailto:hello@crt.rw (reports arrive in hello@).
+
+Send as alain@crt.rw from Gmail, Apple Mail or Outlook (optional)
+- Gmail → Settings → Accounts → Send mail as → Add → name + alain@crt.rw → untick "Treat as alias".
+- SMTP server smtp.resend.com, port 465 (SSL), username resend, password = a Resend API key
+  (create a "Sending access" key for crt.rw just for this, so it can be revoked on its own).
+- Gmail emails a code to alain@crt.rw: it arrives in Dashboard → Mail and in Gmail via the forward.
+
+Add a mailbox (bookings@, info@ …): Mail settings → Add mailbox. Resend free allows 3 receiving
+inboxes; extra addresses still arrive through the catch-all (hello@).
+
+If mail stops arriving: Resend → Webhooks → the endpoint → check deliveries. A 401 means the signing
+secret in Mail settings → Receiving doesn't match (paste the full whsec_… value again).

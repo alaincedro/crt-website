@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CRT Admin</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+
+
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="content.css">
+<link rel="stylesheet" href="cms.css">
+<link rel="stylesheet" href="mail.css">
+<link rel="stylesheet" href="focus.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<div id="demo-banner" class="demo-banner" hidden>Demo mode: sample data, nothing is saved. To go live, follow <code>admin/SETUP.txt</code>.</div>
+
+<!-- Login -->
+<section id="view-login" class="login" hidden>
+  <div class="login-art" aria-hidden="true"><img src="../assets/work/intore-dancers.webp" alt=""><div><b>CRT Media Agency</b><span>Team dashboard</span></div></div>
+  <div class="login-card">
+    <img src="../assets/crt-logo.svg" alt="CRT Media Agency" class="login-logo" width="821" height="194" decoding="async">
+    <h1>Team dashboard</h1>
+    <p class="muted">Sign in with your work email and password.</p>
+    <form id="login-form">
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" required autocomplete="username" placeholder="you@crt.rw">
+      <label for="login-password">Password</label>
+      <input id="login-password" type="password" required autocomplete="current-password" minlength="6">
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p class="muted small">Forgot your password? Ask the main admin for a new one-time password (Settings → Team → New password).</p>
+    <p id="login-msg" class="login-msg" role="status"></p>
+  </div>
+</section>
+
+<!-- Sign-in code -->
+<section id="view-code" class="login" hidden>
+  <div class="login-card">
+    <img src="../assets/crt-logo.svg" alt="CRT Media Agency" class="login-logo" width="821" height="194" decoding="async">
+    <h1>Enter your code</h1>
+    <p class="muted" id="code-sub">We sent a 6-digit code to your phone.</p>
+    <form id="code-form" autocomplete="off">
+      <label for="code-input" class="sr-only">6-digit code</label>
+      <input id="code-input" class="code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required>
+      <button class="btn" type="submit">Verify</button>
+    </form>
+    <p id="code-msg" class="login-msg" role="status"></p>
+    <p class="code-links"><button type="button" class="link" id="code-resend" disabled>Send a new code</button><span aria-hidden="true">·</span><button type="button" class="link" data-action="signout">Use another account</button></p>
+  </div>
+</section>
+
+<!-- Set up the authenticator app (QR code) -->
+<section id="view-app-setup" class="login" hidden>
+  <div class="login-card">
+    <img src="../assets/crt-logo.svg" alt="CRT Media Agency" class="login-logo" width="821" height="194" decoding="async">
+    <h1>Codes on your phone</h1>
+    <p class="muted">Open your authenticator app (Google Authenticator, Microsoft Authenticator, or Passwords on iPhone), tap <b>+</b> and scan this code.</p>
+    <div class="qr-box" id="qr-box"></div>
+    <details class="qr-manual"><summary>Can’t scan? Type the key</summary><code id="qr-secret"></code></details>
+    <form id="qr-form" autocomplete="off">
+      <label for="qr-code">Then enter the 6-digit code it shows</label>
+      <input id="qr-code" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required>
+      <button class="btn" type="submit">Confirm</button>
+    </form>
+    <p id="qr-msg" class="login-msg" role="status"></p>
+    <p class="code-links"><button type="button" class="link" id="qr-cancel">Cancel</button></p>
+  </div>
+</section>
+
+<!-- Choose a password (first sign-in, or after a reset) -->
+<section id="view-password" class="login" hidden>
+  <div class="login-card">
+    <img src="../assets/crt-logo.svg" alt="CRT Media Agency" class="login-logo" width="821" height="194" decoding="async">
+    <h1>Choose your password</h1>
+    <p class="muted">You signed in with a one-time password. Choose your own to continue.</p>
+    <form id="pw-form">
+      <label for="pw-new">New password</label>
+      <input id="pw-new" type="password" required minlength="10" autocomplete="new-password">
+      <label for="pw-again">Type it again</label>
+      <input id="pw-again" type="password" required minlength="10" autocomplete="new-password">
+      <button class="btn" type="submit">Save and continue</button>
+    </form>
+    <p class="muted small">At least 10 characters. A short sentence is easy to remember and hard to guess.</p>
+    <p id="pw-msg" class="login-msg" role="status"></p>
+  </div>
+</section>
+
+<!-- No access -->
+<section id="view-noaccess" class="login" hidden>
+  <div class="login-card">
+    <img src="../assets/crt-logo.svg" alt="CRT Media Agency" class="login-logo" width="821" height="194" decoding="async">
+    <h1>No access yet</h1>
+    <p class="muted">You're signed in as <strong id="noaccess-email"></strong>, but you're not on the team list. Ask an admin to add you.</p>
+    <button class="btn secondary" data-action="signout">Sign out</button>
+  </div>
+</section>
+
+<!-- App -->
+<div id="view-app" class="app" hidden>
+  <aside class="sidebar" aria-label="Dashboard"><a href="index.html" class="brand"><img src="../assets/crt-logo-white.svg" alt="CRT Media Agency" width="803" height="189" decoding="async"></a><nav class="tabs" aria-label="Dashboard sections"><button class="tab is-active" data-tab="leads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM4 11h10v4H4zM4 17h7v2H4z"/></svg><span>Leads</span><em class="tab-count" id="leads-count" hidden></em></button><button class="tab" data-tab="inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"/></svg><span>Mail</span><em class="tab-count" id="inbox-count" hidden></em></button><button class="tab" data-tab="content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/></svg><span>Content</span></button><button class="tab" data-tab="cases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v12H3zM8 7V5h8v2M3 12h18"/></svg><span>Case studies</span></button><button class="tab" data-tab="finance" data-admin-only><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Finance</span></button><button class="tab" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button></nav><div class="side-foot"><a class="side-link" href="/" target="_blank" rel="noopener">View website ↗</a><div class="me"><span class="avatar" id="me-avatar" aria-hidden="true"></span><span class="me-text"><b id="me-name"></b><small id="me-role"></small></span><button class="link" data-action="signout" title="Sign out">Sign out</button></div></div></aside>
+<div class="app-main"><header class="appbar"><button class="cmd" type="button" data-action="focus-search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg><span>Search leads…</span><kbd>/</kbd></button><div class="appbar-actions"><button class="btn small" data-action="new-lead">+ New lead <kbd>N</kbd></button></div></header><main class="wrap">
+    <!-- LEADS -->
+    <section id="tab-leads" class="tab-panel">
+      <div class="page-head">
+        <div><h1>Leads</h1><p class="muted" id="leads-sub">Every enquiry from the website.</p></div>
+        <div class="head-actions"><div class="seg" role="tablist" aria-label="View"><button class="seg-btn is-active" data-action="view-table" aria-pressed="true">List</button><button class="seg-btn" data-action="view-board" aria-pressed="false">Pipeline</button></div><button class="btn secondary small" data-action="refresh">Refresh</button><button class="btn secondary small" data-action="export">Export CSV</button></div>
+      </div>
+      <p class="notice small" id="leads-upgrade" hidden>Follow-up dates and lead history need a one-time update: run <code>admin/leads-v2.sql</code> in Supabase (SQL Editor). Everything else works now.</p>
+      <div class="lf" id="lead-focus" aria-label="What needs you"></div>
+      <div class="filters lt-bar">
+        <div class="pills" id="status-pills" role="tablist" aria-label="Filter by status"></div>
+        <div class="lt-tools">
+          <input id="search" type="search" placeholder="Search name, contact, message…  ( / )" aria-label="Search leads">
+          <select id="lt-service" aria-label="Service"></select>
+          <select id="lt-source" aria-label="Source"></select>
+          <select id="lt-period" aria-label="Received"><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+          <select id="lt-who" aria-label="Handled by"><option value="">Anyone</option><option value="me">Mine</option><option value="none">Nobody yet</option></select>
+          <select id="lt-sort" aria-label="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="follow">Follow-up date</option><option value="value">Highest value</option></select>
+          <button type="button" class="link small" data-action="lt-clear" id="lt-clear" hidden>Clear filters</button>
+        </div>
+      </div>
+      <div class="lt-bulk" id="lt-bulk" hidden><b id="lt-bulk-n"></b><select id="lt-bulk-status" aria-label="Change status of selected"><option value="">Set status…</option></select><select id="lt-bulk-who" aria-label="Assign selected"><option value="">Assign to…</option></select><button type="button" class="btn secondary small" data-action="lt-bulk-export">Export</button><button type="button" class="link danger small" data-action="lt-bulk-delete" data-admin-only>Delete</button><button type="button" class="link small" data-action="lt-bulk-clear">Clear</button></div>
+      <div class="board" id="leads-board" hidden></div>
+      <div class="panel flush" id="table-wrap">
+        <table class="leads-table" id="leads-table">
+          <thead><tr><th class="lt-c"><input type="checkbox" id="lt-all" aria-label="Select all shown"></th><th>Received</th><th>Name</th><th>Service / offer</th><th>Date wanted</th><th>Follow-up</th><th class="num">Value (RWF)</th><th>Status</th><th class="lt-q"><span class="sr-only">Reply</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="leads-empty" hidden>No leads match these filters.</div>
+      </div>
+      <p class="lt-keys muted small">Keys: <kbd>J</kbd> <kbd>K</kbd> move · <kbd>Enter</kbd> open · <kbd>X</kbd> select · <kbd>/</kbd> search · <kbd>N</kbd> new lead · in a lead: <kbd>R</kbd> reply, <kbd>J</kbd> <kbd>K</kbd> next or previous</p>
+      <details class="panel lead-insights"><summary>Where leads come from, and what they ask for</summary><div class="insights">
+        <div><h2>Source</h2><div id="by-source" class="bars"></div></div>
+        <div><h2>Service</h2><div id="by-service" class="bars"></div></div>
+      </div></details>
+    </section>
+
+    <!-- INBOX -->
+    <section id="tab-inbox" class="tab-panel" hidden>
+      <div class="page-head">
+        <div><h1>Inbox</h1><p class="muted" id="inbox-sub">Email sent to hello@crt.rw and alain@crt.rw.</p></div>
+        <div class="head-actions"><button class="btn secondary small" data-action="inbox-refresh">Refresh</button></div>
+      </div>
+      <div class="panel" id="inbox-setup" hidden>
+        <h2>Connect the mailbox</h2>
+        <p class="muted small" id="inbox-setup-msg">The inbox isn’t connected yet. The main admin connects it once in <strong>Settings → Mail</strong> (steps in <code>admin/MAIL-SETUP.txt</code>).</p>
+      </div>
+      <div class="inbox" id="inbox-wrap">
+        <div class="panel flush inbox-list"><ul id="inbox-list"></ul><div class="empty" id="inbox-empty" hidden>No emails yet.</div><button class="link" id="inbox-more" data-action="inbox-more" hidden>Load older emails</button></div>
+        <div class="panel inbox-reader" id="inbox-reader">
+          <p class="muted small">Choose an email to read it here.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTENT -->
+    <section id="tab-content" class="tab-panel" hidden>
+      <div class="page-head">
+        <div><h1>Website content</h1><p class="muted">Changes appear on the live site the next time a page loads.</p></div>
+      </div>
+      <p class="notice" id="content-readonly" hidden>Only admins can change content. You can view it here.</p>
+      <div class="panel">
+        <h2>Prices</h2>
+        <p class="muted small">Starting prices shown across the site. Early-booking prices are 30% off automatically.</p>
+        <form id="prices-form" class="price-grid"></form>
+        <div class="row-end"><button class="btn" data-action="save-prices">Save prices</button></div>
+      </div>
+      <div class="panel">
+        <h2>Reviews</h2>
+        <p class="muted small">Real words from real clients only. They appear on the home page as soon as you save at least one. Up to 6.</p>
+        <div id="testimonials-list"></div>
+        <div class="row-end"><button class="btn secondary small" data-action="add-testimonial">+ Add testimonial</button><button class="btn" data-action="save-testimonials">Save testimonials</button></div>
+        <details class="ask-review">
+          <summary>Message to ask a client for a testimonial</summary>
+          <p class="muted small">Copy this into WhatsApp. Add their reply above with their permission.</p>
+          <pre class="code" id="review-msg">Hi [name], thank you again for choosing CRT Media Agency for your [wedding / event / project]. It was a pleasure working with you!
+
+Could you share a few words about your experience with us? Two or three sentences is perfect. With your permission, we'd love to show it on our website (crt.rw) with your name.
+
+Thank you! 🙏
+Alain, CRT Media Agency</pre>
+          <button class="btn secondary small" data-action="copy-review-msg">Copy message</button>
+        </details>
+      </div>
+    </section>
+
+    <!-- CASE STUDIES -->
+    <section id="tab-cases" class="tab-panel" hidden>
+      <div id="case-list">
+        <div class="page-head"><div><h1>Case studies</h1><p class="muted">Every work on the website. All of them use the same page template. Changes go live as soon as they save.</p></div><div class="head-actions"><button class="btn" data-action="add-work">+ Add work</button></div></div><div class="panel new-work" id="new-work" hidden><h2>Add a work</h2><p class="muted small">It starts hidden. Fill in the page, add photos and pick a cover, then switch it on.</p><div class="new-work-row"><label class="review-field"><span>Client or project name</span><input type="text" id="new-work-title" maxlength="120" placeholder="e.g. Kigali Coffee Co."></label><label class="review-field"><span>Section</span><select id="new-work-cat"><option value="business">Business</option><option value="events">Events</option><option value="weddings">Weddings</option></select></label><div class="credit-actions"><button class="btn" data-action="create-work">Create</button><button class="btn secondary" data-action="cancel-work">Cancel</button></div></div></div>
+        <div class="case-tools"><div class="pills" id="case-filters"></div><input type="search" id="case-search" placeholder="Search case studies" aria-label="Search case studies"></div>
+        <div class="panel case-table" id="case-rows"></div>
+      </div>
+      <div id="case-editor" hidden>
+        <div class="page-head case-edit-head">
+          <div><button class="link" data-action="back-cases">← All case studies</button><h1 id="case-title"></h1></div>
+          <div class="head-actions"><button class="btn secondary small" data-action="prev-case" aria-label="Previous case study">‹</button><span class="muted small" id="case-pos"></span><button class="btn secondary small" data-action="next-case" aria-label="Next case study">›</button></div>
+        </div>
+        <p class="notice" id="cases-readonly" hidden>Only admins can change case studies. You can view them here.</p>
+      <div class="ce-layout">
+      <div class="ce-main">
+      <section class="panel ce-sec" id="ce-s-basics" data-step="basics">
+        <div class="ce-sec-head"><span class="ce-num">1</span><div><h2>Title and summary</h2><p class="muted small">The top of the work page: who it was for, and the result in one line.</p></div></div>
+        <div class="detail-form" data-group="basics"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-photos" data-step="photos">
+        <div class="ce-sec-head"><span class="ce-num">2</span><div><h2>Photos</h2><p class="muted small">Add the photos, then choose the cover and the thumbnail: tap <b>Change</b>, or tap any photo. ★ tags suggest what each photo suits best. <span class="ce-auto">Saves automatically</span></p></div><span class="muted small ce-count" id="photo-count"></span></div>
+        <div class="pick-bar" id="pick-bar"></div>
+        <div class="pick-strip" id="pick-strip" hidden></div>
+        <div id="photo-panel"><p class="muted small" id="photo-note"></p><div class="ph-grid" id="photo-grid"></div></div>
+        <div class="detail-form" data-group="images"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-videos" data-step="videos">
+        <div class="ce-sec-head"><span class="ce-num">3</span><div><h2>Videos</h2><p class="muted small">Optional, as many as you like. Paste a <strong>YouTube</strong>, <strong>Vimeo</strong>, <strong>Google Drive</strong> or Instagram link, or upload (or drop) an MP4 up to 50 MB. The first one is the large one. For Drive, share as “Anyone with the link”. Long videos belong on YouTube (free; unlisted is fine). <span class="ce-auto">Saves automatically</span></p></div><span class="muted small ce-count" id="film-count"></span></div>
+        <div class="film-list" id="film-preview"></div>
+        <div class="film-row" id="film-drop">
+          <input id="film-url" type="text" inputmode="url" placeholder="Paste a YouTube, Vimeo, Google Drive or Instagram link" aria-label="Video link">
+          <button class="btn small" data-action="save-film-url">Add link</button>
+          <label class="btn secondary small upload-btn">Upload video<input type="file" id="film-file" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
+        </div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-facts" data-step="facts">
+        <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Facts</h2><p class="muted small">One row under the cover. Leave a box empty to hide it.</p></div></div>
+        <div class="detail-form" data-group="facts"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-story" data-step="story">
+        <div class="ce-sec-head"><span class="ce-num">5</span><div><h2>The story</h2><p class="muted small">Three short parts after the photos: the brief, what we did, what we delivered.</p></div></div>
+        <div class="detail-form" data-group="story"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-review" data-step="review">
+        <div class="ce-sec-head"><span class="ce-num">6</span><div><h2>Client review</h2><p class="muted small">Optional. The client’s own words, exactly as they wrote or said them. Leave the quote empty to hide it.</p></div></div>
+        <label class="review-field"><span>Quote</span><textarea id="review-quote" rows="4" maxlength="600" placeholder="Paste the client's words exactly as they wrote or said them."></textarea><small class="muted" id="review-count">0 / 600</small></label>
+        <div class="review-who"><label class="review-field"><span>Name</span><input type="text" id="review-name" maxlength="80" placeholder="e.g. Aline M."></label>
+        <label class="review-field"><span>Role and company</span><input type="text" id="review-role" maxlength="100" placeholder="e.g. Marketing lead, Inka Steak House"></label></div>
+        <div class="credit-actions"><button class="link danger" data-action="remove-review">Clear the review</button></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-credits" data-step="credits">
+        <div class="ce-sec-head"><span class="ce-num">7</span><div><h2>Credits</h2><p class="muted small">Optional. Who worked on it and what they did, in this order, at the bottom of the page.</p></div></div>
+        <div id="credit-rows" class="credit-rows"></div>
+        <div class="credit-actions"><button class="btn secondary small" data-action="add-credit">+ Add person</button></div>
+        <datalist id="credit-roles"><option>Creative director</option><option>Director of photography</option><option>Photographer</option><option>Second photographer</option><option>Videographer</option><option>Drone operator</option><option>Video editor</option><option>Photo editor &amp; retoucher</option><option>Graphic designer</option><option>Brand designer</option><option>Web designer</option><option>Social media manager</option><option>Producer</option><option>Project manager</option><option>Stylist</option><option>Assistant</option></datalist>
+        <datalist id="credit-names"></datalist>
+      </section>
+      <section class="panel ce-sec" id="ce-s-where" data-step="where">
+        <div class="ce-sec-head"><span class="ce-num">8</span><div><h2>Where it appears</h2><p class="muted small">Its section, the Our Work menu and the Work page filters. Tick as many as fit. <span class="ce-auto">Saves automatically</span></p></div></div>
+        <div class="detail-form" data-group="where"></div>
+      </section>
+      </div>
+      <aside class="ce-side" aria-label="This work">
+        <div class="panel ce-card">
+          <label class="ce-switch"><input type="checkbox" id="ce-visible"><span class="ce-track" aria-hidden="true"></span><span><b id="ce-vis-label"></b><small class="muted" id="ce-vis-note"></small></span></label>
+          <div class="ce-links"><a class="btn secondary small" id="case-preview" target="_blank" rel="noopener">Preview ↗</a><a class="link small" id="case-live" target="_blank" rel="noopener">View live page ↗</a></div>
+        </div>
+        <nav class="panel ce-card ce-steps" aria-label="Steps"><p class="ce-steps-h"><strong>Steps</strong><span class="muted small" id="ce-progress"></span></p><ol id="ce-steps"></ol></nav>
+        <div class="ce-danger"><button class="link small" data-action="reset-details">Restore the earlier version</button><button class="link danger small" data-action="delete-case">Delete this work</button></div>
+      </aside>
+      </div>
+      <div class="ce-savebar" id="ce-savebar" hidden role="region" aria-label="Unsaved changes"><span><b>Unsaved changes</b><small>What you typed goes live when you save.</small></span><button class="btn secondary small" data-action="ce-discard">Discard</button><button class="btn small" data-action="ce-save">Save changes</button></div>
+    
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section id="tab-finance" class="tab-panel" hidden></section>
+    <section id="tab-settings" class="tab-panel" hidden>
+      <div class="page-head"><div><h1>Settings</h1><p class="muted">Your account, your team and the services the dashboard is connected to.</p></div></div>
+      <div class="set-layout">
+        <nav class="set-nav" id="set-nav" aria-label="Settings sections">
+          <p class="set-g">You</p>
+          <button type="button" data-set-go="appearance" aria-current="true">Appearance</button>
+          <p class="set-g">Company</p>
+          <button type="button" data-set-go="team">Team</button>
+          <button type="button" data-set-go="security" data-set-owner>Sign-in &amp; security</button>
+          <button type="button" data-set-go="business" data-admin-only>Contact details</button>
+          <button type="button" data-set-go="calls">Call booking</button>
+          <p class="set-g" data-set-owner>Connections</p>
+          <button type="button" data-set-go="mail" data-set-owner>Mail</button>
+          <button type="button" data-set-go="whatsapp" data-admin-only>WhatsApp books</button>
+          <button type="button" data-set-go="keys" data-set-owner>Text messages &amp; keys</button>
+        </nav>
+        <div class="set-main">
+          <div class="set-pane" data-set-pane="appearance">
+            <div class="panel"><h2>Appearance</h2><p class="muted small">How the dashboard looks on this device.</p>
+              <div class="set-theme" role="radiogroup" aria-label="Theme">
+                <label><input type="radio" name="set-theme" value="light"><span class="set-swatch is-light" aria-hidden="true"></span>Light</label>
+                <label><input type="radio" name="set-theme" value="dark"><span class="set-swatch is-dark" aria-hidden="true"></span>Dark</label>
+                <label><input type="radio" name="set-theme" value="auto"><span class="set-swatch is-auto" aria-hidden="true"></span>Match my device</label>
+              </div></div>
+          </div>
+          <div class="set-pane" data-set-pane="team" hidden>
+            <div class="panel set-intro"><h2>Team</h2><p class="muted small" id="team-sub">Who can use this dashboard. Admins can do everything; staff manage leads only.</p></div>
+            <div class="panel flush"><table class="team-table" id="team-table"><thead><tr><th>Name</th><th>Email</th><th>Phone (for sign-in codes)</th><th>Role</th><th></th></tr></thead><tbody></tbody></table></div>
+            <div class="panel" id="team-add" hidden>
+        <h2>Add a team member</h2>
+        <p class="muted small">They get a one-time password to sign in with, then choose their own. Only you, the main admin, can add or remove people.</p>
+        <form id="team-form" class="team-form">
+          <div class="field"><label for="tm-name">Name</label><input id="tm-name" required maxlength="80" autocomplete="off" placeholder="Full name"></div>
+          <div class="field"><label for="tm-email">Email</label><input id="tm-email" type="email" required autocomplete="off" placeholder="name@crt.rw"></div>
+          <div class="field"><label for="tm-phone">Phone</label><input id="tm-phone" inputmode="tel" autocomplete="off" placeholder="+250 7xx xxx xxx"><small class="muted">With the country code. Sign-in codes go here.</small></div>
+          <div class="field"><label for="tm-role">Role</label><select id="tm-role"><option value="staff">Staff: leads only</option><option value="admin">Admin: everything</option></select></div>
+          <div class="row-end"><button class="btn" type="submit">Create account</button></div>
+        </form>
+        <div class="team-made" id="team-made" hidden></div>
+      </div>
+          </div>
+          <div class="set-pane" data-set-pane="security" hidden><div class="panel" id="team-security"><h2>Sign-in &amp; security</h2><p class="muted small">Available in the live dashboard.</p></div></div>
+          <div class="set-pane" data-set-pane="business" hidden><div class="panel" id="set-business"></div></div>
+          <div class="set-pane" data-set-pane="calls" hidden><div class="panel" id="set-calls"></div></div>
+          <div class="set-pane" data-set-pane="mail" hidden><div class="panel" id="set-mail"></div></div>
+          <div class="set-pane" data-set-pane="whatsapp" hidden><div class="panel" id="fin-wa"></div></div>
+          <div class="set-pane" data-set-pane="keys" hidden><div class="panel" id="team-connections"><h2>Text messages &amp; keys</h2><p class="muted small">Available in the live dashboard.</p></div></div>
+        </div>
+      </div>
+    </section>
+  </main></div>
+</div>
+
+<!-- Lead drawer -->
+<div class="drawer-scrim" id="drawer-scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Lead details">
+  <div class="drawer-head"><h2 id="d-name"></h2><span class="d-nav" id="d-nav"><button class="icon-btn" data-action="d-prev" aria-label="Previous lead (K)">‹</button><button class="icon-btn" data-action="d-next" aria-label="Next lead (J)">›</button></span><button class="icon-btn" data-action="close-drawer" aria-label="Close">×</button></div>
+  <div class="drawer-body">
+    <div class="d-stat" id="d-stat" role="radiogroup" aria-label="Status"></div>
+    <div class="quick" id="d-quick"></div>
+    <div class="d-follow" id="d-follow"></div>
+    <dl class="facts" id="d-facts"></dl>
+    <div id="d-new" hidden>
+      <p class="muted small">For enquiries that came in on WhatsApp, by phone or in person.</p>
+      <div class="field"><label for="n-name">Name *</label><input id="n-name" maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="n-contact">WhatsApp, phone or email *</label><input id="n-contact" maxlength="160" autocomplete="off" placeholder="+250 7…"></div>
+      <div class="field"><label for="n-service">Service</label><select id="n-service"></select></div>
+      <div class="field"><label for="n-offer">Offer / package</label><input id="n-offer" maxlength="120" placeholder="e.g. Premium, Brand starter kit"></div>
+      <div class="field"><label for="n-date">Date wanted</label><input id="n-date" maxlength="120" placeholder="e.g. 14 Feb 2027"></div>
+      <div class="field"><label for="n-source">How they found us</label><select id="n-source"></select></div>
+      <div class="field"><label for="n-details">What they need</label><textarea id="n-details" rows="3" maxlength="2000"></textarea></div>
+    </div>
+    <div class="field"><label for="d-status">Status</label><select id="d-status"></select></div>
+    <div class="field"><label for="d-value">Value (RWF)</label><input id="d-value" type="number" min="0" step="1000" placeholder="e.g. 1500000"></div>
+    <div class="field"><label for="d-assigned">Handled by</label><select id="d-assigned"></select></div>
+    <div class="field"><label for="d-notes">Notes</label><textarea id="d-notes" rows="4" placeholder="What they need, quotes sent, next step…"></textarea></div>
+    <div class="d-history" id="d-history"></div>
+  </div>
+  <div class="drawer-foot"><button class="link danger" data-action="delete-lead" id="d-delete">Delete</button><button class="btn" data-action="save-lead">Save</button></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../crt-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="admin.js"></script>
+<script src="fin-parse.js"></script>
+<script src="finance.js"></script>
+<script src="fin-whatsapp.js"></script>
+<script src="mail.js"></script>
+<script src="cms.js"></script>
+<script src="content.js"></script>
+<script src="focus.js"></script>
+<script src="settings.js"></script>
+<script src="calls.js"></script>
+
+</body>
+</html>

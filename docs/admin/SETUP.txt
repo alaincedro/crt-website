@@ -1,0 +1,75 @@
+CRT admin dashboard: setup
+==========================
+
+Open admin/index.html in a browser to use the dashboard. Until it is connected
+to Supabase it runs in demo mode with sample data, and nothing is saved.
+
+Connect it (about 15 minutes, free Supabase plan is enough):
+
+1. Create a project at supabase.com. Pick the region closest to Rwanda.
+
+2. Supabase -> SQL Editor -> New query. Paste everything in
+   admin/supabase-setup.sql and click Run. This creates the leads, team and
+   content tables, the access rules, and the photo/video storage.
+
+3. Create your own login:
+   Authentication -> Users -> Add user -> Create new user.
+   Enter your email and a password, tick "Auto Confirm User".
+
+4. Make yourself an admin: in the SQL Editor run (with your name and email):
+
+     insert into public.team (user_id, name, role)
+     select id, 'Alain Cedrick', 'admin' from auth.users where email = 'alain@crt.rw'
+     on conflict (user_id) do update set role = 'admin';
+
+5. Project Settings -> API. Copy the "Project URL" and the "anon public" key
+   into crt-config.js (in the main website folder):
+
+     window.CRT_CONFIG = {
+       SUPABASE_URL: 'https://xxxx.supabase.co',
+       SUPABASE_ANON_KEY: 'eyJ...'
+     };
+
+   The anon key is safe in the website: the access rules only let visitors
+   ADD enquiries and READ prices. Never paste the service_role key.
+
+6. Optional but recommended: Authentication -> Sign In / Providers -> Email,
+   turn OFF "Allow new users to sign up", so only people you add can log in.
+
+7. Open admin/index.html and sign in.
+
+What each part does
+-------------------
+Mail          The @crt.rw mailboxes (hello@, alain@, ziggy@): read, reply, send and
+              save any email as a lead. Runs on Resend (free). See admin/MAIL-SETUP.txt
+Leads         Every website enquiry, plus any you add by hand (+ Add lead) for
+              WhatsApp, phone or walk-in enquiries. Track status, value, notes,
+              who handles it; reply on WhatsApp in one click; export to CSV.
+Content       Change almost anything on the website. Pick a page, click a heading,
+              sentence, button, link or photo in the preview, and type or upload the
+              new one. Press "Save changes" to publish. "All changes" lists every edit
+              with Undo. Also here: contact details, the announcement bar, the home
+              showreel video, testimonials, wedding prices and package contents.
+Content       Change prices and wedding package contents. The website shows the
+              new values the next time a page loads.
+Case studies  Add the highlight video (YouTube/Vimeo link or upload) and photos.
+Testimonials  (in Content) Paste real client quotes; they show on the home page.
+              A ready-made WhatsApp message to ask clients is included.
+Team          Change names and roles. Admins can do everything; staff manage leads.
+
+Notes
+-----
+- The website and dashboard need an internet connection to reach Supabase.
+- Website enquiries are saved to the dashboard AND open WhatsApp. If a visitor
+  closes WhatsApp without sending, the enquiry is still in the dashboard.
+
+Client logos  (in Content) Choose which case study each logo under the home page photo opens,
+              or "No link". Clickable logos show "See the work" when visitors hover them.
+
+CONTENT (the CMS)
+Content → Overview shows everything visitors see. Offers, Packages & extras, Availability, Print products,
+Home hero, Questions and Search & sharing all work the same way: edit (kept as a draft in this browser),
+then Publish. Each publish keeps the last 10 versions (History → Restore). Live preview shows drafts on the
+real page. ⌘K finds anything. Nothing extra to set up: it saves to site_content as cms_<name>.
+For developers: tools/cms_export.py writes the starting content (docs/data/cms.json); tools/cms_bake.py
+(run by make_zips.py) writes published titles, questions and the home hero into the pages at each upload.

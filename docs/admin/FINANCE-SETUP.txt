@@ -1,0 +1,104 @@
+CRT FINANCE: SETUP
+==================
+
+What you get
+- Finance tab in the dashboard (admins only): quick entry in plain words, full form,
+  profit & loss, cash flow, balances per account, invoices ("Clients owe"), CSV export.
+- WhatsApp: text "paid 50k fuel momo" to the CRT business number and it's in the books.
+  Also: "balance", "report", "owed", "undo", "help".
+- Google Sheet "CRT Books": a live copy of every entry and invoice, plus a monthly profit table.
+
+Each WhatsApp message is booked once, even if Meta sends it twice.
+All three read the same books in Supabase, so an entry made in one place shows in the other
+two within seconds. The Sheet is a mirror: change entries in the dashboard or on WhatsApp.
+
+You do every sign-in and create every key yourself. Never paste keys into a chat.
+
+
+STEP 1. The books (5 minutes)
+-----------------------------
+1. Supabase → SQL Editor → New query → paste all of admin/finance-setup.sql → Run.
+2. Open the dashboard → Finance. You should see empty books with MTN MoMo, Bank account and Cash.
+3. Optional: set each account's starting balance:
+     update public.fin_accounts set opening_rwf = 350000 where id = 'momo';
+     update public.fin_accounts set opening_rwf = 1200000 where id = 'bank';
+     update public.fin_accounts set opening_rwf = 80000 where id = 'cash';
+   Rename or add accounts the same way (insert into public.fin_accounts ...).
+
+
+STEP 2. WhatsApp (about 30 minutes, once) — like Qonta, on your own books
+------------------------------------------------------------------------
+What it does: on the CRT business WhatsApp number, people on your list can
+  • record money in plain words (English, Kinyarwanda, French): "paid 50k fuel momo"
+  • send a receipt photo or PDF: it's read, booked and the photo is kept with the entry
+  • forward an MTN MoMo / Airtel / bank message: it's booked
+  • "Inka owes 400k for menu shoot" → invoice · "Inka paid 400k" → paid and booked · "remind Inka" → a reminder to forward
+  • ask "today", "week", "report", "balance", "owed", "undo"
+  • get a reminder at 19:00 on days nothing was recorded, and a summary every Monday 08:00
+
+Only Meta (WhatsApp itself) is needed, on its free terms (replies within 24 hours are free).
+Receipt photos are read by Google Gemini's FREE tier: get a key at aistudio.google.com (no card) and paste it in
+Finance → WhatsApp books → Gemini key. (A Claude key also works but is paid; leave it empty to stay free.)
+
+A. Meta (only you can do this; about 20 minutes)
+ 1. developers.facebook.com → My Apps → Create app → "Business" → link the CRT Meta Business account.
+ 2. Add the product "WhatsApp". Add the CRT business number under WhatsApp → API setup (a number that is
+    not already used in the WhatsApp app on a phone), or try first with Meta's free test number.
+ 3. Copy the "Phone number ID" (WhatsApp → API setup).
+ 4. Permanent token: business.facebook.com → Settings → System users → Add (admin) → assign the app and
+    the WhatsApp account → Generate token with whatsapp_business_messaging + whatsapp_business_management.
+ 5. App secret: your app → Settings → Basic → App secret.
+
+B. Dashboard → Finance → WhatsApp books (main admin)
+ 1. Paste the Phone number ID, the token and the app secret (and the free Gemini key so receipt photos are read)
+    → Save keys.
+ 2. The panel shows a Callback URL and a Verify token. In Meta → WhatsApp → Configuration → Webhook → Edit,
+    paste both → Verify and save → subscribe to "messages".
+ 3. Add yourself (and anyone else) to the list with your WhatsApp number.
+
+C. Conversation memory (once): Supabase → SQL Editor → paste admin/finance-whatsapp-v3.sql → Run.
+   Lets the assistant ask "How much was it?" or "In or out?" and understand your next message as the answer.
+
+D. Talking to it: write the way you'd text a colleague. "paid 50k for fuel", "got 200,000 from RMB for the shoot",
+   "how much did we spend this week?", "did Inka pay us?", "no, it was cash", "make it 60k", "undo".
+   Free rules understand most messages instantly. Anything they don't is read by the free Gemini key
+   (or Claude, only if you add its paid key); the AI never invents an amount, and every number it replies with
+   comes from the books.
+
+E. Test: send "hi" to the business number, then "paid 1000 test momo", then "it was cash", then "undo".
+   Then try a photo of any receipt.
+
+STEP 3. Google Sheets backup (about 10 minutes)
+-----------------------------------------------
+1. In the Google Drive folder you want, create a Google Sheet named "CRT Books".
+2. Extensions → Apps Script → delete what's there → paste all of admin/finance-sheet.gs → Save.
+3. Project Settings (gear) → Script properties → add:
+     SECRET                make up a long random text
+     SUPABASE_URL          https://YOUR-PROJECT.supabase.co
+     SUPABASE_SERVICE_KEY  Supabase → Project Settings → API → service_role key
+   Only you (the script owner) can see these.
+4. Back in the editor, choose the function "setup" → Run → allow access. The tabs Summary,
+   Ledger and Invoices appear with everything already recorded.
+5. Deploy → New deployment → type "Web app" → Execute as "Me", Who has access "Anyone" → Deploy.
+   Copy the Web app URL and add  ?key=YOUR_SECRET  at the end.
+6. Supabase → Database → Webhooks → Create a new hook:
+     Name: books-to-sheet · Table: fin_entries · Events: Insert, Update, Delete
+     Type: HTTP Request · Method: POST · URL: the Web app URL with ?key=...
+   Create a second one the same way for the table fin_invoices.
+7. Test: record something in the dashboard; it appears in the Ledger tab within a few seconds.
+
+If the Sheet ever looks out of date: Apps Script → run "resync".
+
+
+Everyday use
+------------
+- Quick entry box (dashboard) and WhatsApp understand the same words:
+    paid 50k fuel momo            money out, Transport & fuel, MTN MoMo
+    received 400k from Inka bank  money in, Bank account, from Inka
+    +1.2m wedding Grace & Eric    money in, Weddings
+    -25000 lunch cash yesterday   money out, Meals on shoots, Cash, yesterday
+    moved 200k momo to bank       transfer between your accounts
+- Click any ledger row to fix the category, date or account.
+- Invoices: "New invoice" records what a client owes. "Mark paid" adds the payment to the books.
+- Categories learn from keywords. To teach a new word:
+    update public.fin_categories set keywords = keywords || ',drone' where id = 'equipment';

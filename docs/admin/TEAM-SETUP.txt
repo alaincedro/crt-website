@@ -1,0 +1,33 @@
+Team accounts and sign-in codes (once, about 10 minutes)
+=======================================================
+
+Adding people: nothing to set up. Team tab → "Add a team member". Only the main admin sees it.
+They get a one-time password to send privately; they choose their own when they sign in.
+
+Sign-in codes: use the FREE authenticator app (Team → Sign-in code on your phone → Set up on my phone).
+Text messages are optional and PAID per text; you don't need them. If you ever want them, pick ONE:
+
+A) Africa's Talking (recommended for Rwanda, pay as you go, a few RWF per text)
+   1. Sign up at https://account.africastalking.com and create an app (live, not sandbox).
+   2. Add credit, and copy your Username and API key (Settings → API Key).
+   3. Optional: ask for a Sender ID such as "CRT" (otherwise texts come from a number).
+   4. Dashboard → Team → Connections → "Text messages: Africa's Talking":
+        Username, API key, and Sender ID (only once Africa's Talking has approved "CRT").
+      Click "Save connections", then "Send me a test text".
+
+B) Twilio (works everywhere, dearer)
+   Dashboard → Team → Connections → Twilio: Account SID, Auth token, From number (+1...).
+
+Keys stay locked on the server once saved: nobody can read them back, and they are never in the website files.
+
+Then, in the dashboard:
+   1. Team → put your own phone number in your row (with +250).
+   2. Team → "Send me a test code and switch on". Enter the code that arrives.
+      Codes are now required for everyone. Each person needs a phone number in the Team table.
+
+Locked out? (phone lost, texts not arriving)
+   Supabase → SQL Editor → run:   update public.security_settings set require_code = false;
+   Then sign in with your password and fix the phone number in Team.
+
+For developers: database part = admin/team-security.sql; server part = admin/supabase-functions/team/index.ts
+(deployed as the Edge Function "team").

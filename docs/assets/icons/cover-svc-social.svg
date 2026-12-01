@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Social media and content">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1322"/><stop offset=".55" stop-color="#26335f"/><stop offset="1" stop-color="#26335f"/></linearGradient>
+<radialGradient id="g1" cx=".82" cy=".12" r=".75"><stop offset="0" stop-color="#7185bc" stop-opacity=".55"/><stop offset="1" stop-color="#7185bc" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx=".08" cy="1" r=".65"><stop offset="0" stop-color="#dd1c5f" stop-opacity=".42"/><stop offset="1" stop-color="#dd1c5f" stop-opacity="0"/></radialGradient>
+<radialGradient id="disc" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" fill-opacity=".07"/></pattern>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#g1)"/>
+<rect width="800" height="500" fill="url(#g2)"/>
+<rect width="800" height="500" fill="url(#dots)"/>
+<circle cx="400" cy="250" r="236" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="2"/>
+<circle cx="400" cy="250" r="192" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-dasharray="4 10"/>
+<circle cx="400" cy="250" r="148" fill="url(#disc)" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
+<g transform="translate(400 250) scale(1.25) translate(-400 -250)" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+
+<path d="M332 196 H452 a22 22 0 0 1 22 22 V282 a22 22 0 0 1 -22 22 H392 L362 330 V304 H332 a22 22 0 0 1 -22 -22 V218 a22 22 0 0 1 22 -22 Z"/>
+<path d="M392 276 C 356 252, 364 222, 384 224 C 392 225, 392 232, 392 236 C 392 232, 392 225, 400 224 C 420 222, 428 252, 392 276 Z" fill="#dd1c5f" stroke="none"/>
+<rect x="430" y="176" width="64" height="34" rx="17" fill="#edb232" stroke="#141a2e" stroke-width="5"/>
+<text x="462" y="200" text-anchor="middle" font-family="Archivo, Arial, Helvetica, sans-serif" font-weight="800" font-size="18" fill="#141a2e" stroke="none">+1k</text>
+<circle cx="490" cy="270" r="9" fill="#fff" stroke="none"/><circle cx="496" cy="298" r="6" fill="#7185bc" stroke="none"/>
+</g>
+</svg>

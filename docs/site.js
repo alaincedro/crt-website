@@ -1,0 +1,2720 @@
+// WhatsApp links: phones open the app via wa.me; computers go straight to WhatsApp Web in a new tab,
+// skipping the api.whatsapp.com share page (which can ask visitors to update their browser).
+let CRT_WA = '250796356035';
+function crtIsDesktop(){ return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && window.matchMedia('(hover: hover) and (pointer: fine)').matches; }
+function crtWaUrl(text){
+  const t = encodeURIComponent(text || '');
+  return crtIsDesktop() ? 'https://web.whatsapp.com/send?phone=' + CRT_WA + (t ? '&text=' + t : '') : 'https://wa.me/' + CRT_WA + (t ? '?text=' + t : '');
+}
+// ---------------------------------------------------------------
+// v17 Prices, edited in /admin → Content → Prices & packages. Saved as site_content.price_map
+// {"1200000": 1300000, ...} (old amount → new amount). Every place that shows an amount follows it:
+// page text, menus, guides, offers, the Book page (data-price), the project builder and the print shop.
+// The wedding early-booking prices (30% off) follow their package automatically.
+// Each text and price is always worked out from its original value, so applying twice never changes it twice.
+// ---------------------------------------------------------------
+window.crtPrices = (function(){
+  const KEY = 'crt-price-map', fmt = n => Number(n).toLocaleString('en-US');
+  const WEDDING = [1200000, 2000000, 3000000, 4500000];
+  let num = {}, fmtMap = {}, re = null, waiting = [], ready = false;
+  function setMap(m){
+    num = {};
+    Object.keys(m || {}).forEach(k => { const a = parseInt(String(k).replace(/\D/g, ''), 10), b = parseInt(String(m[k]).replace(/\D/g, ''), 10); if(a >= 1000 && b > 0 && a !== b) num[a] = b; });
+    WEDDING.forEach(a => { if(num[a] && !num[Math.round(a * 0.7)]) num[Math.round(a * 0.7)] = Math.round(num[a] * 0.7 / 1000) * 1000; });
+    fmtMap = {}; Object.keys(num).forEach(a => { fmtMap[fmt(a)] = fmt(num[a]); });
+    const keys = Object.keys(fmtMap).sort((x, y) => y.length - x.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    re = keys.length ? new RegExp('(^|[^\\d,])(' + keys.join('|') + ')(?![\\d,])', 'g') : null;
+    window.__CRT_PRICE_MAP = fmtMap;
+  }
+  const swapText = t => re ? t.replace(re, (m, pre, k) => pre + fmtMap[k]) : t;
+  function patchData(o){   // builder / print data: numbers and text inside
+    if(Array.isArray(o)) return o.map(patchData);
+    if(o && typeof o === 'object'){ const r = {}; Object.keys(o).forEach(k => { const v = o[k]; r[k] = (typeof v === 'number' && num[v] && /^(p|pr|price|from|min|max)$/.test(k)) ? num[v] : patchData(v); }); return r; }
+    return typeof o === 'string' ? swapText(o) : o;
+  }
+  function apply(root){
+    root = root || document.body; if(!root) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => (n.parentElement && n.parentElement.closest('script,style,textarea,input')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    const nodes = []; while(w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      if(n._crtPriceFrom === undefined){ if(!/\d,\d{3}/.test(n.nodeValue)) return; n._crtPriceFrom = n.nodeValue; }
+      const v = swapText(n._crtPriceFrom); if(n.nodeValue !== v) n.nodeValue = v;
+    });
+    root.querySelectorAll('[data-price]').forEach(el => {
+      if(el.dataset.priceFrom === undefined) el.dataset.priceFrom = el.dataset.price;
+      const a = parseInt(el.dataset.priceFrom, 10); el.dataset.price = num[a] ? String(num[a]) : el.dataset.priceFrom;
+    });
+  }
+  function load(m){ setMap(m); if(document.body) apply(); }
+  function done(){ if(ready) return; ready = true; waiting.splice(0).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
+  // 1) the copy this browser saved last time: applies before anything is drawn
+  try{ const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if(c){ setMap(c); done(); } }catch(e){}
+  document.addEventListener('DOMContentLoaded', () => apply());
+  // 2) the live copy
+  const CFG = window.CRT_CONFIG || {};
+  if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(price_map,prices_v2)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+      .then(r => r.ok ? r.json() : []).then(rows => {
+        const c = {}; (rows || []).forEach(r => { c[r.key] = r.value; });
+        let m = c.price_map || null;
+        if(!m && c.prices_v2){ const B = {basic: 1200000, standard: 2000000, premium: 3000000, vip: 4500000}; m = {}; Object.keys(B).forEach(k => { if(+c.prices_v2[k] > 0 && +c.prices_v2[k] !== B[k]) m[B[k]] = +c.prices_v2[k]; }); }
+        m = m || {};
+        try{ localStorage.setItem(KEY, JSON.stringify(m)); }catch(e){}
+        load(m); done();
+      }).catch(done);
+    setTimeout(done, 1500);   // never hold the builder back for long
+  } else done();
+  window.addEventListener('load', () => apply());
+  return {apply, patchData, swapText, after: f => { if(ready) f(); else waiting.push(f); }};
+})();
+
+// ---------------------------------------------------------------
+// v19 CMS: offers, packages and extras, availability, print products, home hero campaigns, questions,
+// and search & sharing, edited in /admin → Content and published to Supabase site_content (cms_<name>).
+// A collection that was never published leaves the page exactly as built. Published items are cached in
+// the browser so they draw before first paint on later visits; the live copy refreshes in the background.
+// ?cms_preview=1 shows the dashboard's unpublished drafts (same browser only), and the dashboard's live
+// preview sends drafts by postMessage as you type.
+// ---------------------------------------------------------------
+window.crtCMS = (function(){
+  const KEY = 'crt-cms-v1', COLS = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];
+  const CFG = window.CRT_CONFIG || {};
+  const PREVIEW = /[?&]cms_preview=1/.test(location.search);
+  let pub = null, live = null, ready = false, waiting = [];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const fmt = n => Number(n).toLocaleString('en-US') + ' RWF';
+  const day = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+  const path = (location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/')).replace(/^\/+/, '/');
+  // links and images are saved site-absolute (/offers/); keep them working when the site is opened from a sub-folder
+  const url = u => { u = String(u || ''); return /^(https?:|mailto:|tel:|data:|#)/.test(u) ? u : u; };
+  const on = it => !!it && it.live !== false && !(it.start && day < it.start) && !(it.end && day > it.end);
+  // the offer page a link points at: '/offer-launch-bundle/', '../offer-launch-bundle/index.html' → 'offer-launch-bundle'
+  const slugOf = h => { try{ const m = new URL(String(h || ''), location.href).pathname.match(/\/(offer-[a-z0-9-]+)\/?(index\.html)?$/i); return m ? m[1].toLowerCase() : ''; }catch(e){ return ''; } };
+  function data(){
+    const d = Object.assign({}, pub || {});
+    if(PREVIEW){ try{ const dr = JSON.parse(localStorage.getItem('crt-cms-draft') || '{}'); Object.keys(dr).forEach(k => { d[k] = {items: dr[k]}; }); }catch(e){} }
+    if(live) Object.keys(live).forEach(k => { d[k] = {items: live[k]}; });
+    return d;
+  }
+  const items = col => { const c = data()[col]; return c && Array.isArray(c.items) ? c.items : null; };
+
+  // ---- offers: the Offers page grid; an offer page whose offer ended or is hidden says so
+  function offers(){
+    const list = items('offers'); if(!list) return;
+    const root = document.querySelector('[data-offer-filter] .container');
+    if(root){
+      const show = list.filter(on), wa = t => 'https://wa.me/250796356035?text=' + encodeURIComponent('Hi CRT, I’m interested in the “' + t + '” offer.');
+      const price = o => `<span>${esc(o.price_label || 'From')}</span><strong>${o.was ? `<s>${fmt(o.was)}</s> ` : ''}${o.price ? fmt(o.price) + (o.per ? ' / ' + esc(o.per) : '') : 'Price on request'}</strong>${o.price_note ? `<small>${esc(o.price_note)}</small>` : ''}`;
+      const proof = (o, cls) => o.proof_link && o.proof_text ? `<a class="${cls}" href="${esc(url(o.proof_link))}" data-track="deal_proof">${o.proof_img ? `<img src="${esc(url(o.proof_img))}" alt="" width="80" height="100" loading="lazy" decoding="async">` : ''}<span>${esc(o.proof_text)} <i aria-hidden="true">→</i></span></a>` : '';
+      const incl = (o, cls) => (o.incl || []).filter(Boolean).length ? `<ul class="${cls}">${o.incl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+      const spot = show.find(o => o.spotlight), rest = show.filter(o => o !== spot);
+      const catName = {business: 'Business', events: 'Events', weddings: 'Weddings'};
+      let html = '';
+      if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}" alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
+      html += '<div class="offer2-grid" data-cms>' + rest.map(o => `<article class="offer2" data-cat="${esc(o.cat)}"><a class="offer2-cover${/\.svg$/.test(o.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(o)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(o.cover))}" alt="" loading="lazy" width="800" height="500" decoding="async"></a><div class="offer2-body">${o.badge ? `<div class="spot-tags"><span class="spot-badge">${esc(o.badge)}</span><span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span></div>` : `<span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span>`}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3><p class="offer2-hook">${esc(o.hook)}</p><p class="offer2-price">${price(o)}</p>${incl(o, 'offer2-incl')}${proof(o, 'offer2-proof')}<div class="offer2-actions"><a class="btn" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(o.cta || 'See the offer')}</a><a class="offer2-wa" href="${wa(o.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp" aria-label="Ask about ${esc(o.title)} on WhatsApp">Ask on WhatsApp ↗</a></div></div></article>`).join('') + '</div>';
+      root.querySelectorAll('.offer-spotlight,.offer2-grid,.offer-none').forEach(el => el.remove());
+      root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/index.html">Book any package ›</a></p>');
+      const n = c => show.filter(o => c === 'all' || o.cat === c).length;
+      root.querySelectorAll('[data-filter]').forEach(t => { const b = t.querySelector('b'); if(b) b.textContent = n(t.dataset.filter); t.hidden = t.dataset.filter !== 'all' && !n(t.dataset.filter); });
+      const cur = root.querySelector('[data-filter][aria-selected="true"]');
+      if(cur && cur.dataset.filter !== 'all') root.querySelectorAll('article[data-cat]').forEach(a => { a.hidden = a.dataset.cat !== cur.dataset.filter; });
+    }
+    offerPage(list);
+  }
+
+  // ---- the offer page: ONE template for every offer, drawn from admin → Content → Offers. It serves the offer's
+  // own address (/offer-launch-bundle/, baked by tools/build_offers.py) and /offer/?o=<id> for any new offer.
+  // Only the offer: the hero, everything included, the details and the booking buttons.
+  const pageOf = o => o.link && slugOf(o.link) ? o.link : '/offer/?o=' + encodeURIComponent(o.id || '');
+  const CATN = {business: 'Business', events: 'Events', weddings: 'Weddings'};
+  const WHERE = {business: 'Online and in Kigali.', events: 'In Kigali and across Rwanda.', weddings: 'In Kigali and across Rwanda.'};
+  const HERO = {business: '/assets/work/cases/digital-axis/01.webp', events: '/assets/work/cases/old-mutual/08.webp', weddings: '/assets/work/cases/wedding-sandra-mathias/06.webp'};
+  const longDate = d => { try{ return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}); }catch(e){ return d; } };
+  const shortDate = d => { try{ return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); }catch(e){ return d; } };
+  const WORD = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+  function offerPage(list){
+    const main = document.querySelector('main[data-offer-page]'); if(!main) return;
+    const q = new URLSearchParams(location.search).get('o'), slug = slugOf(path);
+    let fb = {}; try{ fb = JSON.parse((document.querySelector('script[data-offer-fallback]') || {}).textContent || '{}'); }catch(e){}
+    const o = list.find(x => slug ? slugOf(x.link) === slug : (q && String(x.id) === q));
+    if(!o || !on(o)){
+      const soon = o && o.start && day < o.start && o.live !== false;
+      main.innerHTML = `<section class="page-hero offer-gone" role="status"><h1>${soon ? 'This offer opens soon.' : 'This offer has ended.'}</h1><p class="lead">See what’s on today, or book any package with a clear price.</p><div class="cta-row"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/">Book a package</a></div></section>`;
+      document.title = (soon ? 'Offer opens soon' : 'Offer ended') + ' | CRT Media Agency';
+      if(!document.querySelector('meta[name="robots"]')) document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="noindex">');
+      document.querySelectorAll('.mobile-booking').forEach(el => el.hidden = true);
+      return;
+    }
+    const cat = CATN[o.cat] ? o.cat : 'business';
+    const book = o.book || (o.link && !slugOf(o.link) ? o.link : '') || fb.book || '/book/?s=' + cat;
+    const wa = 'https://wa.me/250796356035?text=' + encodeURIComponent('Hi CRT, I saw the “' + o.title + '” offer and I’d like to know more.');
+    const split = l => { const i = String(l).search(/:\s/); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : [String(l).trim(), (fb.incl || {})[String(l).trim()] || '']; };
+    const full = (o.page_incl || []).filter(Boolean).length ? o.page_incl : (fb.incl && Object.keys(fb.incl).length ? Object.keys(fb.incl).map(k => k + ': ' + fb.incl[k]) : (o.incl || []));
+    const inc = full.filter(Boolean).map(split);
+    const hero = o.hero || fb.hero || HERO[cat];
+    const priceTxt = o.price ? fmt(o.price) + (o.per ? ' / ' + o.per : '') : 'Price on request';
+    const save = o.was && o.price && o.was > o.price ? o.was - o.price : 0;
+    // the hero's three numbers (tesla.com): the price, the saving or how much is included, and the deadline or reply time
+    const pct = save ? Math.round(save / o.was * 100) : 0;
+    const facts = [[priceTxt, save ? 'Instead of ' + fmt(o.was) : (o.label || CATN[cat])]];
+    if(save) facts.push(['Save ' + pct + '%', 'You keep ' + fmt(save)]);
+    else if(inc.length > 1) facts.push([String(inc.length), 'Things included']);
+    facts.push(o.end ? [shortDate(o.end), 'Last day to book'] : ['2 hours', 'Usual reply time']);
+    const big = /\.(webp|jpe?g|png)$/i.test(hero) ? hero.replace(/-800(\.\w+)$/, '$1') : hero, small = big.replace(/(\.\w+)$/, '-800$1');
+    const B = esc(url(book)), A = `href="${wa}" target="_blank" rel="noopener"`;
+    const lead = save ? `The usual price is ${fmt(o.was)}. With this offer it’s ${priceTxt}, so you keep ${fmt(save)}.` : (o.price_note || 'Everything below is in the price. Nothing is added later.');
+    const statement = save ? `Save ${fmt(save)}.<br>Nothing left out.` : (inc.length > 1 && inc.length < WORD.length ? `${WORD[inc.length]} things.<br>One price.` : 'One price.<br>Everything included.');
+    const barTxt = priceTxt + (o.end ? ' · Book by ' + shortDate(o.end) : '');
+    // good to know (apple.com "Why buy"): four short cards with icons
+    const ICO = {where: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>', when: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+      pay: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M7.5 14.5h3"/>', yes: '<path d="M12 3.5l7 3v5c0 4.4-3 7.9-7 9-4-1.1-7-4.6-7-9v-5z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>'};
+    const know = [['where', 'Where', WHERE[cat]], ['when', 'When', (o.end ? 'Book by ' + longDate(o.end) + '. ' : '') + 'Your dates, confirmed in writing before we start.'],
+      ['pay', 'How you pay', 'Mobile money or bank transfer.'], ['yes', 'After you book', 'We confirm your price and dates in writing. Nothing is booked until you say yes.']];
+    main.innerHTML =
+      // 1 · hero (tesla.com): the photo full-bleed, the name on top, the key numbers and the two buttons at the bottom
+      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom"><ul class="ts-facts">${facts.map(([a, b]) => `<li><strong>${esc(a)}</strong><span>${esc(b)}</span></li>`).join('')}</ul><div class="ts-cta"><a class="btn" href="${B}" data-track="lp_primary_cta">Book now</a><a class="ts-ghost" ${A} data-track="lp_whatsapp">Ask on WhatsApp</a></div></div></section>` +
+      // 2 · buy bar (apple.com product pages): name, price and Book stay in view while you read
+      `<div class="op-bar"><div class="op-bar-in"><p><strong>${esc(o.title)}</strong><span>${esc(barTxt)}</span></p><a class="btn" href="${B}" data-track="bar_book">Book</a></div></div>` +
+      // 3 · one statement
+      `<section class="op-statement"><p class="op-eyebrow">${esc(o.label || CATN[cat])}</p><h2>${statement}</h2><p class="op-lead">${esc(lead)}</p></section>` +
+      // 4 · the deal (tesla.com order page): everything included on the left, the price card on the right, in view while you read
+      `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><p class="op-eyebrow">Included</p><h2 class="op-h2">What you get.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
+      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p><p class="op-price">${o.price ? `<small>${esc(o.price_label || 'From')}</small>` : ''}<strong>${esc(priceTxt)}</strong>${save ? `<span class="op-was"><s>${fmt(o.was)}</s> <em>Save ${fmt(save)}</em></span>` : ''}</p>${o.end ? `<p class="op-ends">Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" href="${B}" data-track="end_book">Book now</a><a class="btn secondary" ${A} data-track="end_whatsapp">Ask on WhatsApp</a><ul class="op-safe"><li>Price agreed in writing</li><li>Nothing booked until you confirm</li><li>We usually reply within 2 hours</li></ul></aside></div></section>` +
+      // 5 · good to know
+      `<section class="op-know"><div class="op-wrap"><h2 class="op-h2">Good to know.</h2><ul class="op-cards">${know.map(([k, h, v]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><h3>${h}</h3><p>${esc(v)}</p></li>`).join('')}</ul><p class="op-more"><a href="/offers/">Not quite right? See all offers ›</a></p></div></section>`;
+    const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
+    document.querySelectorAll('.mobile-booking').forEach(el => { el.hidden = false; const a = el.querySelector('a'); if(a) a.href = url(book); });
+    document.querySelectorAll('.whatsapp-float').forEach(a => a.href = wa);
+    if(slug === '' && q){ document.title = o.title + ' | CRT Media Agency, Kigali'; const m = document.querySelector('meta[name="description"]'); if(m && o.hook) m.setAttribute('content', o.hook); }
+  }
+
+  // ---- links to offers, everywhere (menus, footer, cards, guides): a deleted, hidden or ended offer disappears
+  const HIDE = el => { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-cms-off', ''); };
+  function liveOffers(){ const l = items('offers'); return l ? l.filter(on) : null; }
+  function offerOff(h){ const s = slugOf(h), l = s && liveOffers(); return !!l && !l.some(o => slugOf(o.link) === s); }
+  function sweep(){
+    document.querySelectorAll('[data-cms-off]').forEach(el => { el.style.removeProperty('display'); el.removeAttribute('data-cms-off'); });
+    if(!items('offers')) return;
+    document.querySelectorAll('a[href]').forEach(a => {
+      if(a.closest('[data-cms], .offer-bar') || !offerOff(a.href)) return;
+      const box = a.closest('.offer-card, article, li, .gd-sec');
+      HIDE(box || a);
+    });
+    // a row of offer cards with nothing left hides its whole section
+    document.querySelectorAll('.deals-grid').forEach(g => { if(g.children.length && [...g.children].every(c => c.hasAttribute('data-cms-off'))){ const sec = g.closest('section'); if(sec) HIDE(sec); } });
+    // menu groups left empty lose their heading
+    document.querySelectorAll('.mm-col, .footer-cols > div, .ft-grp').forEach(col => { const ls = col.querySelectorAll('a'); if(ls.length && [...ls].every(a => a.hasAttribute('data-cms-off'))) HIDE(col); });
+  }
+
+  // ---- the offer bar, under the header like apple.com's ribbon: an offer set to “Show in the bar” (the one for this
+  // section first), otherwise the dashboard's announcement. It can't be closed and scrolls away with the page.
+  // Only pages that carry a bar slot (.announcement in the HTML) show it; booking pages and offer pages don't.
+  function bar(){
+    const header = document.querySelector('.site-header'), slot = document.querySelector('.announcement');
+    const old = document.querySelector('.offer-bar');
+    let text = '', href = '', link = '', track = 'bar_offer';
+    if(header && slot){
+      const l = liveOffers() || [];
+      const sec = /wedding/.test(path) ? 'weddings' : /event/.test(path) ? 'events' : /business|commercial|brand|web-digital|social-media/.test(path) ? 'business' : '';
+      const pick = l.filter(o => o.bar), o = pick.find(x => x.cat === sec) || pick[0];
+      const A = window.CRT_ANNOUNCE;
+      if(o){
+        text = o.bar_text || o.title; href = url(pageOf(o));
+        link = o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : String(o.cta || 'See the offer').replace(/\s*[→›]\s*$/, '');
+      } else if(A && A.on !== false && String(A.text || '').trim()){
+        text = String(A.text).trim().slice(0, 120); track = 'bar_announcement';
+        href = String(A.href || '').trim(); if(href && !/^(https?:\/\/|\/)/i.test(href)) href = '/' + href.replace(/^\.?\//, '');
+        link = href ? String(A.link || 'See more').trim().slice(0, 40) : '';
+      }
+    }
+    if(!text){ if(old) old.remove(); return; }
+    const el = old || document.createElement('div');
+    el.className = 'offer-bar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Offer');
+    el.innerHTML = `<p><span>${esc(text)}</span>${link ? ` <a href="${esc(href)}" data-track="${track}">${esc(link)} <i aria-hidden="true">›</i></a>` : ''}</p>`;
+    if(!old) header.after(el);
+  }
+
+  // ---- packages and extras: the Book page
+  function packages(){
+    const list = items('packages'), root = document.querySelector('[data-book]'); if(!list || !root) return;
+    const priceTxt = (p, per) => p == null || p === '' ? 'Priced on request' : (+p === 0 ? 'Included' : 'From ' + fmt(p) + (per ? ' / ' + per : ''));
+    root.querySelectorAll('.bk-group[data-svc]').forEach(g => {
+      const s = g.dataset.svc; if(s === 'print') return;
+      const mine = list.filter(x => x.service === s && x.live !== false);
+      const grids = g.querySelectorAll('.bk-grid'), pGrid = grids[0], xGrid = [...grids].filter(x => !x.closest('.bk-offers')).pop();
+      const chosen = (root.querySelector(`input[name="bk-p-${s}"]:checked`) || {}).value, ticked = [...root.querySelectorAll(`input[name="bk-x-${s}"]:checked`)].map(i => i.value);
+      const pid = x => x.id.split(':').pop();
+      if(pGrid) pGrid.innerHTML = mine.filter(x => x.kind === 'package').map(x => `<label class="bk-opt" data-cms><input type="radio" name="bk-p-${s}" value="${esc(pid(x))}" data-name="${esc(x.name)}" data-price="${x.price == null ? '' : +x.price}" data-per="${x.per ? ' / ' + esc(x.per) : ''}"${pid(x) === chosen ? ' checked' : ''}><span><strong>${esc(x.name)}</strong><small>${esc(x.line || '')}</small><em>${priceTxt(x.price, x.per)}</em></span></label>`).join('');
+      if(xGrid && xGrid !== pGrid){
+        const xs = mine.filter(x => x.kind === 'extra');
+        xGrid.innerHTML = xs.map(x => `<label class="bk-opt bk-x" data-cms${x.days ? ' data-only="days" hidden' : ''}><input type="checkbox" name="bk-x-${s}" value="${esc(pid(x))}" data-name="${esc(x.name)}" data-price="${x.price == null ? '' : +x.price}"${ticked.includes(pid(x)) ? ' checked' : ''}><span><strong>${esc(x.name)}</strong><em>${x.price == null || x.price === '' ? 'Priced on request' : (+x.price ? 'From ' + fmt(x.price) : 'Free')}</em></span></label>`).join('');
+        const step = xGrid.closest('.bk-step'); if(step) step.hidden = !xs.length;
+      }
+    });
+    if(ready) root.dispatchEvent(new Event('change', {bubbles: true}));
+  }
+
+  // ---- availability: a date check on the Book page and on every "Check your date" section
+  function availability(){
+    const list = items('availability'); if(!list) return;
+    const svcOf = () => { const r = document.querySelector('input[name="bk-s"]:checked'); return r ? r.value : (path.match(/^\/(weddings|events|business)\//) || [])[1] || ''; };
+    const state = (d, s) => { const hit = list.filter(x => x.date === d && (!x.service || x.service === 'all' || !s || x.service === s)); return hit.some(x => x.status === 'booked') ? 'booked' : (hit.length ? 'limited' : 'free'); };
+    const say = {free: ['is-free', ' is free.', 'Book now to hold it.'], limited: ['is-limited', ' is almost full.', 'Book soon, or ask us on WhatsApp.'], booked: ['is-booked', ' is booked.', 'Try another date, or ask us about a second team.']};
+    const nice = v => new Date(v + 'T12:00').toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+    let n = 0;
+    const box = (cls, label) => { const id = 'cms-date-' + (++n); return `<div class="cms-date ${cls}" data-cms><label class="cms-date-l" for="${id}">${label}</label><div class="cms-date-f"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="${id}" min="${day}" data-cms-date aria-describedby="${id}-out"></div><p class="cms-date-out" id="${id}-out" role="status" aria-live="polite"></p></div>`; };
+    const wire = el => {
+      if(el._cms) return; el._cms = 1;
+      const inp = el.querySelector('[data-cms-date]'), out = el.querySelector('.cms-date-out');
+      const run = () => { const v = inp.value; el.classList.remove('is-free', 'is-limited', 'is-booked'); if(!v){ out.textContent = ''; return; } const st = state(v, svcOf()); el.classList.add(say[st][0]); out.innerHTML = '<i aria-hidden="true"></i><span><b>' + esc(nice(v)) + say[st][1] + '</b> ' + say[st][2] + '</span>';
+        const f = document.querySelector('[data-book-form] [name="date"]'); if(f && el.closest('[data-book]') && (!f.value || f.dataset.cmsSet || /^\d{4}-\d\d-\d\d$/.test(f.value))){ f.dataset.cmsSet = 1; f.value = new Date(v + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}); }
+        const b = el.parentElement.querySelector('.bk-end-cta .btn'); if(b){ const u = new URL(b.href, location.href); u.searchParams.set('date', v); b.href = u.href; } };
+      inp.addEventListener('change', run); inp.addEventListener('input', run);
+      document.addEventListener('change', e => { if(e.target.name === 'bk-s') run(); });
+      const q = new URLSearchParams(location.search).get('date'); if(q && /^\d{4}-\d\d-\d\d$/.test(q)){ inp.value = q; run(); setTimeout(run, 0); window.addEventListener('load', run); }
+    };
+    const f = document.querySelector('[data-book-form] [name="date"]');
+    if(f && !document.querySelector('[data-book] .cms-date')) f.closest('.field').insertAdjacentHTML('beforebegin', box('cms-date-book', 'Check your date'));
+    document.querySelectorAll('.bk-end .bk-end-cta').forEach(c => { if(!/weddings|events/.test((c.querySelector('.btn') || {}).href || '') || c.parentElement.querySelector('.cms-date')) return; c.insertAdjacentHTML('beforebegin', box('cms-date-end', 'Is your date free?')); });
+    document.querySelectorAll('.cms-date').forEach(wire);
+  }
+
+  // ---- print products: the Print page tiles and the data its quick view reads
+  function printShop(){
+    const list = items('print'), el = document.getElementById('shop-data'); if(!list || !el) return;
+    const D = {};
+    list.filter(x => x.live !== false && x.name).forEach(x => {
+      const o = {}; (x.options || []).forEach(g => { const v = (g.values || []).filter(Boolean); if(g.name && v.length) o[g.name] = v; });
+      D[x.id] = {n: x.name, c: x.cat, l: x.line || '', o, p: x.price ? +x.price : null, u: [x.unit_one || 'item', x.unit_many || 'items'],
+        m: x.image ? `<div class="sp-m sp-canvas"><div class="cv"><img src="${esc(url(x.image))}" alt="" loading="lazy" decoding="async"></div></div>` : (x.mock || '<div class="sp-m sp-canvas"><div class="cv"></div></div>')};
+    });
+    if(!ready) el.textContent = JSON.stringify(D);
+    if(window.__CRT_SHOP){ Object.keys(window.__CRT_SHOP).forEach(k => delete window.__CRT_SHOP[k]); Object.assign(window.__CRT_SHOP, D); }
+    const grid = document.querySelector('[data-shop-grid]');
+    if(grid){
+      const cat = (document.querySelector('.sp-tab.is-on') || {dataset: {}}).dataset.shopCat || '';
+      grid.innerHTML = Object.keys(D).map(id => { const p = D[id]; return `<li class="sp-tile" data-cat="${esc(p.c)}" data-cms${cat && p.c !== cat ? ' hidden' : ''}><button type="button" class="sp-open" data-product="${esc(id)}" aria-label="View ${esc(p.n)}"><span class="sp-stage">${p.m}</span><span class="sp-name">${esc(p.n)}</span>${p.p ? `<span class="sp-price">From ${fmt(p.p)}</span>` : '<span class="sp-price is-ask">Get your price ›</span>'}</button></li>`; }).join('');
+    }
+  }
+
+  // ---- home hero: every live campaign (its dates include today) takes a turn: the main one first for 8 s, the others 5 s, with a soft cross-fade.
+  // Dots pick a campaign; the pause button stops it (WCAG 2.2.2). It also holds while the pointer or keyboard focus is
+  // on the hero, while the tab is hidden, and never starts by itself for visitors who ask for reduced motion.
+  const HERO_MAIN_MS = 8000, HERO_MS = 5000;   // the dashboard allows one main campaign
+  function hero(){
+    const list = items('hero'), sec = document.querySelector('.hero-home'); if(!list || !sec) return;
+    const live = list.filter(on).sort((a, b) => !!b.main - !!a.main); if(!live.length) return;
+    const h1 = sec.querySelector('h1'), lead = sec.querySelector('.lead'), btn = sec.querySelector('.hm-copy .btn'), img = sec.querySelector('.hm-bg'), copy = sec.querySelector('.hm-copy');
+    const S = sec._cmsHero || (sec._cmsHero = {i: 0, timer: 0, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, hold: false});
+    clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
+    const draw = c => {
+      if(h1 && c.title) h1.innerHTML = esc(c.title) + (c.title_sub ? ` <span class="h1-for">${esc(c.title_sub)}</span>` : '');
+      if(lead){ lead.textContent = c.lead || ''; lead.hidden = !c.lead; }
+      if(btn && c.cta){ btn.textContent = c.cta; if(c.cta_link) btn.href = url(c.cta_link); }
+      if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image; img.removeAttribute('srcset'); img.src = url(c.image); img.alt = c.image_alt || ''; }
+      sec.setAttribute('data-cms', c.id || '');
+      sec.querySelectorAll('.cms-hero-dot').forEach((d, i) => { const now = i === S.i; d.classList.remove('is-on'); if(now){ d.style.setProperty('--hero-ms', ms() + 'ms'); void d.offsetWidth; d.classList.add('is-on'); } d.setAttribute('aria-current', now ? 'true' : 'false'); });   // restarts the line's fill
+    };
+    const go = (n, fade) => {
+      S.i = (n + S.live.length) % S.live.length; const c = S.live[S.i];
+      if(!fade){ draw(c); return; }
+      sec.classList.add('cms-hero-out');
+      setTimeout(() => { draw(c); sec.classList.remove('cms-hero-out'); }, 280);
+    };
+    const ms = () => S.live[S.i] && S.live[S.i].main ? HERO_MAIN_MS : HERO_MS;
+    // a one-shot timer per slide (each lasts its own time); while held it keeps the time left, like the line's paused fill
+    const tick = () => { if(S.paused) return; if(S.hold || document.hidden){ arm(1000); return; } go(S.i + 1, true); arm(ms()); };
+    function arm(t){ clearTimeout(S.timer); S.left = t; S.due = Date.now() + t; if(S.live.length > 1 && !S.paused) S.timer = setTimeout(tick, t); }
+    let nav = sec.querySelector('.cms-hero-nav');
+    if(live.length > 1){
+      live.forEach(c => { if(c.image){ const im = new Image(); im.src = url(c.image); } });   // no blank frame on the first turn
+      if(!nav){
+        nav = document.createElement('div'); nav.className = 'cms-hero-nav'; nav.setAttribute('data-cms', '');
+        (sec.querySelector('.hm-grid') || sec).appendChild(nav);   // pinned to the bottom of the photo, out of the words' way (tesla.com)
+        nav.addEventListener('click', e => {
+          const d = e.target.closest('.cms-hero-dot'), p = e.target.closest('.cms-hero-pause');
+          if(d){ go(+d.dataset.i, true); restart(); }
+          if(p){ S.paused = !S.paused; paintPause(); restart(); nav.classList.toggle('is-held', S.paused || S.hold); }
+        });
+        const held = () => { nav.classList.toggle('is-held', S.paused || S.hold); if(S.paused) return; if(S.hold){ clearTimeout(S.timer); S.left = Math.max(0, S.due - Date.now()); } else arm(S.left || ms()); };
+        sec.addEventListener('mouseenter', () => { S.hold = true; held(); }); sec.addEventListener('mouseleave', () => { S.hold = false; held(); });
+        sec.addEventListener('focusin', () => { S.hold = true; held(); }); sec.addEventListener('focusout', () => { S.hold = false; held(); });
+      }
+      nav.innerHTML = live.map((c, i) => `<button type="button" class="cms-hero-dot" data-i="${i}" aria-label="Show ${esc(c.name || c.title)}"></button>`).join('')
+        + '<button type="button" class="cms-hero-pause"></button>';
+      nav.hidden = false;
+    } else if(nav) nav.hidden = true;
+    function paintPause(){ const p = sec.querySelector('.cms-hero-pause'); if(!p) return; p.setAttribute('aria-label', S.paused ? 'Play the campaigns' : 'Pause the campaigns'); p.setAttribute('aria-pressed', String(S.paused)); p.innerHTML = S.paused ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"/></svg>'; }
+    function restart(){ S.left = 0; arm(ms()); }
+    paintPause(); go(S.i, false); restart();
+  }
+
+  // ---- questions: the "Before you book" list on any page (added before the closing section when the page has none)
+  // Questions were taken off the website (2026-11-24): clear any list a page or an older cache still carries.
+  function faq(){ document.querySelectorAll('[data-cms-faq]').forEach(x => x.remove()); }
+
+  // ---- search & sharing: page title, description and share image (also written into the pages at each upload)
+  function seo(){
+    const list = items('seo'); if(!list) return;
+    const m = list.find(x => (x.path || '').replace(/\/?$/, '/') === path); if(!m) return;
+    const set = (sel, attr, v) => { const el = document.head.querySelector(sel); if(el && v) el.setAttribute(attr, v); };
+    if(m.title) document.title = m.title;
+    set('meta[name="description"]', 'content', m.desc); set('meta[property="og:description"]', 'content', m.desc); set('meta[name="twitter:description"]', 'content', m.desc);
+    set('meta[property="og:title"]', 'content', m.title); set('meta[name="twitter:title"]', 'content', m.title);
+    if(m.image){ const abs = /^https?:/.test(m.image) ? m.image : 'https://crt.rw' + m.image; set('meta[property="og:image"]', 'content', abs); set('meta[name="twitter:image"]', 'content', abs); }
+  }
+
+  function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
+  function done(){ if(ready) return; apply(); ready = true; waiting.splice(0).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
+  try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+  if(pub || PREVIEW) done();
+  if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(' + COLS.map(c => 'cms_' + c).join(',') + ')', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+      .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => {
+        const next = {}; (rows || []).forEach(r => { if(r.value && Array.isArray(r.value.items)) next[r.key.slice(4)] = {items: r.value.items}; });
+        const changed = JSON.stringify(next) !== JSON.stringify(pub || {});
+        pub = next; try{ localStorage.setItem(KEY, JSON.stringify(next)); }catch(e){}
+        if(!ready) done(); else if(changed) apply();
+      }).catch(done);
+    setTimeout(done, 1200);   // never hold a page back for long
+  } else done();
+  document.addEventListener('crt:content', () => { try{ bar(); }catch(e){} });   // the dashboard's announcement arrived
+  // the dashboard's live preview: drafts arrive as you type
+  window.addEventListener('message', e => {
+    if(e.origin !== location.origin || !e.data || !e.data.crtCms) return;
+    live = e.data.crtCms; apply();
+  });
+  return {after: f => { if(ready) f(); else waiting.push(f); }, items, on, liveOffers, offerOff, sweep, slugOf, bar, pageOf};
+})();
+
+// ---------------------------------------------------------------
+// v9.6 Content layer: words, photos, links and site-wide details edited in /admin → Content.
+// The pages keep their built-in content as the fallback. Saved changes are stored in Supabase
+// (site_content: page_edits, site_settings), cached in the browser so they apply before first paint
+// on later visits, and refreshed in the background.
+//   page_edits    {"*": [...], "/weddings": [...]}   each item {k:"text"|"img"|"link", from, to}
+//   site_settings {contact:{phone,email}, announcement:{on,text,link,href}, showreel:{mp4}}
+// ---------------------------------------------------------------
+(function(){
+  const CFG = window.CRT_CONFIG || {};
+  const me = document.currentScript, ROOT = me ? new URL('.', me.src).href : new URL('.', location.href).href;
+  const EDIT = /[?&]crt_edit=1/.test(location.search) && window.parent !== window;   // page shown inside the admin editor
+  if(EDIT){ window.__CRT_EDIT = true; document.documentElement.classList.add('crt-edit'); }
+  const KEY = 'crt-content-v1';
+  const norm = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  const rel = href => { try{ const h = new URL(href, location.href).href; return h.startsWith(ROOT) ? '/' + h.slice(ROOT.length) : h; }catch(e){ return String(href || ''); } };
+  const page = (() => { const k = rel(location.href.split(/[?#]/)[0]).replace(/(^|\/)index\.html$/, '$1').replace(/\/$/, ''); return k || '/'; })();
+  const keyOfImg = img => img._crtFrom || rel(img.getAttribute('src') || '');
+  const keyOfLink = a => a._crtFrom || rel(a.getAttribute('href') || '');
+  const resolve = to => /^\//.test(to) && !/^\/\//.test(to) ? new URL(to.slice(1), ROOT).href : to;
+  const safe = u => { try{ const x = new URL(resolve(u), location.href); return /^(https?:|mailto:|tel:)$/.test(x.protocol); }catch(e){ return false; } };
+  const textNodes = root => {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: n => (!n.nodeValue.trim() || (n.parentElement && n.parentElement.closest('script,style,textarea,noscript,select'))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+    const out = []; while(w.nextNode()) out.push(w.currentNode); return out;
+  };
+  const setText = (n, to) => { const v = n.nodeValue; n.nodeValue = (/^\s/.test(v) ? ' ' : '') + to + (/\s$/.test(v) ? ' ' : ''); };
+  function stamp(){ textNodes(document.body).forEach(n => { if(n._crtFrom === undefined) n._crtFrom = norm(n.nodeValue); }); }
+  function applyEdits(list){
+    if(!Array.isArray(list) || !list.length || !document.body) return;
+    const T = new Map(), I = new Map(), L = new Map();
+    list.forEach(e => { if(!e || typeof e.from !== 'string' || typeof e.to !== 'string') return; (e.k === 'img' ? I : e.k === 'link' ? L : T).set(e.from, e.to); });
+    if(T.size) textNodes(document.body).forEach(n => {
+      const from = n._crtFrom !== undefined ? n._crtFrom : norm(n.nodeValue);
+      if(T.has(from)){ n._crtFrom = from; if(norm(n.nodeValue) !== T.get(from)) setText(n, T.get(from)); }
+    });
+    if(I.size) document.querySelectorAll('img[src]').forEach(img => {
+      const from = keyOfImg(img); if(!I.has(from) || !safe(I.get(from))) return;
+      img._crtFrom = from; const to = resolve(I.get(from)); if(img.src !== to){ img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = to; }
+    });
+    if(L.size) document.querySelectorAll('a[href]').forEach(a => {
+      const from = keyOfLink(a); if(!L.has(from) || !safe(L.get(from))) return;
+      a._crtFrom = from; a.href = resolve(L.get(from));
+    });
+  }
+  const PHONE = {digits:'250796356035', shown:'+250 796 356 035'}, MAIL = 'hello@crt.rw';
+  function applySettings(st){
+    if(!st) return;
+    const c = st.contact || {};
+    const digits = String(c.phone || '').replace(/\D/g, '');
+    if(digits.length >= 10 && digits !== PHONE.digits){
+      const shown = norm(c.phone);
+      CRT_WA = digits;
+      document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if(h.indexOf(PHONE.digits) > -1) a.setAttribute('href', h.split(PHONE.digits).join(digits)); });
+      textNodes(document.body).forEach(n => { if(n.nodeValue.indexOf(PHONE.shown) > -1) n.nodeValue = n.nodeValue.split(PHONE.shown).join(shown); });
+    }
+    const mail = norm(c.email);
+    if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) && mail !== MAIL){
+      document.querySelectorAll('a[href^="mailto:' + MAIL + '"]').forEach(a => a.setAttribute('href', a.getAttribute('href').replace(MAIL, mail)));
+      textNodes(document.body).forEach(n => { if(n.nodeValue.indexOf(MAIL) > -1) n.nodeValue = n.nodeValue.split(MAIL).join(mail); });
+    }
+    if(st.announcement) window.CRT_ANNOUNCE = st.announcement;
+    if(st.showreel && st.showreel.mp4 && safe(st.showreel.mp4)) window.CRT_SHOWREEL = {mp4: resolve(st.showreel.mp4)};
+  }
+  let current = null;
+  // Client logos on the home page: {"oryx-energies": "/work-oryx-energies/", "norrsken": ""}.
+  // A page address makes that logo a link to the work; an empty value removes the link. Logos not listed keep the page's own setting.
+  function applyLogos(map){
+    if(!map || typeof map !== 'object') return;
+    document.querySelectorAll('.logo-marquee .lm-slot[data-logo]').forEach(li => {
+      const k = li.dataset.logo; if(!(k in map)) return;
+      const to = String(map[k] || '').trim(), hidden = !!li.closest('[aria-hidden="true"]');
+      let a = li.querySelector('.lm-link'); const img = li.querySelector('img'); if(!img) return;
+      if(!to || !safe(to)){ if(a){ li.appendChild(img); a.remove(); } return; }
+      if(!a){
+        a = document.createElement('a'); a.className = 'lm-link';
+        if(hidden) a.tabIndex = -1; else a.setAttribute('aria-label', (img.alt || 'Client') + ': see the work');
+        const cta = document.createElement('span'); cta.className = 'lm-cta'; cta.setAttribute('aria-hidden', 'true'); cta.innerHTML = 'See the work <i>›</i>';
+        li.appendChild(a); a.append(img, cta);
+      }
+      a.href = resolve(to);
+    });
+  }
+  // Photo crops (2026-11-24), edited in /admin (a photo → Adjust crop). site_content.photo_focus:
+  //   {"/assets/work/cases/x/01": {x: 50, y: 30, z: 1, at: {carousel: {x, y, z}}}}
+  // x/y is the point that must stay in view (percent of the photo), z a zoom. One entry covers every size of the
+  // file (01.webp, 01-800.webp). "at" holds a different crop for one place where the photo appears.
+  const PLACES = window.CRT_PLACES = [
+    ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot,.spot-art'],
+    ['tiles', '.hp-img,.hero-paths'],
+    ['carousel', '.hx-img,.sw-img,.sw-row'],
+    ['cards', '.wk-img,.bento-tile,.lp-work-tile,.path-img'],
+    ['cover', '.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
+    ['more', '.cs2-more-img,.cs2-next-img,.lp-case-img'],
+    ['offers', '.offer2-cover,.offer-art,.deal-img,.offer2-proof'],
+    ['menu', '.mm-thumb,.mm-fimg,.menu-thumb,.mm-panel'],
+    ['team', '.team2-photo,.team-photo']];
+  const fkey = window.CRT_FKEY = src => rel(String(src || '')).replace(/^https?:\/\/(www\.)?crt\.rw\//, '/').split(/[?#]/)[0].replace(/-\d{2,4}w?(?=\.[a-z0-9]+$)/i, '').replace(/\.[a-z0-9]+$/i, '');
+  const placeOf = img => { for(let el = img.parentElement; el && el !== document.body; el = el.parentElement){ for(const [id, q] of PLACES) if(el.matches(q)) return id; } return ''; };   // the nearest place wins
+  let FOCUS = {}, fobs = null, FOCUS_ADMIN = null;   // FOCUS_ADMIN: the crops the admin editor is showing (wins over the cache)
+  function focusImg(img){
+    const f = FOCUS[fkey(img.getAttribute('src'))];
+    if(!f){
+      if(img._crtF || img.hasAttribute('data-focus')){ img.style.objectPosition = img._crtF0 || ''; img.style.scale = ''; img.style.transformOrigin = ''; img._crtF = 0; img.removeAttribute('data-focus'); }
+      return;
+    }
+    const at = (f.at || {})[placeOf(img)], v = at || f;
+    const x = +v.x, y = +v.y, z = +v.z || 1; if(!isFinite(x) || !isFinite(y)) return;
+    if(!img._crtF) img._crtF0 = img.hasAttribute('data-focus') ? '' : img.style.objectPosition;
+    const pos = x + '% ' + y + '%';
+    img.style.objectPosition = pos;
+    const zoom = z > 1 && getComputedStyle(img).objectFit === 'cover';
+    img.style.scale = zoom ? String(z) : ''; img.style.transformOrigin = zoom ? pos : '';
+    img._crtF = 1;
+  }
+  function applyFocus(map){
+    FOCUS = map && typeof map === 'object' ? map : {};
+    if(!document.body) return;
+    document.querySelectorAll('img[src]').forEach(focusImg);
+    // the menu, the carousel and work pages add photos later: crop those too
+    if(!fobs && Object.keys(FOCUS).length && window.MutationObserver){
+      let q = new Set(), t = 0;
+      const flush = () => { t = 0; q.forEach(focusImg); q = new Set(); };
+      fobs = new MutationObserver(ms => {
+        ms.forEach(m => {
+          if(m.type === 'attributes'){ if(m.target.tagName === 'IMG') q.add(m.target); return; }
+          m.addedNodes.forEach(n => { if(n.nodeType !== 1) return; if(n.tagName === 'IMG') q.add(n); else n.querySelectorAll && n.querySelectorAll('img[src]').forEach(i => q.add(i)); });
+        });
+        if(q.size && !t) t = requestAnimationFrame(flush);
+      });
+      fobs.observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src']});
+    }
+  }
+  // Client logos edited in /admin → Content → Reviews & client logos (2026-11-24). site_content.client_list =
+  // [{id, name, src, link, white, hidden}]. Redraws every logo wall: the home marquee, About, and the dark strips on Book and Offers.
+  function applyClientList(list){
+    if(!Array.isArray(list)) return;
+    const live = list.filter(l => l && !l.hidden && l.src && safe(l.src)), e = t => String(t || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const img = l => `<img src="${e(resolve(l.src))}" alt="${e(l.name)}" loading="lazy" decoding="async"${l.white ? ' class="is-white"' : ''}>`;
+    document.querySelectorAll('.logo-marquee .lm-set').forEach(ul => {
+      const hidden = ul.getAttribute('aria-hidden') === 'true';
+      ul.innerHTML = live.map(l => `<li class="lm-slot" data-logo="${e(l.id)}">` + (l.link && safe(l.link)
+        ? `<a class="lm-link" href="${e(resolve(l.link))}"${hidden ? ' tabindex="-1"' : ` aria-label="${e(l.name)}: see the work"`}>${img(l)}<span class="lm-cta" aria-hidden="true">See the work <i>›</i></span></a>` : img(l)) + '</li>').join('');
+    });
+    document.querySelectorAll('.ab2-clients ul').forEach(ul => { ul.innerHTML = live.map(l => '<li>' + (l.link && safe(l.link) ? `<a href="${e(resolve(l.link))}">${img(l)}</a>` : img(l)) + '</li>').join(''); });
+    document.querySelectorAll('.logo-strip').forEach(st => { const lab = st.querySelector('.strip-label'); st.innerHTML = ''; if(lab) st.appendChild(lab); st.insertAdjacentHTML('beforeend', live.map(img).join('')); st.classList.add('is-list'); });
+  }
+  function run(c){
+    if(!c) return;
+    current = c; window.crtContent = c;
+    applyFocus(FOCUS_ADMIN || c.photo_focus);
+    if(!EDIT){ const pe = c.page_edits || {}; applyEdits([].concat(pe['*'] || [], pe[page] || [])); }
+    applySettings(c.site_settings);
+    if(Array.isArray(c.client_list)) applyClientList(c.client_list); else applyLogos(c.client_logos);
+    document.dispatchEvent(new CustomEvent('crt:content', {detail: c}));
+  }
+  if(EDIT){ stamp(); window.__CRT_EDITOR = {page, norm, rel, keyOfImg, keyOfLink, textNodes, setText, apply: applyEdits, stamp, focus: map => { FOCUS_ADMIN = map || {}; applyFocus(FOCUS_ADMIN); }, fkey, placeOf}; }
+  let cached = null; try{ cached = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+  run(cached);
+  // The menu, forms and other parts are built by script after this point: apply again once they exist.
+  const again = () => run(current);
+  document.addEventListener('DOMContentLoaded', () => setTimeout(again, 0));
+  window.addEventListener('load', () => setTimeout(again, 1600));
+  if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(page_edits,site_settings,client_logos,client_list,work_categories,photo_focus)',
+      {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+      .then(r => r.ok ? r.json() : null)
+      .then(rows => {
+        if(!rows) return;
+        const c = {}; rows.forEach(r => { c[r.key] = r.value; });
+        const txt = JSON.stringify(c);
+        try{ localStorage.setItem(KEY, txt); }catch(e){}
+        if(txt !== JSON.stringify(cached || {})) run(c);
+      }).catch(() => {});
+  }
+})();
+
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href*="wa.me/"]'); if(!a || !crtIsDesktop()) return;
+  try{ const u = new URL(a.href); const num = u.pathname.replace(/\D/g, '') || CRT_WA;
+    a.href = 'https://web.whatsapp.com/send?phone=' + num + (u.searchParams.get('text') ? '&text=' + encodeURIComponent(u.searchParams.get('text')) : '');
+    a.target = '_blank'; a.rel = 'noopener'; }catch(err){}
+}, true);
+(function(){
+  // The site works straight from a folder (no server), so links are built relative
+  // to the folder that holds this script. u('/contact#inquiry') -> .../contact/index.html#inquiry
+  const ROOT = (document.currentScript && document.currentScript.src)
+    ? new URL('.', document.currentScript.src).href : new URL('/', location.href).href;
+  const u = p=>{
+    if(!p || p[0] !== '/') return p;
+    const m = p.match(/^([^?#]*)(.*)$/); let path = m[1];
+    if(path === '/' && location.protocol !== 'file:') return new URL(m[2], ROOT).href;   // home is crt.rw/, never /index.html
+    if(path === '/' || path.endsWith('/')) path += 'index.html';
+    else if(!/\.[a-z0-9]+$/i.test(path.split('/').pop())) path += '/index.html';
+    return new URL(path.slice(1) + m[2], ROOT).href;
+  };
+  // '.../business/index.html' -> '/business' (used to match menu entries)
+  const pageKey = href=>{
+    const h = new URL(href, location.href).href.split(/[?#]/)[0];
+    if(!h.startsWith(ROOT)) return null;
+    return '/' + h.slice(ROOT.length).replace(/(^|\/)index\.html$/, '').replace(/\/$/, '');
+  };
+  const toggle = document.querySelector('.nav-toggle');
+  const nav = document.querySelector('.nav-links');
+  if(nav) nav.querySelectorAll(':scope > a').forEach(a=>{ if(pageKey(a.href) === '/about') a.classList.add('nav-about'); });
+  if(toggle && nav){
+    // Phone menu: Escape closes, focus moves into the menu and back to the button, Tab stays inside, page behind stops scrolling.
+    const isOpenNav = ()=>nav.classList.contains('open');
+    const focusables = ()=>[toggle, ...nav.querySelectorAll('a[href], button')].filter(el=>!el.hidden && el.offsetParent !== null);
+    const setNav = (open, moveFocus)=>{
+      nav.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Close' : 'Menu';
+      document.documentElement.classList.toggle('nav-locked', open);
+      if(moveFocus){ if(open){ const f = focusables()[1]; if(f) f.focus({preventScroll:true}); } else toggle.focus({preventScroll:true}); }
+    };
+    toggle.addEventListener('click', e=>setNav(!isOpenNav(), e.detail === 0));
+    document.addEventListener('click', e=>{ if(isOpenNav() && !e.target.closest('.site-header')) setNav(false, false); });
+    nav.addEventListener('click', e=>{ if(e.target.closest('a')) setNav(false, false); });
+    document.addEventListener('keydown', e=>{
+      if(!isOpenNav()) return;
+      if(e.key === 'Escape'){ e.preventDefault(); setNav(false, true); return; }
+      if(e.key !== 'Tab') return;
+      const f = focusables(); if(!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+    });
+    const navWide = window.matchMedia('(min-width: 761px)');
+    navWide.addEventListener && navWide.addEventListener('change', ()=>{ if(navWide.matches && isOpenNav()) setNav(false, false); });
+  }
+  const params = new URLSearchParams(window.location.search);
+
+  // Swap prices in visible text, e.g. {"600,000":"1,200,000"}. One pass, so a new
+  // price is never swapped twice. Skips scripts, styles and form fields.
+  function crtReplaceNumbers(root, map){
+    const keys = Object.keys(map);
+    if(!root || !keys.length) return;
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(^|[^\\d,])(' + keys.map(esc).join('|') + ')(?![\\d,])', 'g');
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => (n.parentElement && n.parentElement.closest('script,style,textarea,input')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(n => { const t = n.nodeValue; if(re.test(t)){ re.lastIndex = 0; n.nodeValue = t.replace(re, (m, a, b) => a + map[b]); } re.lastIndex = 0; });
+  }
+
+  // ---------------------------------------------------------------
+  // Analytics: paste your IDs here to switch tracking on.
+  //   GA_ID         e.g. 'G-XXXXXXXXXX'   (Google Analytics 4)
+  //   META_PIXEL_ID e.g. '123456789012345' (Meta / Facebook Pixel)
+  // While they are empty, no tracking code loads at all.
+  // ---------------------------------------------------------------
+  // Enquiries are saved as leads; the database files each one into the hello@ mailbox (Dashboard → Mail).
+  // Public address shown to visitors if sending fails.
+  const PUBLIC_EMAIL = 'hello@crt.rw';
+  const GA_ID = 'G-J6F328BM6H';
+  const META_PIXEL_ID = '1506800021342255';
+  // Tracking only loads after the visitor accepts the cookie notice (Rwanda data
+  // protection law, Law No. 058/2021). With both IDs empty, no notice is shown.
+  const CONSENT_KEY = 'crt_consent';
+  const getConsent = ()=>{ try{ return localStorage.getItem(CONSENT_KEY); }catch(e){ return null; } };
+  const setConsent = v=>{ try{ localStorage.setItem(CONSENT_KEY, v); }catch(e){} };
+  function loadTracking(){
+    if(GA_ID){
+      const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s);
+      window.dataLayer=window.dataLayer||[]; window.gtag=function(){dataLayer.push(arguments);}; gtag('js', new Date()); gtag('config', GA_ID, {anonymize_ip:true});
+    }
+    if(META_PIXEL_ID){
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', META_PIXEL_ID); fbq('track','PageView');
+    }
+  }
+  if((GA_ID || META_PIXEL_ID) && !window.__CRT_EDIT){
+    const choice = getConsent();
+    if(choice === 'yes') loadTracking();
+    else if(choice !== 'no'){
+      const bar = document.createElement('div');
+      bar.className = 'consent'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Cookie notice');
+      bar.innerHTML = '<p>We use cookies to see which pages and ads work. <a href="/privacy/#cookies">Privacy</a></p>'+
+        '<div class="consent-actions"><button type="button" class="btn small ghost" data-c="no">Decline</button><button type="button" class="btn small" data-c="yes">Accept</button></div>';
+      bar.addEventListener('click', e=>{
+        const b = e.target.closest('[data-c]'); if(!b) return;
+        setConsent(b.dataset.c); bar.remove();
+        if(b.dataset.c === 'yes') loadTracking();
+      });
+      // The notice is a slim bar docked to the bottom edge. It lifts the floating buttons instead of covering them,
+      // and on the home page it waits for the first scroll so it never sits over the three price cards on arrival.
+      const root = document.documentElement;
+      const dock = ()=>{ root.style.setProperty('--consent-h', bar.offsetHeight + 'px'); };
+      const show = ()=>{ if(bar.isConnected || getConsent() !== null) return; document.body.appendChild(bar); root.classList.add('has-consent'); dock(); window.addEventListener('resize', dock); };
+      bar.addEventListener('click', e=>{ if(e.target.closest('[data-c]')){ root.classList.remove('has-consent'); root.style.removeProperty('--consent-h'); window.removeEventListener('resize', dock); } });
+      if(document.querySelector('.hero-paths')){
+        const onScroll = ()=>{ if(window.scrollY > 200){ window.removeEventListener('scroll', onScroll); show(); } };
+        window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+      } else show();
+    }
+  }
+  // Privacy page: "Choose again" clears the saved cookie choice and shows the notice again.
+  document.addEventListener('click', e=>{
+    if(!e.target.closest('[data-consent-reset]')) return;
+    try{ localStorage.removeItem(CONSENT_KEY); }catch(err){}
+    location.reload();
+  });
+  const trackLead = (label)=>{
+    if(typeof window.gtag==='function') gtag('event','generate_lead',{form_location:location.pathname,label:label});
+    if(typeof window.fbq==='function') fbq('track','Lead',{content_name:label});
+  };
+
+  // Where did this visitor come from? Remember the ad / campaign for the session.
+  const SOURCE_KEY = 'crt_source';
+  (function(){
+    const utm = ['utm_source','utm_medium','utm_campaign'].map(k=>params.get(k)).filter(Boolean);
+    let src = utm.length ? utm.join(' / ') : (params.get('fbclid') ? 'facebook / instagram ad' : (params.get('gclid') ? 'google ad' : ''));
+    try{
+      if(src) sessionStorage.setItem(SOURCE_KEY, src);
+      else if(!sessionStorage.getItem(SOURCE_KEY)){
+        const ref = document.referrer && new URL(document.referrer).hostname;
+        sessionStorage.setItem(SOURCE_KEY, ref && ref !== location.hostname ? ref : 'direct');
+      }
+    }catch(e){}
+  })();
+  const getSource = ()=>{ try{ return sessionStorage.getItem(SOURCE_KEY) || 'direct'; }catch(e){ return 'unknown'; } };
+
+  document.querySelectorAll('[data-booking-form]').forEach(form=>{
+    const formService = form.dataset.service || params.get('service') || 'Creative project';
+    const formOffer = form.dataset.offer || params.get('offer') || '';
+    const serviceField = form.querySelector('[name="service"]');
+    const offerField = form.querySelector('[name="offer"]');
+    if(serviceField) serviceField.value = params.get('service') || formService;
+    if(offerField) offerField.value = params.get('offer') || formOffer;
+    if(params.get('date')) { const dateField=form.querySelector('[name="date"]'); if(dateField) dateField.value=params.get('date'); }
+    // Contact form: tick the matching "What do you need?" chips from ?service=
+    const pre = (params.get('service') || '').toLowerCase();
+    if(pre) [['photo','Photography'],['video','Video'],['film','Video'],['event','Event coverage'],['brand','Branding & design'],['design','Branding & design'],['social','Social media'],['web','Website'],['wedding','Wedding']]
+      .forEach(([k, v]) => { if(pre.includes(k)){ const c = form.querySelector('[name="need"][value="' + v + '"]'); if(c) c.checked = true; } });
+    const status = form.querySelector('.form-status');
+    const sendBtn = form.querySelector('button[type="submit"]');
+    const waBtn = form.querySelector('[data-send-whatsapp]');
+    const sendLabel = sendBtn ? sendBtn.textContent : '';
+    const collect = ()=>{
+      const set = (n,v)=>{ const f=form.querySelector('[name="'+n+'"]'); if(f) f.value=v; };
+      set('page', location.pathname);
+      set('source', getSource());
+      const data = new FormData(form);
+      const needs = data.getAll('need');
+      return {data, service: needs.length ? needs.join(', ') : (data.get('service') || formService), offer: data.get('offer') || formOffer};
+    };
+    // A copy of every enquiry goes to the admin dashboard (Supabase), if connected.
+    const saveLead = ({data, service, offer}, channel)=>{
+      const CFG = window.CRT_CONFIG || {};
+      if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || data.get('bot-field')) return Promise.resolve(false);
+      const cut = (v,n)=> (v||'').toString().slice(0,n) || null;
+      try{
+        return fetch(CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/leads', {
+          method:'POST', keepalive:true,
+          headers:{'apikey':CFG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+CFG.SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+          body: JSON.stringify({
+            name: cut(data.get('name'),120) || 'Unknown', contact: cut(data.get('contact'),160) || 'Unknown',
+            service: cut(service,120), offer: cut(offer,120), event_date: cut(data.get('date'),120),
+            details: cut([data.get('company') ? 'Company: ' + data.get('company') : '', data.get('budget') ? 'Budget: ' + data.get('budget') : '', data.get('details')].filter(Boolean).join('\n'),2000), page: cut(location.pathname,200),
+            source: cut(getSource() + ' · via ' + channel, 200)
+          })
+        }).then(r => r.ok).catch(() => false);
+      }catch(err){ return Promise.resolve(false); }
+    };
+    const show = (kind, html)=>{ if(!status) return; status.className = 'form-status is-' + kind; status.innerHTML = html; status.hidden = false; };
+    const waLink = ({data, service, offer})=>{
+      const lines = [
+        'Hi CRT Media Agency, I would like to enquire about a project.',
+        'Service: ' + service,
+        offer ? 'Offer/package: ' + offer : '',
+        data.get('name') ? 'Name: ' + data.get('name') : '',
+        data.get('company') ? 'Company: ' + data.get('company') : '',
+        data.get('budget') ? 'Budget: ' + data.get('budget') : '',
+        data.get('contact') ? 'Email or phone: ' + data.get('contact') : '',
+        data.get('date') ? 'Preferred date/timeline: ' + data.get('date') : '',
+        data.get('details') ? 'Project details: ' + data.get('details') : '',
+      ].filter(Boolean);
+      return crtWaUrl(lines.join('\n'));
+    };
+
+    // Choice 1 (default): email the enquiry to our inbox.
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      const info = collect(), data = info.data;
+      if(data.get('bot-field')) return;
+      const leadSaved = saveLead(info, 'email');
+      trackLead(info.offer || info.service);
+      if(sendBtn){ sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
+      if(status) status.hidden = true;
+      // Saved as a lead; the database also files it into the hello@ mailbox (Dashboard → Mail) and forwards a copy if set.
+      leadSaved
+        .then(l => {
+          if(!l) throw new Error('not sent');
+          const name = (data.get('name') || '').toString().split(' ')[0];
+          show('ok', '<strong>Thank you' + (name ? ', ' + name.replace(/[<>&]/g,'') : '') + '!</strong> Your enquiry has reached us. We usually reply within 2 hours.');
+          form.reset();
+          const sf = form.querySelector('[name="service"]'), of = form.querySelector('[name="offer"]');
+          if(sf) sf.value = info.service; if(of) of.value = info.offer;
+        })
+        .catch(() => {
+          show('error', 'Sorry, we couldn’t send that just now. Please <a href="' + waLink(info) + '" target="_blank" rel="noopener">send it on WhatsApp</a> or write to <a href="mailto:' + PUBLIC_EMAIL + '">' + PUBLIC_EMAIL + '</a>.');
+        })
+        .finally(() => { if(sendBtn){ sendBtn.disabled = false; sendBtn.textContent = sendLabel; } });
+    });
+
+    // Choice 2: send the same details on WhatsApp instead.
+    if(waBtn) waBtn.addEventListener('click', function(){
+      if(!form.reportValidity()) return;
+      const info = collect();
+      if(info.data.get('bot-field')) return;
+      saveLead(info, 'WhatsApp');
+      trackLead(info.offer || info.service);
+      const url = waLink(info);
+      if(crtIsDesktop()){
+        window.open(url, '_blank', 'noopener');
+        show('ok', '<strong>WhatsApp is opening in a new tab</strong> with your message ready. Press send there. Didn’t open? Use <em>Send enquiry</em> instead, or message us on +250 796 356 035.');
+      } else window.location.href = url;
+    });
+  });
+  document.querySelectorAll('[data-prefill-service]').forEach(link=>{
+    const target = new URL(link.href, window.location.href);
+    target.searchParams.set('service', link.dataset.prefillService);
+    if(link.dataset.prefillOffer) target.searchParams.set('offer', link.dataset.prefillOffer);
+    link.href = target.toString();
+  });
+  // Bottom action bar on every page: "Chat on WhatsApp" + the page's main action.
+  // Replaces the old floating WA circle and phone-only enquiry button.
+  (function(){
+    if(document.querySelector('[data-builder],[data-book]')){ document.querySelectorAll('.whatsapp-float,.mobile-booking').forEach(el => el.remove()); return; } // the builder has its own summary bar with the booking action
+    const oldMain = document.querySelector('.mobile-booking a');
+    const oldWa = document.querySelector('.whatsapp-float');
+    const hasForm = !!document.getElementById('inquiry');
+    const bar = document.createElement('div');
+    bar.className = 'action-bar' + (document.querySelector('.hero-paths,.wd-hero,.ts-hero') ? ' is-hidden' : '');
+    const ask = document.createElement('a');
+    ask.className = 'action-ask';
+    ask.href = oldWa ? oldWa.href : 'https://wa.me/250796356035';
+    ask.target = '_blank'; ask.rel = 'noopener';
+    ask.dataset.track = 'bar_whatsapp';
+    ask.innerHTML = '<span class="action-dot"></span><span class="lbl-long">Chat on WhatsApp</span><span class="lbl-short">Chat</span>';
+    const main = document.createElement('a');
+    main.className = 'btn action-main';
+    const BK_FAM = {business:'business','commercial-photography-video':'business','branding-graphic-design':'business','web-digital':'business','social-media-content':'business','business-photo-video-branding-prices-kigali':'business',events:'events','event-photography-prices-kigali':'events',weddings:'weddings','wedding-photography-prices-kigali':'weddings'}[(pageKey(location.href) || '/').split('/')[1]];
+    main.href = u('/book/') + (BK_FAM ? '?s=' + BK_FAM : '');
+    main.dataset.track = 'bar_main';
+    main.textContent = 'Book';
+    // "Book a call" (filled with BOOKING_URL below; stays hidden if there is no link)
+    const CAL_ICON = '<svg class="cal-ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const call = document.createElement('a');
+    call.className = 'action-call';
+    call.href = u('/book/?s=custom'); call.hidden = true;
+    call.setAttribute('data-booking-link','');
+    call.dataset.track = 'bar_book_call';
+    call.innerHTML = CAL_ICON + '<span class="lbl-long">Book a free call</span><span class="lbl-short">Call</span>';
+    bar.append(ask, call, main);
+    document.body.appendChild(bar);
+    // Header: "Book a call" beside "Get a quote"
+    const navCta = document.querySelector('.nav-links .nav-cta');
+    if(navCta){
+      const actions = document.createElement('div');
+      actions.className = 'nav-actions';
+      const navCall = document.createElement('a');
+      navCall.className = 'nav-call';
+      navCall.href = u('/book/?s=custom'); navCall.hidden = true;
+      navCall.setAttribute('data-booking-link','');
+      navCall.dataset.track = 'nav_book_call';
+      navCall.innerHTML = CAL_ICON + '<span>Book a call</span>';
+      navCta.parentNode.insertBefore(actions, navCta);
+      actions.append(navCall, navCta);
+      const navShop = document.querySelector('.nav-links .nav-shop');
+      if(navShop) actions.append(navShop); // Shop sits at the far right, after "Get a quote"
+    }
+    document.querySelectorAll('.mobile-booking,.whatsapp-float').forEach(el=>el.remove());
+    document.body.classList.add('has-action-bar');
+    // Get out of the way when the form, the footer or the home hero tiles are on screen.
+    const targets = [document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
+    if('IntersectionObserver' in window && targets.length){
+      const seen = new Set();
+      const io = new IntersectionObserver(entries=>{
+        entries.forEach(e=>e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+        bar.classList.toggle('is-hidden', seen.size > 0);
+      }, {threshold: 0.15});
+      targets.forEach(t=>io.observe(t));
+    }
+  })();
+
+  // ---------------------------------------------------------------
+  // "Book a call": paste your Cal.com / Calendly / Google Calendar
+  // booking-page link here. While it is empty, every "Book a call"
+  // button stays hidden, so nothing broken ever shows.
+  // ---------------------------------------------------------------
+  const BOOKING_URL = u('/call/');   // our own booking page (cal.com retired 2026-11-25)
+  document.querySelectorAll('[data-booking-link]').forEach(el=>{
+    if(!BOOKING_URL) return;
+    el.href = BOOKING_URL;
+    el.removeAttribute('target'); el.removeAttribute('rel');
+    (el.closest('[data-booking]') || el).hidden = false;
+  });
+
+  // ---------------------------------------------------------------
+  // Menu panels (desktop): every menu item opens a panel with photos
+  // and quick links; the page is blurred behind it.
+  // Footer: Kigali local time (helps clients abroad plan a call)
+  (function(){
+    const el = document.querySelector('[data-kigali-time]'); if(!el || !window.Intl) return;
+    let fmt; try{ fmt = new Intl.DateTimeFormat('en-GB', {hour:'2-digit', minute:'2-digit', timeZone:'Africa/Kigali'}); }catch(e){ return; }
+    const tick = () => { el.textContent = 'Kigali time ' + fmt.format(new Date()); };
+    tick(); el.hidden = false; setInterval(tick, 30000);
+  })();
+
+  // ---------------------------------------------------------------
+  // Main menu: audience-led top bar; every item opens an Apple-style panel (Explore / Book / More).
+  // To change a panel, edit APPLE below. Company pages (About, reviews, guides) live in the footer.
+  // ---------------------------------------------------------------
+  (function(){
+    const nav = document.querySelector('.nav-links'), header = document.querySelector('.site-header');
+    if(!nav || !header) return;
+  // Menu labels; the columns of each panel are in APPLE below (one place to edit the menu)
+  const PANELS = {
+      business: { label: 'For Businesses', all: ['All business services','/business/'] },
+      events: { label: 'Event Coverage', all: ['Events overview','/events/'] },
+      weddings: { label: 'Weddings', all: ['Weddings overview','/weddings/'] },
+      work: { label: 'Our Work', all: ['All work','/work/'] },
+      offers: { label: 'Offers', all: ['All offers','/offers/'] },
+      print: { label: 'Print', all: ['All print','/print/'] }
+    };
+    const esc = s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    const KEYS = {'/business':'business','/events':'events','/weddings':'weddings','/work':'work','/offers':'offers','/print':'print'};
+    const here = pageKey(location.href) || '';
+    const triggers = [];
+    // Swap the four section links for menu buttons (the plain links stay in the HTML for no-JS and search engines)
+    [...nav.querySelectorAll(':scope > a')].forEach(a=>{
+      const key = KEYS[pageKey(a.href)], p = key && PANELS[key]; if(!p) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'mm-trigger' + (a.classList.contains('nav-offers') ? ' nav-offers' : ''); b.dataset.key = key;   // Offers keeps its tinted pill
+      b.setAttribute('aria-expanded','false'); b.setAttribute('aria-controls','mm-' + key);
+      b.innerHTML = `${esc(p.label)}<svg class="mm-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>`;
+      const root = pageKey(a.href);
+      if(here === root || here.startsWith(root + '/') || (key === 'work' && here.startsWith('/work-'))) b.classList.add('is-current');
+      const sub = document.createElement('div');
+      sub.className = 'mm-sub'; sub.id = 'mm-sub-' + key; sub.hidden = true;
+      a.replaceWith(b, sub); triggers.push(b);
+    });
+    if(!triggers.length) return;
+    // Desktop: centre the menu in the free space between the logo and the buttons (their widths differ)
+    const brand = header.querySelector('.brand');
+    const balance = ()=>{
+      if(!brand) return;
+      const acts = nav.querySelector('.nav-actions');
+      const h = header.getBoundingClientRect(), b = brand.getBoundingClientRect();
+      if(!acts){ const side = Math.round(b.right - h.left + 24) + 'px'; nav.style.setProperty('--nav-l', side); nav.style.setProperty('--nav-r', side); return; }   // no buttons on the right: centre the menu in the bar, like apple.com
+      const a = acts.getBoundingClientRect();
+      if(!a.width) return;
+      nav.style.setProperty('--nav-l', Math.round(b.right - h.left + 24) + 'px');
+      nav.style.setProperty('--nav-r', Math.round(h.right - a.left + 24) + 'px');
+    };
+    balance(); window.addEventListener('resize', balance, {passive:true}); window.addEventListener('load', balance);
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(balance);
+    new MutationObserver(balance).observe(nav, {subtree:true, attributes:true, attributeFilter:['hidden']});
+    const panel = document.createElement('div');
+    panel.className = 'mm-panel';
+    // v10.2 Apple-style panels: a big-link column ("Explore ..."), small link columns, no icons or photos.
+    // [name, link, optional grey note]. First group is shown large, the rest small. Edit here to change the menu.
+    // Apple's pattern per panel: "Explore" = the lineup (big links), "Shop" = how to buy (quote, help me choose,
+    // prices, offers, a call), "More from" = support and proof (questions, what's included, case studies).
+    const CALL = '/call/';
+    const APPLE = {
+      business: [
+        ['Explore Business', [['All business services','/business/'],['Photo & video','/commercial-photography-video/'],['Branding & design','/branding-graphic-design/'],['Websites','/web-digital/'],['Social media content','/social-media-content/']]],
+        ['Book for business', [['Book','/book/?s=business'],['Fixed-price offers','/offers/#business'],['Compare & prices','/business-photo-video-branding-prices-kigali/'],['Book a 20-minute call',CALL]]],
+        ['More for business', [['Business case studies','/work/#wk-business'],['Business print','/print/#business']]]
+      ],
+      events: [
+        ['Explore Events', [['Events overview','/events/'],['Event coverage packages','/events/#packages'],['Event + social bundle','/offer-event-social-bundle/'],['Event print & branding','/print/#events']]],
+        ['Book an event', [['Book','/book/?s=events'],['Compare & prices','/event-photography-prices-kigali/'],['Book a 20-minute call',CALL]]],
+        ['More for events', [['What every package includes','/events/#whats-included'],['Recent events','/work/#wk-events']]]
+      ],
+      weddings: [
+        ['Explore Weddings', [['Weddings overview','/weddings/'],['Wedding packages','/weddings/#packages'],['Book only the days you need','/weddings/#days'],['Albums & prints','/print/#weddings']]],
+        ['Book your wedding', [['Book','/book/?s=weddings'],['Book early, save 30%','/offer-wedding-early-booking/'],['Compare & prices','/wedding-photography-prices-kigali/'],['Book a 20-minute call',CALL]]],
+        ['More for couples', [['Included in every wedding','/weddings/#included'],['Wedding stories','/work/#wk-weddings']]]
+      ],
+      work: [
+        ['Explore Our Work', [['All work','/work/'],['Photography','/work/#photography'],['Video','/work/#film'],['Branding','/work/#branding'],['Websites','/work/#web']]],
+        ['By industry', [['Hotels & hospitality','/work/#for-hospitality'],['Food & drink','/work/#for-food-drink'],['Corporate events','/work/#for-corporate-events'],['Weddings','/work/#for-weddings']]],
+        ['Start your project', [['Book a project','/book/'],['Book a 20-minute call',CALL]]]
+      ],
+      offers: [
+        ['Explore Offers', [['All offers','/offers/']]],
+        ['For businesses', [['All business offers','/offers/#business'],['Launch bundle','/offer-launch-bundle/'],['Brand starter kit','/offer-brand-starter-kit/'],['Content session','/offer-commercial-content-session/'],['Website launch','/offer-website-launch/'],['Monthly content plan','/offer-monthly-content/']]],
+        ['For events', [['All event offers','/offers/#events'],['Event + social bundle','/offer-event-social-bundle/']]],
+        ['For weddings', [['All wedding offers','/offers/#weddings'],['Book early, save 30%','/offer-wedding-early-booking/']]]
+      ],
+      print: [
+        ['Explore Print', [['All print','/print/'],['Business print','/print/#business'],['Event print','/print/#events'],['Wedding print','/print/#weddings'],['Custom print','/print/#custom']]],
+        ['Popular', [['Business cards','/print/#business-cards'],['Roll-up banners','/print/#rollup-banner'],['Lay-flat albums','/print/#layflat-album']]],
+        ['Talk to us', [['Chat about print on WhatsApp','https://wa.me/250796356035?text=Hi%20CRT%2C%20I%27d%20like%20to%20talk%20about%20print.'],['Book a 20-minute call',CALL]]]
+      ]
+    };
+    const alink = ([n,h,note])=>`<a class="mm-link2" href="${u(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</a>`;
+    // Offers menu: drawn from the live offers in admin → Content → Offers, so an offer added there appears here and a
+    // deleted, hidden or ended one disappears (an offer can stay off the menu with “Show in the Offers menu” switched off).
+    const fromCMS = ()=>{
+      const l = window.crtCMS && window.crtCMS.liveOffers(); if(!l) return;
+      const m = l.filter(o => o.menu !== false && o.title), pg = window.crtCMS.pageOf;
+      // one column per service category (Business, Events, Weddings), always all three; a category with no live
+      // offer shows its packages instead, so the column still sells
+      const CATS = [
+        ['business', 'For businesses', 'All business offers', [['Business packages','/business-photo-video-branding-prices-kigali/'],['Book for business','/book/?s=business']]],
+        ['events', 'For events', 'All event offers', [['Event coverage packages','/events/#packages'],['Check my date','/book/?s=events']]],
+        ['weddings', 'For weddings', 'All wedding offers', [['Wedding packages','/weddings/#packages'],['Check my date','/book/?s=weddings']]]];
+      const cat = o => CATS.some(c => c[0] === o.cat) ? o.cat : 'business';
+      APPLE.offers = [['Explore Offers', [['All offers','/offers/']]], ...CATS.map(([k, h, all, none]) => { const l = m.filter(o => cat(o) === k); return [h, l.length ? [[all, '/offers/#' + k], ...l.map(o => [o.title, pg(o)])] : none]; })];
+    };
+    fromCMS();
+    // Work menu: the service categories ticked "In the menu" in admin → Case studies (until then, the list above)
+    const fromWork = ()=>{
+      const w = window.crtContent && window.crtContent.work_categories; if(!w || !Array.isArray(w.services)) return;
+      const on = list => (Array.isArray(w[list]) ? w[list] : []).filter(c => c && c.menu && !c.hidden && c.id && c.name);
+      const l = on('services'), ind = on('industries');
+      if(l.length) APPLE.work[0] = ['Explore Our Work', [['All work','/work/'], ...l.map(c => [c.name, '/work/#' + c.id])]];
+      if(ind.length) APPLE.work[1] = ['By industry', ind.map(c => [c.name, '/work/#for-' + c.id])];
+    };
+    fromWork();
+    // Phone menu: the same Explore / Book / More columns as the desktop panels
+    const subHTML = g => g.map(([h, items], i)=>`<p class="mm-glabel">${esc(h)}</p>` + items.map(it=>alink(it).replace('class="mm-link2"', 'class="mm-link2 ' + (i ? 'mm-s' : 'mm-b') + '"')).join('')).join('');
+    const paneHTML = g => g.map(([h, items], i)=>`<div class="mm-col ${i ? 'mm-small' : 'mm-big'}"><p class="mm-glabel">${esc(h)}</p>${items.map(alink).join('')}</div>`).join('');
+    triggers.forEach(t=>{ const sub = nav.querySelector('#mm-sub-' + t.dataset.key), g = APPLE[t.dataset.key]; if(!sub || !g) return; sub.innerHTML = subHTML(g); });
+    panel.innerHTML = triggers.map(t=>{ const key = t.dataset.key, p = PANELS[key], g = APPLE[key];
+      return `<div class="mm-pane" id="mm-${key}" data-key="${key}" role="region" aria-label="${esc(p.label)}" hidden><div class="mm-inner">` + paneHTML(g) + `</div></div>`; }).join('');
+    const redraw = ()=>{
+      fromCMS(); fromWork();
+      ['offers', 'work'].forEach(k => { const sub = nav.querySelector('#mm-sub-' + k), pane = panel.querySelector('#mm-' + k + ' .mm-inner');
+        if(sub) sub.innerHTML = subHTML(APPLE[k]); if(pane) pane.innerHTML = paneHTML(APPLE[k]); });
+      if(window.crtCMS) window.crtCMS.sweep();
+    };
+    document.addEventListener('crt:cms', ()=>{ if(!redraw.busy){ redraw.busy = true; try{ redraw(); }finally{ redraw.busy = false; } } });
+    let workKey = JSON.stringify((window.crtContent || {}).work_categories || null);
+    document.addEventListener('crt:content', e => { const k = JSON.stringify((e.detail || {}).work_categories || null); if(k !== workKey){ workKey = k; if(!redraw.busy){ redraw.busy = true; try{ redraw(); }finally{ redraw.busy = false; } } } });
+    const scrim = document.createElement('div'); scrim.className = 'mm-scrim';
+    // v9.7 Stripe-style morph: a caret that slides to the hovered item, and panes that slide
+    // sideways (direction follows the menu order) while the panel eases to the new height.
+    const caret = document.createElement('div'); caret.className = 'mm-caret'; caret.setAttribute('aria-hidden','true');
+    document.body.append(scrim, panel, caret);
+    if(window.crtCMS) window.crtCMS.sweep();
+    if(window.crtPrices){ window.crtPrices.apply(panel); window.crtPrices.apply(nav); }
+
+    const wide = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 761px)');
+    const desk = window.matchMedia('(min-width: 761px)');
+    let current = null, openT, closeT;
+    const mv = {x:0, y:0, px:0, py:0};
+    document.addEventListener('pointermove', e=>{ if(!current) return; mv.px = mv.x; mv.py = mv.y; mv.x = e.clientX; mv.y = e.clientY; }, {passive:true});
+    const place = ()=>{ panel.style.top = Math.round(header.getBoundingClientRect().bottom) + 'px'; };
+    const links = key=>[...panel.querySelectorAll('#mm-' + key + ' a')];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const order = triggers.map(t=>t.dataset.key), EASE = 'cubic-bezier(.22,.8,.24,1)';
+    let morphT;
+    const aim = (key, instant)=>{
+      const t = triggers.find(x=>x.dataset.key === key); if(!t) return;
+      const r = t.getBoundingClientRect(), pl = panel.getBoundingClientRect().left, x = Math.round(r.left + r.width / 2);
+      caret.classList.toggle('no-anim', !!instant);
+      caret.style.left = x + 'px'; caret.style.top = panel.style.top;
+      panel.style.transformOrigin = Math.round(x - pl) + 'px 0';
+    };
+    const settle = ()=>{
+      clearTimeout(morphT); panel.classList.remove('mm-morph'); panel.style.height = '';
+      panel.querySelectorAll('.mm-pane').forEach(p=>{
+        if(p.getAnimations) p.getAnimations().forEach(a=>a.cancel());
+        if(p.classList.contains('mm-leave')){ p.classList.remove('mm-leave'); p.style.cssText = ''; }
+        p.hidden = p.dataset.key !== current;
+      });
+    };
+    const show = key=>{
+      clearTimeout(closeT); place();
+      const wasOpen = document.body.classList.contains('mm-open') && !!current;
+      if(wasOpen && current === key){ aim(key); return; }
+      // Read the live height and opacity first, so a morph interrupted mid-way carries on without a snap
+      const from = wasOpen && panel.querySelector('#mm-' + current), to = panel.querySelector('#mm-' + key);
+      const h0 = panel.getBoundingClientRect().height, op0 = from ? +getComputedStyle(from).opacity : 1;
+      settle();
+      if(from && to && !reduce.matches && to.animate){
+        const dir = order.indexOf(key) > order.indexOf(current) ? 1 : -1;
+        from.style.cssText = `position:absolute;top:${from.offsetTop}px;left:${from.offsetLeft}px;width:${from.offsetWidth}px;margin:0;pointer-events:none`;
+        from.classList.add('mm-leave'); to.hidden = false;
+        const h1 = panel.offsetHeight;
+        panel.classList.add('mm-morph'); panel.style.height = h0 + 'px'; void panel.offsetHeight; panel.style.height = h1 + 'px';
+        from.animate([{opacity:op0, transform:'none'}, {opacity:0, transform:`translateX(${-dir * 56}px)`}], {duration:220, easing:EASE, fill:'forwards'});
+        to.animate([{opacity:0, transform:`translateX(${dir * 56}px)`}, {opacity:1, transform:'none'}], {duration:340, easing:EASE});
+        morphT = setTimeout(settle, 380);
+      } else {
+        panel.querySelectorAll('.mm-pane').forEach(p=>p.hidden = p.dataset.key !== key);
+      }
+      current = key; aim(key, !wasOpen);
+      triggers.forEach(t=>t.setAttribute('aria-expanded', String(t.dataset.key === key)));
+      document.body.classList.add('mm-open');
+    };
+    const hide = ()=>{ document.body.classList.remove('mm-open'); current = null; triggers.forEach(t=>t.setAttribute('aria-expanded','false')); };
+    const close = d=>{ clearTimeout(openT); clearTimeout(closeT); closeT = setTimeout(hide, d == null ? 200 : d); };
+    triggers.forEach(t=>{
+      const key = t.dataset.key, sub = nav.querySelector('#mm-sub-' + key);
+      t.addEventListener('pointerenter', ()=>{ if(!wide.matches) return; clearTimeout(closeT); clearTimeout(openT);
+        if(!current){ openT = setTimeout(()=>show(key), 90); return; }
+        // Stripe-style intent: a pointer heading down toward the open panel only grazes this item,
+        // so wait a beat before switching; it switches at once when moving along the bar.
+        const dx = mv.x - mv.px, dy = mv.y - mv.py;
+        if(current !== key && dy > 1 && dy > Math.abs(dx) * .6) openT = setTimeout(()=>show(key), 140); else show(key); });
+      t.addEventListener('pointerleave', ()=>{ if(wide.matches) close(); });
+      t.addEventListener('click', e=>{
+        if(desk.matches){
+          if(e.detail && wide.matches){ clearTimeout(openT); show(key); return; }   // mouse: hover already opened it, a click keeps it open
+          if(current === key){ hide(); return; }
+          show(key); if(e.detail === 0){ const f = links(key)[0]; if(f) f.focus(); }
+          return;
+        }
+        const open = sub.hidden; sub.hidden = !open; t.setAttribute('aria-expanded', String(open));
+      });
+    });
+    nav.querySelectorAll(':scope > a, .nav-actions a').forEach(a=>a.addEventListener('pointerenter', ()=>{ if(wide.matches) close(60); }));
+    panel.addEventListener('pointerenter', ()=>clearTimeout(closeT));
+    panel.addEventListener('pointerleave', ()=>{ if(wide.matches) close(); });
+    scrim.addEventListener('click', ()=>close(0));
+    // Keyboard: Tab runs through the open panel, then on to the next item in the bar
+    panel.addEventListener('keydown', e=>{
+      if(e.key !== 'Tab' || !current) return;
+      const l = links(current), t = triggers.find(x=>x.dataset.key === current);
+      if(e.shiftKey && document.activeElement === l[0]){ e.preventDefault(); t.focus(); }
+      else if(!e.shiftKey && document.activeElement === l[l.length - 1]){
+        e.preventDefault(); const all = [...nav.querySelectorAll(':scope > button, :scope > a, .nav-actions a')].filter(el=>!el.hidden && el.offsetParent !== null);
+        const nx = all[all.indexOf(t) + 1]; hide(); (nx || t).focus();
+      }
+    });
+    document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && current){ const t = triggers.find(x=>x.dataset.key === current); hide(); if(t) t.focus(); } });
+    document.addEventListener('focusin', e=>{ if(!current || panel.contains(e.target)) return; const t = e.target.closest && e.target.closest('.mm-trigger'); if(!t || t.dataset.key !== current) hide(); });
+    window.addEventListener('scroll', ()=>{ if(current){ place(); aim(current, true); } }, {passive:true});
+    desk.addEventListener && desk.addEventListener('change', hide);
+  })();
+
+  // Breadcrumb at the foot of every page, like apple.com ("Apple > Mac > MacBook Air")
+  (function(){
+    const f = document.querySelector('footer.footer'); if(!f || f.querySelector('.crumbs')) return;
+    const path = (pageKey(location.href) || '/').replace(/\/index\.html$/, '').replace(/\/$/, '') || '/';
+    const seg = path.split('/')[1] || '';
+    const CAT = {business:['Business','/business'], events:['Events','/events'], weddings:['Weddings','/weddings'], work:['Our work','/work'], offers:['Offers','/offers'], print:['Print','/print']};
+    const PARENT = {'commercial-photography-video':'business','branding-graphic-design':'business','web-digital':'business','social-media-content':'business',
+      'business-photo-video-branding-prices-kigali':'business','offer-launch-bundle':'business','offer-brand-starter-kit':'business','offer-commercial-content-session':'business',
+      'offer-monthly-content':'business','offer-website-launch':'business','event-photography-prices-kigali':'events','offer-event-social-bundle':'events',
+      'wedding-photography-prices-kigali':'weddings','offer-wedding-early-booking':'weddings'};
+    const NAME = {'business-photo-video-branding-prices-kigali':'Compare & prices','event-photography-prices-kigali':'Compare & prices','wedding-photography-prices-kigali':'Compare & prices',
+      'commercial-photography-video':'Photo & video','branding-graphic-design':'Branding & design','web-digital':'Websites','social-media-content':'Social media content',
+      print:'Print', build:'Help me choose', guides:'Price guides', about:'About CRT', contact:'Contact', review:'Leave a review', privacy:'Privacy policy', terms:'Terms of service'};
+    if(!seg) return;
+    const trail = [];
+    if(CAT[seg]) trail.push([CAT[seg][0]]);
+    else {
+      const par = seg.startsWith('work-') ? 'work' : PARENT[seg];
+      if(par) trail.push(CAT[par]);
+      const h1 = document.querySelector('main h1');
+      let name = NAME[seg] || (seg.startsWith('work-') ? (document.title.split(':')[0] || '').trim() : (h1 ? h1.textContent.trim() : ''));
+      if(name.length > 48) name = name.slice(0, 46).trim() + '…';
+      trail.push([name]);
+    }
+    const nav = document.createElement('nav'); nav.className = 'crumbs'; nav.setAttribute('aria-label', 'Breadcrumb');
+    nav.innerHTML = '<ol>' + trail.map(([n, h], i)=> '<li>' + (h && i < trail.length - 1 ? `<a href="${u(h)}">${n.replace(/&/g,'&amp;')}</a>` : `<span aria-current="page">${n.replace(/&/g,'&amp;')}</span>`) + '</li>').join('') + '</ol>';
+    const top = f.querySelector('.footer-top'), logo = top && top.querySelector('.footer-logo');
+    if(f.classList.contains('ft')){ nav.querySelector('ol').insertAdjacentHTML('afterbegin', `<li><a href="${u('/')}">CRT</a></li>`); f.prepend(nav); }   // v23 footer: CRT › section › page, on top
+    else if(logo){
+      if(!logo.closest('a')){ const home = document.createElement('a'); home.href = u('/'); home.className = 'footer-home'; home.setAttribute('aria-label', 'CRT Media Agency home'); logo.replaceWith(home); home.appendChild(logo); }
+      (logo.closest('a') || logo).after(nav);
+    } else f.prepend(nav);
+  })();
+
+  // ---------------------------------------------------------------
+  // Live prices + wedding package contents, edited in /admin.
+  // The pages keep today's prices as a fallback; when the dashboard
+  // has different values, every matching price on the page is swapped.
+  // ---------------------------------------------------------------
+  (function(){
+    const CFG = window.CRT_CONFIG || {};
+    if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
+    // Prices exactly as written in the pages today. Don't edit these here; edit them in /admin.
+    const BASE = {basic:1200000, standard:2000000, premium:3000000, vip:4500000};
+    const fmt = n => Number(n).toLocaleString('en-US');
+    const url = CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/site_content?select=key,value';
+    fetch(url, {headers:{'apikey':CFG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+CFG.SUPABASE_ANON_KEY}})
+      .then(r => r.ok ? r.json() : [])
+      .then(rows => {
+        const c = {}; (rows||[]).forEach(r => { c[r.key] = r.value; });
+        c.prices = c.prices_v2; c.packages = c.wedding_packages;
+        if(Array.isArray(c.testimonials) && c.testimonials.length){
+          // Reviews added in /admin → Content → Testimonials: same card as the built-in one, before the "Leave a review" card.
+          const sec = document.querySelector('[data-testimonials]'), list = sec && sec.querySelector('[data-testimonials-list]');
+          if(list){
+            list.querySelectorAll(':scope > :not([data-static])').forEach(n => n.remove());
+            const ask = list.querySelector('[data-ask]');
+            const okUrl = x => { try{ const z = new URL(x, document.baseURI); return z.origin === location.origin ? z.href : ''; }catch(e){ return ''; } };
+            c.testimonials.slice(0, 6).forEach(t => {
+              if(!t || !t.quote || !t.name) return;
+              const li = document.createElement('li'); li.className = 'rv3-card';
+              const top = document.createElement('div'); top.className = 'rv3-top';
+              if(t.tag){ const tg = document.createElement('span'); tg.className = 'rv3-tag'; tg.textContent = String(t.tag).slice(0, 40); top.appendChild(tg); }
+              const q = document.createElement('blockquote'); q.textContent = '“' + String(t.quote).slice(0, 400) + '”';
+              const foot = document.createElement('div'); foot.className = 'rv3-foot';
+              const who = document.createElement('div'); who.className = 'rv3-who';
+              const b = document.createElement('strong'); b.textContent = t.name; who.appendChild(b);
+              // job title and company on their own lines; older reviews kept both in one box ("Title, Company")
+              let title = String(t.role || '').trim(), co = String(t.company || '').trim();
+              if(!co && title.indexOf(', ') > 0){ const k = title.lastIndexOf(', '); co = title.slice(k + 2); title = title.slice(0, k); }
+              if(title){ const r = document.createElement('span'); r.className = 'rv3-title'; r.textContent = title; who.appendChild(r); }
+              if(co){ const r = document.createElement('span'); r.className = 'rv3-co'; r.textContent = co; who.appendChild(r); }
+              const av = document.createElement('span'); av.className = 'rv3-av'; av.setAttribute('aria-hidden', 'true');
+              av.textContent = String(t.name).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+              foot.append(av, who);
+              const href = t.link && okUrl(String(t.link).replace(/^\//, ''));
+              if(href){ const a = document.createElement('a'); a.className = 'rv3-link'; a.href = href; a.innerHTML = 'See the work <span aria-hidden="true">›</span>'; foot.appendChild(a); }
+              li.append(top, q, foot);
+              list.insertBefore(li, ask || null);
+            });
+          }
+        }
+        if(c.packages){
+          document.querySelectorAll('[data-compare]').forEach(el => el.hidden = true);   // admin changed package contents: hide the fixed comparison table rather than show stale rows
+          document.querySelectorAll('ul.package-list[data-package]').forEach(ul => {
+            const items = c.packages[ul.dataset.package];
+            if(!Array.isArray(items) || !items.length) return;
+            const short = !!ul.querySelector('li.more');
+            const shown = short ? items.slice(0,3) : items;
+            ul.innerHTML = '';
+            shown.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+            if(short && items.length > 3){ const li = document.createElement('li'); li.className = 'more'; li.textContent = 'and ' + (items.length - 3) + ' more'; ul.appendChild(li); }
+          });
+        }
+      }).catch(()=>{});
+  })();
+
+  // ---------------------------------------------------------------
+  // Work pages: ONE template for every case study (v14).
+  // Every work page, old or added in /admin → Case studies, is drawn from the same data shape:
+  //   title, category, kicker, headline, summary, cover, facts{client,type,location,date,services},
+  //   brief, approach, results[], gallery_title, video, photos[], review, credits[], published.
+  // Built pages carry their own copy (<script id="case3-data">) so they draw at once; the live copy
+  // saved in /admin (site_content.case_studies) then replaces it. /case/?s=slug shows works added in
+  // /admin that have no built page yet. Add ?preview=1 to see empty sections as placeholders.
+  // ---------------------------------------------------------------
+  (function(){
+    const main = document.querySelector('main[data-case3]'); if(!main) return;
+    const CFG = window.CRT_CONFIG || {}, preview = params.has('preview');
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const safeUrl = u => { try{ const x = new URL(u, location.href); return (x.protocol === 'https:' || x.origin === location.origin) ? x.href : ''; }catch(e){ return ''; } };
+    const T = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 900);
+    const CAT = {business: ['Business', '/business'], events: ['Events', '/events'], weddings: ['Weddings', '/weddings']};
+    let seedAll = null, workCats = {services: [], industries: []};
+    fetch(u('/data/work-categories.json')).then(r => r.ok ? r.json() : null).then(w => { if(w && !(workCats.services || []).length){ workCats = w; if(lastDraw) render(...lastDraw); } }).catch(() => {});
+    let lastDraw = null;
+    const embedded = (() => { try{ return JSON.parse((document.getElementById('case3-data') || {}).textContent || 'null'); }catch(e){ return null; } })();
+    const slug = main.dataset.case3 || params.get('s') || '';
+
+    // Old dashboard entries (saved before v14) kept their text under "fields": read them into the same shape.
+    function normalise(seed, live){
+      if(seed && seed.v !== 2 && seed.fields) seed = normalise({}, seed);   // an older copy of the data file
+      const c = JSON.parse(JSON.stringify(seed || {}));
+      if(!live) return c;
+      if(live.v === 2){
+        // wedding days picked in the data file stay until the work's days are edited in the dashboard
+        const seedDays = c.days, seedDay = {}; (c.photos || []).forEach(p => { if(p && p.day) seedDay[p.url] = p.day; });
+        Object.assign(c, JSON.parse(JSON.stringify(live)));
+        if(!Array.isArray(live.days) && Array.isArray(seedDays)) c.days = seedDays;
+        (c.photos || []).forEach(p => { if(p && p.day === undefined && seedDay[p.url]) p.day = seedDay[p.url]; });
+        return c;
+      }
+      const F = live.fields || {};
+      const pick = (...k) => { for(const x of k){ if(F[x] != null) return F[x]; } return undefined; };
+      const set = (obj, key, val) => { if(val !== undefined) obj[key] = val; };
+      set(c, 'title', pick('client')); set(c, 'headline', pick('headline')); set(c, 'summary', pick('summary'));
+      set(c, 'brief', pick('challenge')); set(c, 'approach', pick('approach'));
+      c.facts = c.facts || {};
+      set(c.facts, 'client', pick('fact-Client', 'fact-Couple', 'fact-Clients')); set(c.facts, 'type', pick('fact-Industry', 'fact-Event'));
+      set(c.facts, 'location', pick('fact-Location')); set(c.facts, 'date', pick('fact-Year', 'fact-Date', 'fact-When')); set(c.facts, 'services', pick('fact-Services', 'fact-Delivered'));
+      if(['result-0','result-1','result-2','result-3'].some(k => F[k] != null)) c.results = [0,1,2,3].map(i => F['result-' + i] || '').filter(Boolean);
+      // a photo saved in the dashboard before wedding days existed keeps the day picked for it in the data file
+      if(live.photos && (live.photos.length || live.gallery_full)){ const seedDay = {}; (c.photos || []).forEach(p => { if(p && p.day) seedDay[p.url] = p.day; });
+        c.photos = live.photos.map(p => p && p.day === undefined && seedDay[p.url] ? Object.assign({}, p, {day: seedDay[p.url]}) : p); }
+      if(live.video && live.video.url) c.video = live.video;
+      if(Array.isArray(live.videos)) c.videos = live.videos;
+      ['services', 'industries', 'days'].forEach(k => { if(Array.isArray(live[k])) c[k] = live[k]; });   // days: wedding days covered
+      if(live.review && live.review.quote) c.review = live.review;
+      if(live.credits && live.credits.length) c.credits = live.credits;
+      ['published', 'category', 'kicker', 'cover', 'gallery_title'].forEach(k => { if(live[k] !== undefined) c[k] = live[k]; });
+      return c;
+    }
+    // Videos (any number per work). Links load nothing until play (a poster + play button, like lite-youtube),
+    // uploaded files load no video data until play (preload="none" + poster). The first one is the large one.
+    function videoSrc(url){
+      const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
+      if(yt) return {kind: 'yt', src: `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&autoplay=1&playsinline=1`, poster: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`, vertical: /\/shorts\//.test(url)};
+      const ig = url.match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/([\w-]+)/);
+      if(ig) return {kind: 'ig', src: `https://www.instagram.com/reel/${ig[1]}/embed/`, vertical: true};
+      const gd = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
+      if(gd) return {kind: 'gd', src: `https://drive.google.com/file/d/${gd[1]}/preview`, poster: `https://drive.google.com/thumbnail?id=${gd[1]}&sz=w1280`};
+      const vm = url.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/([\da-f]{6,}))?/);
+      if(vm) return {kind: 'vm', src: `https://player.vimeo.com/video/${vm[1]}?autoplay=1${vm[2] ? '&h=' + vm[2] : ''}`};
+      return null;
+    }
+    const caseVideos = c => (Array.isArray(c.videos) ? c.videos : (c.video && c.video.url ? [c.video] : [])).filter(v => v && safeUrl(v.url)).slice(0, 12);
+    function videoHTML(v, i){
+      const url = safeUrl(v.url), title = T(v.title, 80), name = title || (i ? 'Video ' + (i + 1) : 'Highlight video');
+      const file = v.type === 'file' || /\.(mp4|webm|mov)(\?|$)/i.test(url), e = file ? null : videoSrc(url);
+      const poster = (v.poster && safeUrl(v.poster)) || (e && e.poster) || '';
+      const vertical = e ? e.vertical : (v.w && v.h && v.h > v.w * 1.1);
+      let inner;
+      if(file) inner = `<video src="${esc(url)}" controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${esc(poster)}"` : ''} title="${esc(name)}"></video>`;
+      else if(e && e.kind === 'ig') inner = `<iframe class="film-ig" src="${esc(e.src)}" title="${esc(name)}" loading="lazy" scrolling="no" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+      else if(e) inner = `<button type="button" class="vf" data-vf="${esc(e.src)}" data-vf-title="${esc(name)}" aria-label="Play ${esc(name)}">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async">` : ''}<span class="vf-play" aria-hidden="true"></span>${title ? `<span class="vf-name">${esc(title)}</span>` : ''}</button>`;
+      else inner = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Watch ${esc(name.toLowerCase())} ↗</a>`;
+      return `<figure class="vf-item${i ? '' : ' is-main'}"><div class="cs-film-frame${vertical ? ' is-vertical' : ''}">${inner}</div>${title && (file || !e || e.kind === 'ig') ? `<figcaption>${esc(title)}</figcaption>` : ''}</figure>`;
+    }
+    function videosHTML(list){
+      if(!list.length) return '';
+      return videoHTML(list[0], 0) + (list.length > 1 ? `<div class="vf-grid${list.length === 2 ? ' is-one' : ''}">${list.slice(1).map((v, i) => videoHTML(v, i + 1)).join('')}</div>` : '');
+    }
+    // play: swap the poster for the player (only now does YouTube / Vimeo / Drive load anything)
+    main.addEventListener('click', ev => {
+      const b = ev.target.closest && ev.target.closest('button.vf'); if(!b) return;
+      const f = document.createElement('iframe');
+      f.src = b.dataset.vf; f.title = b.dataset.vfTitle || 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+      b.replaceWith(f); f.focus();
+    });
+    // Gallery rows: two portraits side by side, a landscape across, or a portrait next to a landscape (same as before).
+    function galleryHTML(photos){
+      const tiles = photos.map(p => ({p, land: p.w && p.h ? p.w > p.h * 1.15 : false}));
+      const rows = [], pend = [];
+      tiles.forEach(t => {
+        if(t.land){ if(pend.length) rows.push([[pend.pop(), 'p2'], [t, 'l4']]); else rows.push([[t, 'l6']]); }
+        else { pend.push(t); if(pend.length === 2){ rows.push([[pend[0], 'p3'], [pend[1], 'p3']]); pend.length = 0; } }
+      });
+      if(pend.length){
+        const last = rows[rows.length - 1];
+        if(last && last.length === 2 && last.every(x => x[1] === 'p3')) rows[rows.length - 1] = [[last[0][0], 'p2'], [last[1][0], 'p2'], [pend[0], 'p2']];
+        else if(last && last.length === 1) rows[rows.length - 1] = [[pend[0], 'p2'], [last[0][0], 'l4']];
+        else rows.push([[pend[0], 'p6']]);
+      }
+      return rows.map(r => r.map(([t, k]) => {
+        const big = safeUrl(t.p.url), sm = t.p.sm && safeUrl(t.p.sm), cap = T(t.p.caption, 160);
+        return `<figure class="cs-tile cs2-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) 100vw, 50vw"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${t.p.w ? ` width="${+t.p.w}" height="${+t.p.h}"` : ''}>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+      }).join('')).join('');
+    }
+    // v20 Branding work: photos of the printed pieces in use and the design files sit in two groups.
+    // A photo's group comes from the dashboard ("print" or "design"); older photos named site-… are the printed ones.
+    function photoGroup(p){ return p.group === 'print' || p.group === 'design' ? p.group : (/\/site-[^\/]*$/.test(p.url || '') ? 'print' : 'design'); }
+    // Wedding days (2026-11-25): on a wedding, the days ticked in the dashboard become a menu over the gallery,
+    // and each day's photos sit together, in the order of the wedding. Photos without a day follow at the end.
+    const WEDDING_DAYS = [['proposal', 'Proposal'], ['pre-wedding', 'Pre-wedding'], ['bridal-shower', 'Bridal shower'], ['civil', 'Civil marriage'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
+    function weddingDays(c, photos){
+      if(c.category !== 'weddings' || !Array.isArray(c.days) || !c.days.length) return '';
+      const days = WEDDING_DAYS.filter(([d]) => c.days.includes(d) && photos.some(p => p.day === d)); if(!days.length) return '';
+      const rest = photos.filter(p => !days.some(([d]) => d === p.day)), n = k => k + ' photo' + (k === 1 ? '' : 's');
+      const groups = days.map(([d, name]) => [d, name, photos.filter(p => p.day === d)]).concat(rest.length ? [['more', 'More moments', rest]] : []);
+      if(groups.length < 2) return '';   // one day only: a menu of one item helps nobody
+      return `<nav class="cs3-days" aria-label="Days of the wedding"><a href="#day-${groups[0][0]}" class="is-on">All days</a>${days.map(([d, name]) => `<a href="#day-${d}">${esc(name)}</a>`).join('')}</nav>`
+        + groups.map(([d, name, list]) => `<div class="cs3-group cs3-day" id="day-${d}"><div class="cs3-group-head"><h3>${esc(name)}</h3><span>${n(list.length)}</span></div><div class="cs-gallery cs2-grid">${galleryHTML(list)}</div></div>`).join('');
+    }
+    function galleryGroups(photos){
+      const pr = photos.filter(p => photoGroup(p) === 'print'), de = photos.filter(p => photoGroup(p) === 'design');
+      if(!pr.length || !de.length) return `<div class="cs-gallery cs2-grid">${galleryHTML(photos)}</div>`;
+      const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
+      return `<div class="cs3-group"><div class="cs3-group-head"><h3>Printed and in place</h3><span>${n(pr.length, 'photo', 'photos')} from the event</span></div><div class="cs-gallery cs2-grid">${galleryHTML(pr)}</div></div>`
+        + `<div class="cs3-group"><div class="cs3-group-head"><h3>The designs</h3><span>${n(de.length, 'design', 'designs')}, as delivered</span></div><div class="cs-gallery cs2-grid">${galleryHTML(de)}</div></div>`;
+    }
+    function render(c, index){
+      lastDraw = [c, index];
+      if(!c || !c.title){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t here.</h1><p>It may have moved or been taken down.</p><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
+      if(c.published === false && !preview){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t public yet.</h1><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
+      const cat = CAT[c.category] || CAT.business, f = c.facts || {};
+      const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
+      const tiles = [cover ? {url: cover.url, sm: cover.sm, pos: cover.pos, alt: c.title} : null].concat((c.photos || []).filter(p => p && safeUrl(p.url) && (!cover || p.url !== cover.url)).slice(0, 4).map(p => ({url: p.url, sm: p.sm, alt: T(p.caption, 160)}))).filter(Boolean);
+      const mosaic = tiles.length >= 5 && !(cover && cover.contain) ? `<div class="cs3-mosaic">${tiles.map((t, i) => `<button type="button" class="cs3-m${i ? '' : ' is-big'}" data-mosaic="${esc(safeUrl(t.url))}" aria-label="Open photo ${i + 1}"><img src="${esc(safeUrl(i ? (t.sm || t.url) : t.url))}"${!i && t.sm && safeUrl(t.sm) ? ` srcset="${esc(safeUrl(t.sm))} 800w, ${esc(safeUrl(t.url))} 1600w" sizes="(max-width: 760px) 100vw, 50vw"` : ''} alt="${esc(t.alt || '')}"${i ? ' loading="lazy"' : ' fetchpriority="high"'} decoding="async"${t.pos ? ` style="object-position:${esc(T(t.pos, 20))}"` : ''}></button>`).join('')}<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a></div>` : '';
+      const coverHTML = mosaic || (cover ? `<figure class="cs3-cover"${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${esc(safeUrl(cover.url))} 1600w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}"></figure>` : '');
+      const facts = [['Client', f.client], ['Type', f.type], ['Location', f.location], ['Date', f.date], ['Services', f.services]].filter(([, v]) => T(v));
+      const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
+      const photos = (c.photos || []).filter(p => p && safeUrl(p.url));
+      const vids = caseVideos(c), video = videosHTML(vids);
+      const rv = c.review && T(c.review.quote) ? c.review : null;
+      const credits = (c.credits || []).filter(x => x && T(x.name) && T(x.role));
+      const ph = (title, hint) => preview ? `<div class="ph-box"><span>${esc(title)}</span><small>${esc(hint)}</small></div>` : '';
+      const more = (index || []).filter(x => x.slug !== slug && x.published !== false && x.title);
+      // More work like this: same main service first, then works sharing services or industries, then the same section
+      const sv = Array.isArray(c.services) ? c.services : [], ind = Array.isArray(c.industries) ? c.industries : [];
+      const shared = (a, b) => (Array.isArray(a) ? a : []).filter(x => b.includes(x)).length;
+      const score = x => (sv[0] && (x.services || [])[0] === sv[0] ? 4 : 0) + 2 * shared(x.services, sv) + shared(x.industries, ind) + (x.category === c.category ? 1 : 0);
+      const pick = more.map((x, n) => [score(x), n, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 3).map(x => x[2]);
+      const mainCat = sv[0] && (workCats.services || []).find(x => x.id === sv[0] && !x.hidden);
+      const href = s => s.page ? u('/' + s.slug + '/') : u('/case/') + '?s=' + encodeURIComponent(s.slug);
+      // what a visitor who likes this work would book, and its published starting price
+      const OFFER = {weddings: ['Wedding packages', 'From 1,200,000 RWF', 'weddings', ''], events: ['Event coverage', 'From 200,000 RWF', 'events', ''],
+        photography: ['Content session', 'From 400,000 RWF', 'business', 'content-session'], film: ['Content session', 'From 400,000 RWF', 'business', 'content-session'],
+        branding: ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'], 'graphic-design': ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'],
+        social: ['Social media', 'From 500,000 RWF / month', 'business', 'social-starter'], web: ['Website launch', 'From 600,000 RWF', 'business', 'website']};
+      const off = c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
+      const bookUrl = u('/book/') + '?s=' + off[2] + (off[3] ? '&p=' + off[3] : '');
+      const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p><p class="cs3-card-p">${esc(off[1])}</p>
+        <a class="btn" href="${esc(bookUrl)}" data-track="case_card_book">Book</a><a class="btn secondary" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
+        <p class="cs3-card-s">Your exact price in writing, usually within 2 hours. Nothing is booked until you confirm.</p><a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
+      main.innerHTML = `
+<section class="cs3-hero"><div class="cs2-wrap">
+  <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a><span aria-hidden="true">·</span><a href="${u(cat[1])}">${esc(cat[0])}</a>${c.kicker || mainCat ? `<span aria-hidden="true">·</span>${mainCat ? `<a href="${u('/work/')}#${esc(mainCat.id)}">${esc(T(c.kicker, 80) || mainCat.name)}</a>` : `<span>${esc(T(c.kicker, 80))}</span>`}` : ''}</p>
+  <p class="cs3-client">${esc(T(c.title, 120))}</p>
+  <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
+  ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
+</div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
+<section class="cs3-over"><div class="cs2-wrap cs3-over-in"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${T(c.brief) || T(c.approach) || results.length ? `<div class="cs3-story"><h2 class="cs3-h">How it came together</h2><ol class="cs3-steps">
+  ${T(c.brief) ? `<li><span class="cs3-num">01</span><h3>The brief</h3><p>${esc(T(c.brief))}</p></li>` : ''}
+  ${T(c.approach) ? `<li><span class="cs3-num">02</span><h3>What we did</h3><p>${esc(T(c.approach))}</p></li>` : ''}
+  ${results.length ? `<li><span class="cs3-num">03</span><h3>What we delivered</h3><ul class="cs3-checks">${results.map(r => `<li>${esc(r)}</li>`).join('')}</ul></li>` : ''}
+</ol></div>` : ''}
+${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div></section>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div></section>` : '')}
+</div>${card}</div></section>
+${video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>Watch it in motion.</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : ''}
+${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">The work</span><h2>${esc(T(c.gallery_title, 120) || 'The work, up close.')}</h2><p>Tap any photo to see it full screen.</p></div>${photos.length ? (weddingDays(c, photos) || galleryGroups(photos)) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
+${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
+${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
+  const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
+  return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong><span class="cs2-label">${esc(s.kicker || '')}</span><span class="cs2-more-go">View project <span aria-hidden="true">›</span></span></span></a></li>`; }).join('')}</ul>
+  <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`;
+      if(!main.dataset.case3) document.title = `${T(c.title, 80)}: ${T(c.headline, 120).replace(/\.$/, '')} | CRT Media Agency`;
+      main.classList.add('is-drawn');
+      fitHeadline();
+      document.dispatchEvent(new CustomEvent('crt:case-drawn'));
+    }
+    // Work headlines always sit on two lines: start from the site's headline size and step down until they fit.
+    function fitHeadline(){
+      const h = main.querySelector('.cs3-hero h1'); if(!h) return;
+      h.style.removeProperty('font-size');
+      const lh = () => parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.05;
+      let fs = parseFloat(getComputedStyle(h).fontSize);
+      for(let i = 0; i < 40 && h.getBoundingClientRect().height > lh() * 2 + 2 && fs > 22; i++){ fs -= 1; h.style.setProperty('font-size', fs + 'px', 'important'); }
+    }
+    let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitHeadline, 120); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeadline);
+    // index of all works for "More work like this": the built list, plus works added in /admin, minus hidden ones
+    function indexFrom(base, live){
+      const out = {}; (base || []).forEach(x => { out[x.slug] = Object.assign({}, x); });
+      Object.keys(live || {}).forEach(s => {
+        const e = live[s]; if(!e) return;
+        if(e.deleted){ delete out[s]; return; }
+        const n = out[s] || {slug: s, page: false};
+        if(e.v === 2 || !out[s]) Object.assign(n, {title: e.title || n.title, kicker: e.kicker || n.kicker, category: e.category || n.category, card: (e.card && e.card.url) || (e.cover && e.cover.url) || n.card, published: e.published !== false,
+          services: Array.isArray(e.services) ? e.services : n.services, industries: Array.isArray(e.industries) ? e.industries : n.industries});
+        else if(e.published === false) n.published = false;
+        if(n.title) out[s] = n;
+      });
+      return Object.values(out).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+    }
+    function seedIndex(all){ return Object.keys(all || {}).map(s => ({slug: s, page: true, title: all[s].title, kicker: all[s].kicker, category: all[s].category, card: (all[s].card || {}).url, cover: (all[s].cover || {}).url, published: all[s].published !== false, order: all[s].order, services: all[s].services, industries: all[s].industries})); }
+    async function loadSeedAll(){
+      if(seedAll) return seedAll;
+      try{ seedAll = await (await fetch(u('/data/case-studies.json'), {cache: 'no-cache'})).json(); }catch(e){ seedAll = {}; }
+      return seedAll;
+    }
+    // 1) draw at once from the copy built into the page
+    if(embedded && embedded.case) render(embedded.case, embedded.index);
+    // 2) then the live copy saved in /admin
+    (async () => {
+      let live = null;
+      if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
+        try{
+          const r = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}});
+          const rows = r.ok ? await r.json() : [], by = k => ((rows || []).find(x => x.key === k) || {}).value;
+          live = by('case_studies') || null; if(by('work_categories')) workCats = by('work_categories');
+        }catch(e){}
+      }
+      const own = live && live[slug];
+      if(embedded && embedded.case && !own){ if(!live) return; render(embedded.case, indexFrom(embedded.index, live)); return; }
+      const all = embedded ? null : await loadSeedAll();
+      const seed = embedded && embedded.case ? embedded.case : (all && all[slug]) || null;
+      const idx = indexFrom(embedded ? embedded.index : seedIndex(all), live);
+      if(own && own.deleted){ render(null, idx); return; }
+      render(normalise(seed, own), idx);
+    })();
+  })();
+
+  // Click tracking (only active once GA_ID / META_PIXEL_ID are set above).
+  document.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>{
+    const eventName = el.dataset.track;
+    if(typeof window.gtag === 'function') window.gtag('event', eventName);
+    if(typeof window.fbq === 'function'){
+      if(/book_call/.test(eventName)) fbq('track','Schedule');
+      else if(/whatsapp/.test(eventName)) fbq('track','Contact');
+    }
+  }));
+})();
+
+// Footer: keep the copyright year current
+document.querySelectorAll('[data-year]').forEach(el=>{ el.textContent = new Date().getFullYear(); });
+
+// ---------------------------------------------------------------
+// Photo framing: every photo cropped with object-fit:cover gets a
+// focal point, so faces and subjects stay in frame at any shape.
+// Add an entry here (file name without -800 / .webp) to fine-tune.
+// ---------------------------------------------------------------
+(function(){
+  const FOCUS = {
+    'workshop':'25% 35%',
+    'wedding-mirindi-ange/cover':'50% 24%', 'wedding-mirindi-ange/06':'50% 26%', 'wedding-sandra-mathias/01':'50% 40%', 'eloge-alice/cover':'50% 38%', 'wedding-sandra-mathias/cover':'50% 34%',
+    'zora-lounge/cover':'50% 45%', 'kings-memo/cover':'50% 50%', 'intore-dancers':'50% 40%', 'church-celebration':'50% 48%',
+    'church-ceremony':'45% 38%', 'table-styling':'50% 55%', 'floral-centerpiece':'50% 55%',
+    'decor-lounge':'50% 62%', 'decor-reception-lounge':'50% 62%', 'zora-lounge-poster':'50% 38%',
+    'kings-memo-logo':'50% 50%', 'crt-website':'50% 45%', 'proposal-eloge-alice':'50% 40%',
+    'wedding-sandra-mathias':'50% 32%', 'reception-sandra-mathias':'50% 48%',
+    'wedding-party-mirindi-ange':'50% 72%',
+    'alain-cedrick':'50% 22%', 'thierry-ziggy-nteziryayo':'50% 22%'
+  };
+  const key = src => { try{ return decodeURIComponent(new URL(src, location.href).pathname.split('/').pop()).replace(/(-800)?\.(webp|jpe?g|png)$/i,''); }catch(e){ return ''; } };
+  const caseKey = src => { const m = String(src).match(/cases\/([^/]+)\/([^/.]+?)(-800)?\.webp/); return m ? m[1] + '/' + m[2] : ''; };
+  function frame(img){
+    if(img.dataset.framed || img.style.objectPosition) return;
+    if(getComputedStyle(img).objectFit !== 'cover') return;
+    const src = img.currentSrc || img.src, k = key(src), ck = caseKey(src);
+    let pos = FOCUS[ck] || FOCUS[k] || (/^cover-/.test(k) ? '50% 50%' : '');
+    if(!pos){
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if(!w || !h) return;                       // try again once it has loaded
+      pos = h > w * 1.05 ? '50% 30%' : '50% 42%'; // portraits: keep heads in; landscapes: slightly above centre
+    }
+    img.style.objectPosition = pos; img.dataset.framed = '1';
+  }
+  function scan(root){ (root || document).querySelectorAll('img').forEach(img=>{ frame(img); if(!img.dataset.framed && !img.complete) img.addEventListener('load', ()=>frame(img), {once:true}); }); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ()=>scan()); else scan();
+  window.addEventListener('load', ()=>scan());
+  new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType===1){ if(n.tagName==='IMG') frame(n); else scan(n); } }))).observe(document.documentElement, {childList:true, subtree:true});
+})();
+
+// ---------------------------------------------------------------
+// Portfolio pop-up: click any photo in a case-study gallery to see it
+// large, then browse left/right (arrows, keyboard ← →, or swipe).
+// ---------------------------------------------------------------
+(function(){
+  const SEL = '.cs-gallery .cs-tile:not(.ph-tile) img';
+  let box, imgEl, countEl, capEl, list = [], idx = 0, lastFocus = null;
+  const big = img => {
+    const ss = img.getAttribute('srcset');
+    if(ss){ const best = ss.split(',').map(s=>s.trim().split(/\s+/)).sort((a,b)=>parseInt(b[1])-parseInt(a[1]))[0]; if(best) return new URL(best[0], location.href).href; }
+    return (img.currentSrc || img.src).replace(/-800(\.\w+)$/, '$1');
+  };
+  function build(){
+    box = document.createElement('div');
+    box.className = 'lightbox'; box.hidden = true;
+    box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Photo viewer');
+    box.innerHTML = '<button class="lb-close" type="button" aria-label="Close">×</button>'+
+      '<button class="lb-nav lb-prev" type="button" aria-label="Previous photo">‹</button>'+
+      '<figure class="lb-stage"><img alt=""><figcaption class="lb-cap"></figcaption></figure>'+
+      '<button class="lb-nav lb-next" type="button" aria-label="Next photo">›</button>'+
+      '<div class="lb-count" aria-live="polite"></div>';
+    document.body.appendChild(box);
+    imgEl = box.querySelector('.lb-stage img'); countEl = box.querySelector('.lb-count'); capEl = box.querySelector('.lb-cap');
+    box.querySelector('.lb-close').addEventListener('click', close);
+    box.querySelector('.lb-prev').addEventListener('click', e=>{ e.stopPropagation(); go(-1); });
+    box.querySelector('.lb-next').addEventListener('click', e=>{ e.stopPropagation(); go(1); });
+    box.addEventListener('click', e=>{ if(e.target === box || e.target.classList.contains('lb-stage')) close(); });
+    // swipe
+    let x0 = null, y0 = null;
+    box.addEventListener('touchstart', e=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+    box.addEventListener('touchend', e=>{
+      if(x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+      else if(dy > 90 && Math.abs(dy) > Math.abs(dx)) close();
+    });
+    document.addEventListener('keydown', e=>{
+      if(box.hidden) return;
+      if(e.key === 'Escape') close();
+      else if(e.key === 'ArrowRight') go(1);
+      else if(e.key === 'ArrowLeft') go(-1);
+      else if(e.key === 'Tab'){ // keep focus inside the viewer
+        const f = [...box.querySelectorAll('button')]; const i = f.indexOf(document.activeElement);
+        e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+      }
+    });
+  }
+  function show(){
+    const img = list[idx];
+    box.classList.add('is-loading');
+    imgEl.onload = ()=>box.classList.remove('is-loading');
+    imgEl.src = big(img); imgEl.alt = img.alt || '';
+    capEl.textContent = img.alt || ''; capEl.hidden = !img.alt;
+    countEl.textContent = (idx + 1) + ' / ' + list.length;
+    const multi = list.length > 1;
+    box.querySelectorAll('.lb-nav').forEach(b=>b.hidden = !multi);
+    [idx + 1, idx - 1].forEach(j=>{ const n = list[(j + list.length) % list.length]; if(n){ const p = new Image(); p.src = big(n); } });
+  }
+  function go(d){ if(list.length < 2) return; idx = (idx + d + list.length) % list.length; show(); }
+  function open(img){
+    if(!box) build();
+    const gal = img.closest('.cs-gallery');
+    list = [...gal.querySelectorAll('.cs-tile:not(.ph-tile) img')];
+    idx = Math.max(0, list.indexOf(img));
+    lastFocus = document.activeElement;
+    box.hidden = false; document.documentElement.classList.add('lb-open');
+    requestAnimationFrame(()=>box.classList.add('is-open'));
+    show(); box.querySelector('.lb-close').focus();
+  }
+  function close(){
+    box.classList.remove('is-open'); document.documentElement.classList.remove('lb-open');
+    setTimeout(()=>{ box.hidden = true; imgEl.removeAttribute('src'); }, 200);
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  // Make gallery photos clickable and keyboard-reachable (also ones added later from the dashboard)
+  function prep(root){ (root || document).querySelectorAll('.cs-gallery .cs-tile:not(.ph-tile)').forEach(t=>{ if(t.dataset.lb) return; t.dataset.lb = '1'; t.tabIndex = 0; t.setAttribute('role','button'); t.setAttribute('aria-label','Open photo' + (t.querySelector('img') && t.querySelector('img').alt ? ': ' + t.querySelector('img').alt : '')); }); }
+  prep();
+  new MutationObserver(()=>prep()).observe(document.body, {childList:true, subtree:true});
+  document.addEventListener('click', e=>{ const t = e.target.closest('.cs-gallery .cs-tile:not(.ph-tile)'); if(t && t.querySelector('img')){ e.preventDefault(); open(t.querySelector('img')); } });
+  document.addEventListener('keydown', e=>{ if((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.cs-gallery .cs-tile[data-lb]')){ e.preventDefault(); open(e.target.querySelector('img')); } });
+})();
+
+// ---------------------------------------------------------------
+// Offers page: filter tabs (All / Business / Events / Weddings).
+// Links such as /offers#weddings open with that tab selected.
+// ---------------------------------------------------------------
+window.crtCMS.after(function(){
+  const root = document.querySelector('[data-offer-filter]');
+  if(!root) return;
+  const tabs = [...root.querySelectorAll('[data-filter]')];
+  const items = () => [...root.querySelectorAll('article[data-cat]')];
+  const apply = (cat, scroll)=>{
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.filter === cat)));
+    items().forEach(el => { el.hidden = !(cat === 'all' || el.dataset.cat === cat); });
+    root.classList.toggle('is-filtered', cat !== 'all');
+    if(scroll) root.scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  tabs.forEach(t => t.addEventListener('click', ()=>{
+    apply(t.dataset.filter, false);
+    try{ history.replaceState(null, '', t.dataset.filter === 'all' ? '#offers' : '#' + t.dataset.filter); }catch(e){}
+  }));
+  // keyboard: arrow keys move between tabs
+  root.querySelector('[role="tablist"]').addEventListener('keydown', e=>{
+    const i = tabs.indexOf(document.activeElement); if(i < 0) return;
+    if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+      e.preventDefault(); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]; n.focus(); n.click();
+    }
+  });
+  const fromHash = ()=>{ const h = location.hash.slice(1); if(['business','events','weddings'].includes(h)) apply(h, true); };
+  fromHash(); window.addEventListener('hashchange', fromHash);
+});
+
+// Work page: "We make [what] for [who]" filter. Hash: #photography, #for-weddings, #film/for-corporate-events
+(function(){
+  const say = document.querySelector('.wk-say'); if(!say) return;
+  const sel = {d: say.querySelector('select[data-dim="d"]'), s: say.querySelector('select[data-dim="s"]')};
+  let cards = [...document.querySelectorAll('.wk-all .wk-card')];
+  const countEl = document.querySelector('[data-wk-count]'), empty = document.querySelector('[data-wk-empty]');
+  const resets = document.querySelectorAll('[data-wk-reset]'), topReset = document.querySelector('.wk-meta [data-wk-reset]');
+  const ALIAS = {commercial:'photography', events:'for-corporate-events', weddings:'for-weddings', design:'graphic-design', all:''};
+  const has = (c, dim, v) => !v || (c.dataset[dim] || '').split(' ').includes(v);
+  const uniq = list => new Set(list.map(c => c.dataset.slug || c.getAttribute('href'))).size;   // a work in two sections counts once
+  function parse(h){
+    h = decodeURIComponent(h || '').replace(/^#/, ''); h = ALIAS[h] !== undefined ? ALIAS[h] : h;
+    let d = '', s = '';
+    h.split('/').forEach(p => { if(p.startsWith('for-')) s = p.slice(4); else if(p) d = p; });
+    const ok = (el, v) => [...el.options].some(o => o.value === v);
+    return {d: ok(sel.d, d) ? d : '', s: ok(sel.s, s) ? s : ''};
+  }
+  function render(push){
+    const d = sel.d.value, s = sel.s.value; let n = 0;
+    cards.forEach(c => { const on = has(c, 'd', d) && has(c, 's', s); c.hidden = !on; });
+    n = uniq(cards.filter(c => !c.hidden));
+    // live counts in each list, and impossible pairs disabled
+    [['d', 's'], ['s', 'd']].forEach(([dim, other]) => [...sel[dim].options].forEach(o => {
+      const k = uniq(cards.filter(c => has(c, dim, o.value) && has(c, other, sel[other].value)));
+      o.textContent = (o.dataset.name || o.dataset.say.replace(/^./, m => m.toUpperCase())) + ' (' + k + ')';
+      o.disabled = k === 0 && o.value !== sel[dim].value;
+    }));
+    say.querySelectorAll('select').forEach(x => { const o = x.options[x.selectedIndex]; x.previousElementSibling.textContent = (x.closest('.wk-ind') && o.dataset.name) || o.dataset.say; x.parentElement.classList.toggle('is-set', !!x.value); });
+    document.querySelectorAll('[data-wk-chip]').forEach(b => { const on = b.dataset.wkChip === d; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
+      const k = uniq(cards.filter(c => has(c, 'd', b.dataset.wkChip) && has(c, 's', s))); b.querySelector('span').textContent = k; b.disabled = k === 0 && !on; });
+    document.querySelectorAll('[data-wk-group]').forEach(g => { const k = [...g.querySelectorAll('.wk-card')].filter(c => !c.hidden).length; g.hidden = k === 0; const el = g.querySelector('[data-wk-gcount]'); if(el) el.textContent = k; });
+    if(countEl) countEl.textContent = n === 1 ? '1 case study' : n + ' case studies';
+    if(topReset) topReset.hidden = !d && !s;
+    if(empty) empty.hidden = n > 0;
+    if(push){ const h = [d, s && 'for-' + s].filter(Boolean).join('/'); history.replaceState(null, '', h ? '#' + h : location.pathname); }
+  }
+  function apply(h){ const v = parse(h); sel.d.value = v.d; sel.s.value = v.s; render(false); }
+  Object.values(sel).forEach(x => x.addEventListener('change', () => render(true)));
+  document.querySelectorAll('[data-wk-chip]').forEach(b => b.addEventListener('click', () => { sel.d.value = b.dataset.wkChip; render(true); }));
+  resets.forEach(b => b.addEventListener('click', () => { sel.d.value = ''; sel.s.value = ''; render(true); }));
+  window.addEventListener('hashchange', () => apply(location.hash));
+  apply(location.hash);
+  // works added, hidden or deleted in /admin (v14): recount after the list changes
+  document.addEventListener('crt:work-list', () => { cards = [...document.querySelectorAll('.wk-all .wk-card')]; render(false); });
+})();
+
+// Work page: show works added in /admin → Case studies, drop works hidden or deleted there, and file every work under
+// all its service categories and industries (a work can carry several). New categories made in admin become filters.
+(function(){
+  const all = document.querySelector('.wk-all'); if(!all) return;
+  const CFG = window.CRT_CONFIG || {}; if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
+  const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safe = x => { try{ const z = new URL(x, location.href); return (z.protocol === 'https:' || z.origin === location.origin) ? z.href : ''; }catch(e){ return ''; } };
+  const okId = v => /^[a-z0-9-]{1,40}$/.test(v);
+  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+    .then(r => r.ok ? r.json() : []).then(rows => {
+      const by = k => ((rows || []).find(x => x.key === k) || {}).value;
+      const live = by('case_studies'), cats = by('work_categories');
+      if(!live && !cats) return;
+      let changed = false;
+      if(live){
+        const slugOf = a => a.dataset.slug || (((a.getAttribute('href') || '').match(/(work-[\w-]+)\/index\.html|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || '');
+        const have = new Set();
+        all.querySelectorAll('.wk-card').forEach(a => {
+          const sl = slugOf(a), e = live[sl]; have.add(sl); if(!e) return;
+          if(e.deleted || e.published === false){ a.remove(); changed = true; return; }
+          if(Array.isArray(e.services) && e.services.length){ a.dataset.d = e.services.filter(okId).join(' '); changed = true; }
+          if(Array.isArray(e.industries)){ a.dataset.s = e.industries.filter(okId).join(' '); changed = true; }
+        });
+        Object.keys(live).sort((x, y) => (live[x].order ?? 999) - (live[y].order ?? 999)).forEach(sl => {
+          const e = live[sl]; if(!e || e.v !== 2 || e.deleted || e.published === false || have.has(sl) || !e.title) return;
+          const grid = document.querySelector('#wk-' + (e.category || 'business') + ' .wk-grid') || document.querySelector('.wk-all .wk-grid'); if(!grid) return;
+          const im = safe((e.card && e.card.url) || (e.cover && e.cover.url) || ((e.photos || [])[0] || {}).url || '');
+          const d = (Array.isArray(e.services) && e.services.length ? e.services : ['photography']).filter(okId).join(' '), s = (Array.isArray(e.industries) ? e.industries : []).filter(okId).join(' ');
+          grid.insertAdjacentHTML('beforeend', `<a class="wk-card" href="../case/?s=${encodeURIComponent(sl)}" data-slug="${esc(sl)}" data-d="${esc(d)}" data-s="${esc(s)}"><div class="wk-img">${im ? `<img src="${esc(im)}" alt="${esc((e.kicker || 'Work') + ' for ' + e.title)}" loading="lazy" decoding="async">` : ''}</div><div class="wk-body"><h3>${esc(e.title)}</h3><span class="wk-kicker">${esc(e.kicker || '')}</span><span class="wk-go">View project <span aria-hidden="true">›</span></span></div></a>`);
+          changed = true;
+        });
+        // Work page sections (admin → Where it appears): one card in each chosen section, the main one first
+        const grids = {}; document.querySelectorAll('[data-wk-group]').forEach(g => { grids[g.dataset.wkGroup] = g.querySelector('.wk-grid'); });
+        Object.keys(live).forEach(sl => {
+          const e = live[sl]; if(!e || e.v !== 2 || e.deleted || e.published === false) return;
+          const want = [e.category].concat(Array.isArray(e.sections) ? e.sections : []).filter((x, i, l) => grids[x] && l.indexOf(x) === i);
+          const mine = [...all.querySelectorAll('.wk-card')].filter(x => slugOf(x) === sl); if(!mine.length || !want.length) return;
+          const tpl = mine[0], seen = new Set();
+          mine.forEach(x => { const g = x.closest('[data-wk-group]'), k = g && g.dataset.wkGroup; if(want.includes(k) && !seen.has(k)) seen.add(k); else { x.remove(); changed = true; } });
+          want.forEach(k => { if(!seen.has(k)){ grids[k].appendChild(tpl.cloneNode(true)); changed = true; } });
+        });
+        document.querySelectorAll('[data-wk-group]').forEach(g => { const el = g.querySelector('[data-wk-gcount]'); if(el) el.textContent = g.querySelectorAll('.wk-card').length; });
+      }
+      // the filter lists follow admin: names, new categories, hidden ones out; a category shows only once a work uses it
+      const cards = [...all.querySelectorAll('.wk-card')];
+      const used = (dim, id) => cards.some(c => (c.dataset[dim] || '').split(' ').includes(id));
+      const syncList = (list, dim) => {
+        if(!cats || !Array.isArray(cats[list])) return;
+        const selEl = document.querySelector(`.wk-say select[data-dim="${dim}"]`); if(!selEl) return;
+        const seg = dim === 'd' && document.querySelector('.wk-seg');
+        cats[list].forEach(c => {
+          if(!c || !okId(c.id || '') || !c.name) return;
+          let o = [...selEl.options].find(x => x.value === c.id), btn = seg && seg.querySelector(`[data-wk-chip="${c.id}"]`);
+          const show = !c.hidden && used(dim, c.id);
+          if(!show){ if(o && o.value !== selEl.value) o.remove(); if(btn && !btn.classList.contains('is-on')) btn.remove(); return; }
+          if(!o){ o = new Option(c.name, c.id); selEl.add(o); }
+          o.dataset.name = c.name; o.dataset.say = c.say || c.name.toLowerCase();
+          if(seg){
+            if(!btn){ seg.insertAdjacentHTML('beforeend', `<button type="button" class="wk-chip" data-wk-chip="${esc(c.id)}" aria-pressed="false">${esc(c.name)} <span></span></button>`); btn = seg.lastElementChild; btn.addEventListener('click', () => { selEl.value = c.id; selEl.dispatchEvent(new Event('change')); }); }
+            else btn.firstChild.textContent = c.name + ' ';
+          }
+        });
+        changed = true;
+      };
+      syncList('services', 'd'); syncList('industries', 's');
+      if(changed){ document.dispatchEvent(new CustomEvent('crt:work-list')); const h = location.hash; if(h) window.dispatchEvent(new HashChangeEvent('hashchange')); }
+    }).catch(() => {});
+})();
+
+// Logo presentation: anatomy (take apart / put together), construction toggle, copy colour codes
+(function(){
+  const anat = document.querySelector('[data-lg-anatomy] .lg-anat-wrap');
+  if(anat){
+    const btn = anat.querySelector('[data-lg-assemble]');
+    const set = whole => { anat.classList.toggle('is-whole', whole); if(btn){ btn.textContent = whole ? 'Take it apart' : 'Put it together'; btn.setAttribute('aria-pressed', whole); } };
+    set(true);
+    if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const io = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ setTimeout(() => set(false), 350); io.disconnect(); } }), {threshold:.55});
+      io.observe(anat);
+    } else set(false);
+    if(btn) btn.addEventListener('click', () => set(!anat.classList.contains('is-whole')));
+  }
+  const tg = document.querySelector('[data-lg-construct]'), wrap = document.querySelector('[data-lg-wrap]');
+  if(tg && wrap) tg.addEventListener('click', () => { const on = !wrap.classList.contains('is-on'); wrap.classList.toggle('is-on', on); tg.setAttribute('aria-pressed', on); tg.textContent = on ? 'Hide construction' : 'Show construction'; });
+  document.querySelectorAll('.lg-sw[data-copy]').forEach(b => b.addEventListener('click', () => {
+    const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(()=>{}).finally(() => { b.classList.add('is-copied'); setTimeout(() => b.classList.remove('is-copied'), 1600); });
+  }));
+})();
+
+// Build your project: drag services into a 3-stage pipeline, see an estimate, book the combination.
+// Pointer events, so the same drag works with a mouse, a finger or a pen. Tap or Enter adds a service.
+;(window.crtPrices ? window.crtPrices.after : (f => f()))(function(){
+  const root = document.querySelector('[data-builder]'); if(!root) return;
+  const DATA = window.crtPrices ? window.crtPrices.patchData(JSON.parse(document.getElementById('bx-data').textContent)) : JSON.parse(document.getElementById('bx-data').textContent);
+  const KEY = 'crt-builder';
+  const lists = {1: root.querySelector('[data-lane-list="1"]'), 2: root.querySelector('[data-lane-list="2"]'), 3: root.querySelector('[data-lane-list="3"]')};
+  const rwf = n => Number(n).toLocaleString('en-US');
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let pipe = {1:[], 2:[], 3:[]};
+
+  // restore: link (#b=1:id.id|2:id) first, then this browser's last build
+  function fromHash(){
+    const m = location.hash.match(/^#b=(.+)$/); if(!m) return null;
+    const p = {1:[], 2:[], 3:[]};
+    decodeURIComponent(m[1]).split('|').forEach(part => { const [l, ids] = part.split(':'); if(p[l] && ids) p[l] = ids.split('.').filter(id => DATA[id]); });
+    return p;
+  }
+  try{ pipe = fromHash() || JSON.parse(localStorage.getItem(KEY) || 'null') || pipe; }catch(e){}
+  [1, 2, 3].forEach(l => { pipe[l] = (pipe[l] || []).filter(id => DATA[id]); });
+
+  const all = () => [1, 2, 3].flatMap(l => pipe[l]);
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(pipe)); }catch(e){}
+    const h = [1, 2, 3].filter(l => pipe[l].length).map(l => l + ':' + pipe[l].join('.')).join('|');
+    history.replaceState(null, '', h ? '#b=' + h : location.pathname);
+  }
+  function render(){
+    [1, 2, 3].forEach(l => {
+      lists[l].innerHTML = pipe[l].map((id, i) => {
+        const s = DATA[id];
+        return `<li class="bx-item" data-item="${id}" data-lane="${l}" data-i="${i}"><span class="bx-grip" aria-hidden="true"></span><span class="bx-item-t"><b>${escH(s.n)}</b><small>${s.p ? 'from ' + rwf(s.p) + ' RWF' : 'Priced on request'}</small></span>` +
+          `<button type="button" class="bx-x" data-remove="${l}:${i}" aria-label="Remove ${escH(s.n)}">×</button></li>`;
+      }).join('');
+      lists[l].closest('.bx-lane').classList.toggle('is-empty', !pipe[l].length);
+    });
+    const ids = all(), known = ids.filter(id => DATA[id].p), unknown = ids.length - known.length, total = known.reduce((s, id) => s + DATA[id].p, 0);
+    root.querySelectorAll('.bx-card').forEach(c => c.classList.toggle('is-in', ids.includes(c.dataset.svc)));
+    root.querySelector('[data-bx-count]').textContent = ids.length ? ids.length + ' service' + (ids.length > 1 ? 's' : '') + ' in your pipeline' : 'No services yet';
+    const tot = !ids.length ? 'Add a service to see an estimate' : known.length ? 'From ' + rwf(total) + ' RWF' + (unknown ? ' + ' + unknown + ' priced on request' : '') : 'Priced on request';
+    root.querySelector('[data-bx-total]').textContent = tot;
+    const book = root.querySelector('[data-bx-book]'); book.setAttribute('aria-disabled', String(!ids.length));
+    root.querySelector('[data-bx-share]').hidden = !ids.length;
+    root.querySelector('[data-bx-list]').innerHTML = [1, 2, 3].filter(l => pipe[l].length).map(l => `<li><span>${['', 'Before', 'On the day', 'After'][l]}</span>${pipe[l].map(id => escH(DATA[id].n)).join(', ')}</li>`).join('');
+    root.querySelector('[data-bx-total2]').textContent = ids.length ? tot : '';
+    // keep the booking form in sync
+    const form = root.querySelector('[data-builder-form]');
+    if(form){
+      const lines = [1, 2, 3].filter(l => pipe[l].length).map(l => ['', 'Before', 'On the day', 'After'][l] + ': ' + pipe[l].map(id => DATA[id].n).join(', '));
+      form.querySelector('[name="service"]').value = ids.map(id => DATA[id].n).join(', ').slice(0, 120) || 'Custom project';
+      form.querySelector('[name="offer"]').value = ids.length ? 'Custom pipeline · ' + tot : '';
+      const det = form.querySelector('[name="details"]');
+      det.value = (ids.length ? 'My pipeline:\n' + lines.join('\n') + '\nEstimate: ' + tot + '\n\n' : '') + (det.dataset.own || '');
+    }
+    save();
+  }
+  function add(id, lane, index){
+    if(!DATA[id]) return;
+    [1, 2, 3].forEach(l => { pipe[l] = pipe[l].filter(x => x !== id); });
+    lane = lane || DATA[id].s;
+    const list = pipe[lane]; list.splice(index == null ? list.length : Math.min(index, list.length), 0, id);
+    render();
+    const el = root.querySelector(`.bx-item[data-item="${id}"]`); if(el){ el.classList.add('is-new'); setTimeout(() => el.classList.remove('is-new'), 600); }
+  }
+
+  // ---- drag (pointer events) ----
+  let drag = null;
+  function laneAt(x, y){
+    const el = document.elementFromPoint(x, y); const lane = el && el.closest('.bx-lane');
+    if(!lane) return null;
+    const l = Number(lane.dataset.lane), items = [...lists[l].querySelectorAll('.bx-item:not(.is-ghosted)')];
+    let index = items.length;
+    for(let i = 0; i < items.length; i++){ const r = items[i].getBoundingClientRect(); if(y < r.top + r.height / 2){ index = i; break; } }
+    return {l, index, lane};
+  }
+  root.addEventListener('pointerdown', e => {
+    if(e.button !== 0 || e.target.closest('button')) return;
+    const src = e.target.closest('.bx-card, .bx-item'); if(!src) return;
+    drag = {src, id: src.dataset.svc || src.dataset.item, from: src.dataset.lane ? Number(src.dataset.lane) : null, x0: e.clientX, y0: e.clientY, moved: false};
+    src.setPointerCapture(e.pointerId);
+  });
+  root.addEventListener('pointermove', e => {
+    if(!drag) return;
+    if(!drag.moved){
+      if(Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+      drag.moved = true;
+      const r = drag.src.getBoundingClientRect();
+      drag.ghost = drag.src.cloneNode(true); drag.ghost.className = 'bx-ghost'; drag.ghost.style.width = r.width + 'px';
+      drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+      document.body.appendChild(drag.ghost); document.body.classList.add('bx-dragging');
+      if(drag.from) drag.src.classList.add('is-ghosted');
+      drag.marker = document.createElement('li'); drag.marker.className = 'bx-marker';
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px) rotate(-1.5deg)`;
+    const t = laneAt(e.clientX, e.clientY);
+    root.querySelectorAll('.bx-lane.is-over').forEach(x => x !== (t && t.lane) && x.classList.remove('is-over'));
+    if(t){ t.lane.classList.add('is-over'); const items = [...lists[t.l].querySelectorAll('.bx-item:not(.is-ghosted)')]; if(items[t.index]) items[t.index].before(drag.marker); else lists[t.l].appendChild(drag.marker); }
+    else drag.marker.remove();
+  });
+  function end(e, cancel){
+    if(!drag) return;
+    const d = drag; drag = null;
+    document.body.classList.remove('bx-dragging');
+    root.querySelectorAll('.bx-lane.is-over').forEach(x => x.classList.remove('is-over'));
+    if(!d.moved){ if(!cancel && d.src.classList.contains('bx-card')) add(d.id); return; }
+    d.ghost.remove(); d.marker.remove(); d.src.classList.remove('is-ghosted');
+    if(cancel) return;
+    const t = laneAt(e.clientX, e.clientY);
+    if(t){
+      let index = t.index;
+      if(d.from === t.l){ const old = pipe[t.l].indexOf(d.id); if(old > -1 && old < index) index--; }
+      add(d.id, t.l, index);
+    } else if(d.from){ pipe[d.from] = pipe[d.from].filter(x => x !== d.id); render(); } // dragged out of the pipeline: remove
+  }
+  root.addEventListener('pointerup', e => end(e, false));
+  root.addEventListener('pointercancel', e => end(e, true));
+  root.addEventListener('keydown', e => { const c = e.target.closest('.bx-card'); if(c && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); add(c.dataset.svc); } });
+
+  // Help me choose, tailored: /build/?for=weddings|events|business starts from the matching template
+  const FOR = {weddings:'Wedding', events:'Conference', business:'New brand'}[new URLSearchParams(location.search).get('for')];
+  if(FOR) setTimeout(() => { const b = [...root.querySelectorAll('[data-tpl]')].find(x => x.textContent.trim() === FOR); if(b) b.click(); }, 0);
+  root.addEventListener('click', e => {
+    const rm = e.target.closest('[data-remove]');
+    if(rm){ const [l, i] = rm.dataset.remove.split(':').map(Number); pipe[l].splice(i, 1); render(); return; }
+    const tpl = e.target.closest('[data-tpl]');
+    if(tpl){ pipe = {1:[], 2:[], 3:[]}; tpl.dataset.tpl.split(',').forEach(id => { if(DATA[id]) pipe[DATA[id].s].push(id); }); render(); return; }
+    if(e.target.closest('[data-bx-clear]')){ pipe = {1:[], 2:[], 3:[]}; render(); return; }
+    if(e.target.closest('[data-bx-share]')){
+      const url = location.href;
+      (navigator.share ? navigator.share({title: 'My CRT project', url}) : navigator.clipboard.writeText(url)).then(() => { const b = e.target.closest('[data-bx-share]'); const t = b.textContent; b.textContent = navigator.share ? 'Shared' : 'Link copied'; setTimeout(() => b.textContent = t, 1600); }).catch(() => {});
+      return;
+    }
+    const book = e.target.closest('[data-bx-book]');
+    if(book){
+      e.preventDefault();
+      if(!all().length){ root.querySelector('.bx-lib').scrollIntoView({behavior:'smooth', block:'start'}); return; }
+      const b = root.querySelector('.bx-book'); b.hidden = false; b.scrollIntoView({behavior:'smooth', block:'start'});
+      setTimeout(() => { const n = b.querySelector('[name="name"]'); if(n) n.focus({preventScroll:true}); }, 500);
+      return;
+    }
+    if(e.target.closest('[data-bx-edit]')){ root.querySelector('.bx-board').scrollIntoView({behavior:'smooth', block:'start'}); }
+  });
+  const det = root.querySelector('[data-builder-form] [name="details"]');
+  if(det) det.addEventListener('input', () => { const i = det.value.indexOf('\n\n'); det.dataset.own = det.value.startsWith('My pipeline:') && i > -1 ? det.value.slice(i + 2) : det.value; });
+  render();
+});
+
+// Home page: each collection shows one row; "See more" opens the rest in place. Rows are measured live,
+// so one row is 4 tiles on a laptop and 1 card on a phone.
+(function(){
+  if(!document.querySelector('.hero-home')) return;
+  const SEL = '.svc-grid, .deals-grid, .card-grid.four';   // reviews always show in full // the work bento shows in full; its header links to all work
+  // Collections with a full page of their own: "See more" goes there instead of expanding in place.
+  const PAGE = {'bento': ['work/index.html', 'See all our work']};
+  const state = new WeakMap();
+  function apply(grid){
+    const items = [...grid.children].filter(el => el.nodeType === 1);
+    const page = Object.keys(PAGE).find(c => grid.classList.contains(c));
+    const ownCta = grid.nextElementSibling && grid.nextElementSibling.classList.contains('cta-row'); // e.g. "See all offers"
+    let st = state.get(grid);
+    if(!st){
+      st = {open: false};
+      const row = document.createElement('div'); row.className = 'more-row';
+      if(page){
+        row.innerHTML = `<a class="btn secondary more-btn" href="${PAGE[page][0]}">${PAGE[page][1]} <span aria-hidden="true">→</span></a>`;
+      } else {
+        row.innerHTML = '<button type="button" class="btn secondary more-btn" aria-expanded="false"></button>';
+        row.querySelector('button').addEventListener('click', () => { st.open = !st.open; apply(grid); if(!st.open) grid.scrollIntoView({block:'nearest'}); });
+      }
+      if(!ownCta) grid.after(row);
+      st.row = row; st.btn = row.querySelector('button');
+      state.set(grid, st);
+    }
+    items.forEach(el => el.classList.remove('is-more-hidden'));
+    grid.classList.toggle('is-one-row', !st.open);
+    if(!items.length){ st.row.hidden = true; return; }
+    if(page || ownCta){
+      // one row only; the link (ours or the section's own) opens the full page
+      const top0 = Math.min(...items.map(el => el.offsetTop));
+      items.filter(el => el.offsetTop > top0 + 4).forEach(el => el.classList.add('is-more-hidden'));
+      st.row.hidden = false;
+      return;
+    }
+    const top = Math.min(...items.map(el => el.offsetTop));
+    const extra = items.filter(el => el.offsetTop > top + 4);
+    const shown = items.length - extra.length;
+    if(!st.open) extra.forEach(el => el.classList.add('is-more-hidden'));
+    // when open, count what the collapsed row would hide
+    let hidden = extra.length;
+    if(st.open){ grid.classList.add('is-one-row'); const t2 = Math.min(...items.map(el => el.offsetTop)); hidden = items.filter(el => el.offsetTop > t2 + 4).length; grid.classList.remove('is-one-row'); }
+    st.row.hidden = hidden === 0;
+    st.btn.setAttribute('aria-expanded', String(st.open));
+    st.btn.textContent = st.open ? 'See less' : 'See more (' + hidden + ')';
+  }
+  const run = () => document.querySelectorAll(SEL).forEach(apply);
+  run();
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(run, 120); });
+  if(document.readyState === 'complete') run(); else window.addEventListener('load', run);
+})();
+
+// Shop: category tabs, quick view with options, a request list that is sent through the normal enquiry form.
+;window.crtCMS.after(() => (window.crtPrices ? window.crtPrices.after : (f => f()))(function(){
+  const root = document.querySelector('[data-shop]'); if(!root) return;
+  const D = window.__CRT_SHOP = window.crtPrices ? window.crtPrices.patchData(JSON.parse(document.getElementById('shop-data').textContent)) : JSON.parse(document.getElementById('shop-data').textContent);
+  const KEY = 'crt-shop-bag';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const price = p => p ? Number(p).toLocaleString('en-US') + ' RWF' : 'Priced for your order, in writing';
+  let bag = []; try{ bag = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => D[x.id]); }catch(e){}
+  const qv = root.querySelector('[data-shop-qv]'), drawer = root.querySelector('[data-shop-drawer]'), scrim = root.querySelector('[data-shop-scrim]');
+  const units = (id, q) => q + ' ' + (q === 1 ? D[id].u[0] : D[id].u[1]);
+  const label = it => D[it.id].n + (Object.keys(it.o).length ? ' (' + Object.values(it.o).join(', ') + ')' : '') + ': ' + units(it.id, it.q);
+
+  function filter(cat){
+    root.querySelectorAll('.sp-tab').forEach(b => { const on = b.dataset.shopCat === cat; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+    root.querySelectorAll('.sp-tile').forEach(t => { t.hidden = !!cat && t.dataset.cat !== cat; });
+    history.replaceState(null, '', cat ? '#' + cat : location.pathname);
+  }
+  function openQV(id){
+    const p = D[id]; if(!p) return;
+    const opts = Object.entries(p.o).map(([k, vals]) => `<fieldset class="sp-opt"><legend>${esc(k)}</legend><div>` +
+      vals.map((v, i) => `<label><input type="radio" name="o-${esc(k)}" value="${esc(v)}"${i ? '' : ' checked'}><span>${esc(v)}</span></label>`).join('') + '</div></fieldset>').join('');
+    qv.innerHTML = `<form method="dialog" class="sp-qv-in" data-qv-form data-id="${id}">
+      <div class="sp-qv-stage">${p.m}</div>
+      <div class="sp-qv-info"><button type="button" class="sp-x" data-qv-close aria-label="Close">×</button>
+        <h2>${esc(p.n)}</h2><p class="sp-qv-price">${price(p.p)}</p><p class="sp-qv-line">${esc(p.l)}</p>${opts}
+        <div class="sp-qty"><span>Number of ${esc(p.u[1])}</span><div class="sp-qty-ctl"><button type="button" data-qty="-1" aria-label="One fewer ${esc(p.u[0])}">−</button><output data-qty-val aria-live="polite">1</output><button type="button" data-qty="1" aria-label="One more ${esc(p.u[0])}">+</button><span class="sp-qty-unit" data-qty-unit>${esc(p.u[0])}</span></div></div>
+        <button class="btn sp-add" type="submit">Add to request list</button>
+        ${p.c === 'weddings' && /album/.test(p.n.toLowerCase()) ? '<p class="sp-qv-note">Booked your wedding with us? Ask us about adding an album when you send your request.</p>' : ''}
+        <p class="sp-qv-small">Made to order. We confirm the price and delivery with you first.</p></div></form>`;
+    qv.showModal();
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(bag));
+    localStorage.setItem('crt-print-request', JSON.stringify(bag.map(it => ({name: D[it.id].n, opts: Object.entries(it.o).map(([k, v]) => k + ': ' + v), qty: units(it.id, it.q), q: it.q, price: D[it.id].p || null}))));   // read by /book/?s=print
+  }catch(e){} }
+  function renderBag(){
+    const n = bag.reduce((s, x) => s + x.q, 0);
+    root.querySelectorAll('[data-bag-count]').forEach(el => { el.textContent = bag.length; el.hidden = !bag.length; el.setAttribute('aria-label', bag.length + (bag.length === 1 ? ' product' : ' products') + ' in your request list'); });
+    root.querySelector('[data-bag-list]').innerHTML = bag.map((it, i) => `<li><div class="sp-bag-thumb">${D[it.id].m}</div><div class="sp-bag-txt"><b>${esc(D[it.id].n)}</b>` +
+      `<small>${esc(Object.values(it.o).join(' · '))}</small><small><strong>Quantity: ${esc(units(it.id, it.q))}</strong> · ${price(D[it.id].p)}</small></div>` +
+      `<button type="button" class="sp-x sm" data-bag-remove="${i}" aria-label="Remove ${esc(D[it.id].n)}">×</button></li>`).join('');
+    root.querySelector('[data-bag-empty]').hidden = !!bag.length;
+    root.querySelector('[data-bag-form]').hidden = !bag.length;
+    const form = root.querySelector('[data-shop-form]');
+    if(form){
+      const lines = bag.map(it => '- ' + label(it));
+      form.querySelector('[name="service"]').value = ('Shop: ' + bag.map(it => D[it.id].n).join(', ')).slice(0, 120);
+      form.querySelector('[name="offer"]').value = bag.length ? bag.length + ' product' + (bag.length > 1 ? 's' : '') + ' from CRT Print' : '';
+      const det = form.querySelector('[name="details"]');
+      det.value = (bag.length ? 'Request list:\n' + lines.join('\n') + '\n\n' : '') + (det.dataset.own || '');
+    }
+    save();
+    const sticky = root.querySelector('[data-shop-sticky]');
+    if(sticky){ sticky.hidden = !bag.length; sticky.querySelector('[data-sticky-n]').textContent = bag.length + (bag.length === 1 ? ' item' : ' items'); }
+    document.body.classList.toggle('sp-has-bar', !!bag.length);
+    window.dispatchEvent(new CustomEvent('crt:bag', {detail: bag.length}));
+  }
+  const openBag = () => { drawer.hidden = false; scrim.hidden = false; requestAnimationFrame(() => drawer.classList.add('is-open')); };
+  const closeBag = () => { drawer.classList.remove('is-open'); scrim.hidden = true; setTimeout(() => drawer.hidden = true, 250); };
+
+  root.addEventListener('click', e => {
+    const t = e.target;
+    const tab = t.closest('[data-shop-cat]'); if(tab){ filter(tab.dataset.shopCat); return; }
+    const jump = t.closest('[data-shop-jump]'); if(jump){ e.preventDefault(); filter(jump.dataset.shopJump); root.querySelector('.sp-tabs').scrollIntoView({behavior:'smooth'}); return; }
+    const op = t.closest('[data-product]'); if(op){ openQV(op.dataset.product); return; }
+    if(t.closest('[data-qv-close]')){ qv.close(); return; }
+    const q = t.closest('[data-qty]'); if(q){ const o = qv.querySelector('[data-qty-val]'); o.textContent = Math.max(1, Math.min(50, Number(o.textContent) + Number(q.dataset.qty))); const id = qv.querySelector('[data-qv-form]').dataset.id; qv.querySelector('[data-qty-unit]').textContent = Number(o.textContent) === 1 ? D[id].u[0] : D[id].u[1]; return; }
+    if(t.closest('[data-shop-bag]')){ openBag(); return; }
+    if(t.closest('[data-shop-close]') || t.closest('[data-shop-scrim]')){ closeBag(); return; }
+    const rm = t.closest('[data-bag-remove]'); if(rm){ bag.splice(Number(rm.dataset.bagRemove), 1); renderBag(); return; }
+  });
+  qv.addEventListener('click', e => { if(e.target === qv) qv.close(); });
+  root.addEventListener('submit', e => {
+    const f = e.target.closest('[data-qv-form]'); if(!f) return;
+    e.preventDefault();
+    const o = {}; f.querySelectorAll('.sp-opt').forEach(fs => { const c = fs.querySelector('input:checked'); if(c) o[fs.querySelector('legend').textContent] = c.value; });
+    const it = {id: f.dataset.id, o, q: Number(f.querySelector('[data-qty-val]').textContent) || 1};
+    const same = bag.find(x => x.id === it.id && JSON.stringify(x.o) === JSON.stringify(it.o));
+    if(same) same.q += it.q; else bag.push(it);
+    qv.close(); renderBag(); openBag();
+  });
+  const det = root.querySelector('[data-shop-form] [name="details"]');
+  if(det) det.addEventListener('input', () => { const i = det.value.indexOf('\n\n'); det.dataset.own = det.value.startsWith('Request list:') && i > -1 ? det.value.slice(i + 2) : det.value; });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !drawer.hidden) closeBag(); });
+  const h = location.hash.slice(1); if(h && root.querySelector(`[data-shop-cat="${h}"]`)) filter(h);
+  else if(/^[a-z-]+$/.test(h) && root.querySelector(`[data-product="${h}"]`)) openQV(h); // e.g. /print/#rollup-banner from the menu
+  renderBag();
+}));
+
+// Legal pages: highlight the section being read in the "On this page" list.
+(function(){
+  const links = [...document.querySelectorAll('.legal-toc a[href^="#"]')];
+  if(!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting){ links.forEach(a => a.classList.remove('is-current')); const a = byId.get(e.target.id); if(a) a.classList.add('is-current'); } });
+  }, {rootMargin: '-30% 0px -60% 0px'});
+  byId.forEach((a, id) => { const el = document.getElementById(id); if(el) io.observe(el); });
+})();
+
+/* Privacy policy pop-up: footer link opens the policy in a dialog (falls back to the page) */
+(function(){
+  if(typeof HTMLDialogElement === 'undefined' || /\/privacy(\/|$)/.test(location.pathname)) return;
+  let dlg = null, cache = null;
+  const build = () => {
+    dlg = document.createElement('dialog');
+    dlg.className = 'pv-modal';
+    dlg.setAttribute('aria-labelledby', 'pv-title');
+    dlg.innerHTML = '<div class="pv-head"><div class="pv-head-txt"><span class="pv-kicker">CRT Media Agency</span><h2 id="pv-title"></h2><p class="pv-date"></p></div>' +
+      '<div class="pv-actions"><a class="pv-full" href="">Full page ↗</a><button type="button" class="pv-x" aria-label="Close privacy policy">×</button></div></div>' +
+      '<div class="pv-body legal-content" tabindex="-1"></div>';
+    document.body.appendChild(dlg);
+    dlg.querySelector('.pv-x').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => document.documentElement.classList.remove('pv-lock'));
+    dlg.querySelector('.pv-body').addEventListener('click', e => {
+      const a = e.target.closest('a[href^="#pv-"]'); if(!a) return;
+      e.preventDefault(); const t = dlg.querySelector(a.getAttribute('href')); if(t) t.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  };
+  const load = async url => {
+    if(cache && cache.url === url) return cache;
+    const r = await fetch(url, {credentials:'same-origin'}); if(!r.ok) throw new Error('fetch');
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const c = doc.querySelector('.legal-content'); if(!c) throw new Error('content');
+    const base = new URL(url, location.href);
+    c.querySelectorAll('[id]').forEach(x => { x.id = 'pv-' + x.id; });
+    c.querySelectorAll('a[href]').forEach(x => {
+      const h = x.getAttribute('href');
+      if(h.startsWith('#')) x.setAttribute('href', '#pv-' + h.slice(1)); else x.href = new URL(h, base).href;
+    });
+    c.querySelectorAll('script').forEach(s => s.remove());
+    const txt = sel => { const n = doc.querySelector(sel); return n ? n.textContent.trim() : ''; };
+    return cache = {url, title: txt('.legal-hero h1') || 'Privacy policy', date: txt('.legal-date'), html: c.innerHTML};
+  };
+  document.addEventListener('click', async e => {
+    const a = e.target.closest('.footer-legal a[href*="privacy"], .site-footer a[href*="privacy"]');
+    if(!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    let d; try { d = await load(a.href); } catch(err){ location.href = a.href; return; }
+    if(!dlg) build();
+    dlg.querySelector('#pv-title').textContent = d.title;
+    dlg.querySelector('.pv-date').textContent = d.date;
+    dlg.querySelector('.pv-full').href = a.href;
+    const body = dlg.querySelector('.pv-body'); body.innerHTML = d.html; body.scrollTop = 0;
+    document.documentElement.classList.add('pv-lock');
+    dlg.showModal(); body.focus({preventScroll:true});
+  });
+})();
+
+/* Selected work row: arrow buttons scroll one card at a time; disabled at either end */
+document.querySelectorAll('[data-sw]').forEach(row => {
+  const sec = row.closest('section'), prev = sec.querySelector('[data-sw-prev]'), next = sec.querySelector('[data-sw-next]');
+  const step = () => { const c = row.querySelector('li'); return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap || 16) : row.clientWidth; };
+  const sync = () => { const max = row.scrollWidth - row.clientWidth - 2; if(prev) prev.disabled = row.scrollLeft <= 2; if(next) next.disabled = row.scrollLeft >= max; };
+  prev && prev.addEventListener('click', () => row.scrollBy({left: -step(), behavior: 'smooth'}));
+  next && next.addEventListener('click', () => row.scrollBy({left: step(), behavior: 'smooth'}));
+  row.addEventListener('scroll', () => requestAnimationFrame(sync), {passive: true});
+  window.addEventListener('resize', sync); sync();
+});
+
+// ---------------------------------------------------------------
+// Reels pop-up (Car Biz and any .reel-row): click a reel to watch it large,
+// browse with ‹ › / ← → / swipe, close with ×, Esc or a click outside. Same viewer feel as the photos.
+// ---------------------------------------------------------------
+(function(){
+  const reels = [...document.querySelectorAll('.reel-row .reel')]; if(!reels.length) return;
+  const items = reels.map((r, i) => { const f = r.querySelector('iframe'); return f ? {src: f.getAttribute('src'), title: f.title || ('Reel ' + (i + 1))} : null; }).filter(Boolean);
+  let box, frame, countEl, idx = 0, lastFocus = null;
+  function build(){
+    box = document.createElement('div');
+    box.className = 'lightbox reel-lb'; box.hidden = true;
+    box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Reel viewer');
+    box.innerHTML = '<button class="lb-close" type="button" aria-label="Close">×</button>'+
+      '<button class="lb-nav lb-prev" type="button" aria-label="Previous reel">‹</button>'+
+      '<figure class="lb-stage"><div class="reel-frame reel-lb-frame"></div></figure>'+
+      '<button class="lb-nav lb-next" type="button" aria-label="Next reel">›</button>'+
+      '<div class="lb-count" aria-live="polite"></div>';
+    document.body.appendChild(box);
+    frame = box.querySelector('.reel-lb-frame'); countEl = box.querySelector('.lb-count');
+    box.querySelector('.lb-close').addEventListener('click', close);
+    box.querySelector('.lb-prev').addEventListener('click', e=>{ e.stopPropagation(); go(-1); });
+    box.querySelector('.lb-next').addEventListener('click', e=>{ e.stopPropagation(); go(1); });
+    box.addEventListener('click', e=>{ if(e.target === box || e.target.classList.contains('lb-stage')) close(); });
+    let x0 = null, y0 = null;
+    box.addEventListener('touchstart', e=>{ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+    box.addEventListener('touchend', e=>{ if(x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); else if(dy > 90 && Math.abs(dy) > Math.abs(dx)) close(); });
+    document.addEventListener('keydown', e=>{
+      if(box.hidden) return;
+      if(e.key === 'Escape') close(); else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1);
+      else if(e.key === 'Tab'){ const f = [...box.querySelectorAll('button')]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+    });
+  }
+  function show(){
+    const it = items[idx];
+    frame.innerHTML = `<iframe src="${it.src}" title="${it.title.replace(/"/g,'&quot;')}" scrolling="no" frameborder="0" allowtransparency="true" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
+    countEl.textContent = (idx + 1) + ' / ' + items.length;
+    box.querySelectorAll('.lb-nav').forEach(b=>b.hidden = items.length < 2);
+  }
+  function go(d){ idx = (idx + d + items.length) % items.length; show(); }
+  function open(i){
+    if(!box) build();
+    idx = i; lastFocus = document.activeElement;
+    box.hidden = false; document.documentElement.classList.add('lb-open');
+    requestAnimationFrame(()=>box.classList.add('is-open'));
+    show(); box.querySelector('.lb-close').focus();
+  }
+  function close(){
+    box.classList.remove('is-open'); document.documentElement.classList.remove('lb-open');
+    setTimeout(()=>{ box.hidden = true; frame.innerHTML = ''; }, 200);   // stops playback
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  reels.forEach((r, i) => {
+    const fr = r.querySelector('.reel-frame'); if(!fr) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'reel-open'; b.setAttribute('aria-label', 'Play ' + (items[i] ? items[i].title : 'reel'));
+    b.innerHTML = '<span class="reel-play" aria-hidden="true"></span>';
+    b.addEventListener('click', () => open(i));
+    fr.appendChild(b);
+  });
+  const hint = document.querySelector('.reel-head p'); if(hint && /Tap a reel/i.test(hint.textContent)) hint.textContent = 'Tap a reel to watch it full screen.';
+})();
+
+
+// Header Shop link: label for phones, and a count of items in the request list (shown only when > 0).
+(function(){
+  const links = [...document.querySelectorAll('.nav-shop')]; if(!links.length) return;
+  links.forEach(a => {
+    if(!a.querySelector('.nav-shop-sub')){ const sub = document.createElement('span'); sub.className = 'nav-shop-sub'; sub.textContent = 'Albums & prints'; a.appendChild(sub); }
+    if(!a.querySelector('.nav-shop-count')){ const c = document.createElement('em'); c.className = 'nav-shop-count'; c.hidden = true; c.setAttribute('aria-hidden', 'true'); a.appendChild(c); }
+  });
+  const read = () => { try{ const b = JSON.parse(localStorage.getItem('crt-shop-bag') || '[]'); return Array.isArray(b) ? b.length : 0; }catch(e){ return 0; } };
+  let last = null;
+  const paint = n => links.forEach(a => {
+    const c = a.querySelector('.nav-shop-count'); c.textContent = n; c.hidden = !n;
+    a.setAttribute('aria-label', n ? `Shop, ${n} ${n === 1 ? 'item' : 'items'} in your request list` : 'Shop');
+    if(last !== null && n > last){ a.classList.remove('is-bump'); void a.offsetWidth; a.classList.add('is-bump'); }
+  });
+  const update = n => { n = typeof n === 'number' ? n : read(); paint(n); last = n; };
+  window.addEventListener('crt:bag', e => update(e.detail));
+  window.addEventListener('storage', e => { if(e.key === 'crt-shop-bag') update(); });
+  update();
+})();
+
+
+
+// v9.1 Section links bar (apple.com product pages): highlight the section on screen.
+(function(){
+  const bar = document.querySelector('[data-subnav]'); if(!bar || !('IntersectionObserver' in window)) return;
+  const links = [...bar.querySelectorAll('.subnav-links a')];
+  const secs = links.map(a => document.getElementById(a.hash.slice(1))).filter(Boolean);
+  const seen = new Map();
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => seen.set(e.target.id, e.isIntersecting ? e.intersectionRatio : 0));
+    let best = null, top = 0;
+    secs.forEach(s => { const r = seen.get(s.id) || 0; if(r > top){ top = r; best = s.id; } });
+    links.forEach(a => {
+      const on = a.hash.slice(1) === best; a.classList.toggle('is-on', on);
+      if(on){ a.setAttribute('aria-current', 'true'); const box = a.parentElement;
+        if(a.offsetLeft < box.scrollLeft || a.offsetLeft + a.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollTo({left: a.offsetLeft - 12, behavior: 'smooth'}); }
+      else a.removeAttribute('aria-current');
+    });
+  }, {rootMargin: '-140px 0px -45% 0px', threshold: [0, .1, .25, .5]});
+  secs.forEach(s => io.observe(s));
+  // The comparison table opens when someone jumps to it
+  links.forEach(a => a.addEventListener('click', () => { const t = document.getElementById(a.hash.slice(1)); if(t && t.tagName === 'DETAILS') t.open = true; }));
+})();
+
+// v9.1 Contact form in two steps (stripe.com sales form): what you need + how to reach you, then the details.
+(function(){
+  document.querySelectorAll('form[data-booking-form]').forEach(form => {
+    const needs = form.querySelector('.need-set'), grid = form.querySelector('.form-grid');
+    const name = form.querySelector('[name="name"]'), contact = form.querySelector('[name="contact"]');
+    if(!needs || !grid || !name || !contact) return;
+    const sub = form.querySelector('.form-subtitle');
+    const steps = document.createElement('p'); steps.className = 'form-steps'; steps.setAttribute('aria-hidden', 'true');
+    steps.innerHTML = '<span class="is-on">You</span><span>Your project</span>';
+    (sub || needs).insertAdjacentElement(sub ? 'afterend' : 'beforebegin', steps);
+    const live = document.createElement('p'); live.className = 'sr-only'; live.setAttribute('aria-live', 'polite'); steps.after(live);
+    // Step 1: chips + name + contact + Continue
+    const grid1 = document.createElement('div'); grid1.className = 'form-grid'; grid1.dataset.step = '1';
+    grid1.append(name.closest('.field'), contact.closest('.field'));
+    needs.dataset.step = '1'; needs.after(grid1);
+    const act1 = document.createElement('div'); act1.className = 'form-actions'; act1.dataset.step = '1';
+    act1.innerHTML = '<button class="btn" type="button" data-track="form_step1_continue">Continue →</button>';
+    grid1.after(act1);
+    // Step 2: everything else
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'form-step-back'; back.dataset.step = '2'; back.textContent = '← Back';
+    const rest = [grid, form.querySelector('.form-actions:not([data-step])'), form.querySelector('.form-disclaimer')].filter(Boolean);
+    grid.before(back);
+    [back, ...rest].forEach(el => { el.dataset.step = '2'; el.hidden = true; });
+    const req2 = [...grid.querySelectorAll('[required]')]; req2.forEach(el => el.required = false);
+    let step = 1;
+    const go = n => {
+      step = n;
+      form.querySelectorAll('[data-step]').forEach(el => el.hidden = el.dataset.step !== String(n));
+      req2.forEach(el => el.required = n === 2);
+      steps.children[1].classList.toggle('is-on', n === 2); steps.children[0].classList.toggle('is-on', n === 1);
+      live.textContent = n === 2 ? 'Step 2 of 2: your project' : 'Step 1 of 2: about you';
+      const f = n === 2 ? grid.querySelector('input,select,textarea') : name;
+      if(f) f.focus({preventScroll: true});
+      const top = form.getBoundingClientRect().top; if(top < 90) window.scrollBy({top: top - 110, behavior: 'smooth'});
+    };
+    const next = () => { if(!name.reportValidity() || !contact.reportValidity()) return; go(2); };
+    act1.querySelector('button').addEventListener('click', next);
+    back.addEventListener('click', () => go(1));
+    // After a successful send the form resets: start again at step 1, so name and contact are visible.
+    form.addEventListener('reset', () => setTimeout(() => go(1), 0));
+    // Enter on step 1 means "Continue", never a half-filled send
+    form.addEventListener('submit', e => { if(step === 1){ e.preventDefault(); e.stopImmediatePropagation(); next(); } }, true);
+    // Arriving from a package or service link with the chips already ticked: start at step 1 all the same (name + contact first).
+  });
+})();
+
+// v9.2 "Skip to content" for keyboard and screen-reader users (apple.com, gov.uk)
+(function(){
+  const main = document.querySelector('main'); if(!main || document.querySelector('.skip-link')) return;
+  if(!main.id) main.id = 'main';
+  if(!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+  const a = document.createElement('a'); a.className = 'skip-link'; a.href = '#' + main.id; a.textContent = 'Skip to content';
+  document.body.insertBefore(a, document.body.firstChild);
+})();
+
+
+// v9.3 Review form (/review/): sends the client's review to CRT (Leads + the hello@ mailbox). Nothing is published automatically.
+(function(){
+  const form = document.querySelector('[data-review-form]'); if(!form) return;
+  const status = form.querySelector('.form-status'), btn = form.querySelector('button[type="submit"]'), label = btn.textContent;
+  const show = (k, h)=>{ status.className = 'form-status is-' + k; status.innerHTML = h; status.hidden = false; };
+  form.addEventListener('submit', e=>{
+    e.preventDefault();
+    const d = new FormData(form); if(d.get('bot-field')) return;
+    btn.disabled = true; btn.textContent = 'Sending…'; status.hidden = true;
+    // Saved in the dashboard (Content → Reviews, "Sent by clients"); the database also files it into the hello@ mailbox.
+    const CFG = window.CRT_CONFIG || {}, cut = (v, n) => (v || '').toString().slice(0, n);
+    const saved = (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) ? fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/leads', {method: 'POST', keepalive: true,
+      headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'},
+      body: JSON.stringify({name: cut(d.get('name'), 120) || 'Unknown', contact: 'Client review (no contact given)', service: 'Client review', offer: cut(d.get('publish'), 120),
+        details: cut('Project: ' + (d.get('project') || '') + '\nRole: ' + (d.get('role') || '—') + '\nPublish: ' + (d.get('publish') || '') + '\n\n' + (d.get('review') || ''), 2000), page: '/review/', source: 'Review form'})
+    }).then(r => r.ok).catch(() => false) : Promise.resolve(false);
+    saved
+      .then(l => { if(!l) throw new Error('not sent');
+        const n = (d.get('name') || '').toString().split(' ')[0].replace(/[<>&]/g, '');
+        show('ok', '<strong>Thank you' + (n ? ', ' + n : '') + '!</strong> Your review is with us.'); form.reset();
+        if(typeof window.gtag === 'function') window.gtag('event', 'review_submitted'); })
+      .catch(() => show('error', 'Sorry, that didn’t send. Please email your review to <a href="mailto:hello@crt.rw">hello@crt.rw</a> or send it on <a href="https://wa.me/250796356035" target="_blank" rel="noopener">WhatsApp</a>.'))
+      .finally(() => { btn.disabled = false; btn.textContent = label; });
+  });
+})();
+
+
+// ---------------------------------------------------------------
+// Book page (/book/), like apple.com's Buy: service → package → extras, a live estimate, then the booking form.
+// Deep links: ?s=weddings|events|business|print and &p=<package id>. The form sends to the same inbox as every enquiry.
+// ---------------------------------------------------------------
+window.crtCMS.after(function(){
+  const root = document.querySelector('[data-book]'); if(!root) return;
+  const form = root.querySelector('[data-book-form]'), lines = root.querySelector('[data-bk-lines]'), totalEl = root.querySelector('[data-bk-total]');
+  const det = form && form.querySelector('[name="details"]');
+  const fmt = n => n.toLocaleString('en-US') + ' RWF';
+  const q = new URLSearchParams(location.search);
+  let gen = '', own = '', complete = false, notes = null;
+  const group = s => root.querySelector('.bk-group[data-svc="' + s + '"]');
+  // Simpler details (apple.com checkout): the booking is written for us in a hidden field; visitors only add notes if they want.
+  if(det && form){
+    det.required = false;
+    const fld = det.closest('.field');
+    if(fld){
+      fld.hidden = true;
+      fld.insertAdjacentHTML('afterend', '<div class="field full bk-notes"><label for="k-notes">Anything else we should know? <span class="bk-opt-l">Optional</span></label><textarea id="k-notes" rows="3" placeholder="Venue, timings, ideas, or links to examples you like."></textarea></div>');
+      notes = form.querySelector('#k-notes');
+      notes.addEventListener('input', () => { own = notes.value.trim(); det.value = gen + (own ? '\n\nNotes: ' + own : ''); });
+    }
+    // nothing is sent before a package (or a print item) is chosen: say so where the choice is made
+    const guard = e => {
+      if(complete) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const s = svc(), t = s ? (group(s) || root).querySelector('.bk-step') : root.querySelector('.bk-step-s');
+      if(t) t.scrollIntoView({behavior: 'smooth', block: 'start'});
+      const n = root.querySelector('.bk-need'), nm = s && (root.querySelector('input[name="bk-s"][value="' + s + '"]') || {closest: () => ({textContent: s})}).closest('label').textContent.trim();
+      if(n){ n.hidden = false; n.textContent = !s ? 'Choose a service and a package first.' : (s === 'print' ? 'Add a print product first.' : s === 'custom' ? 'Tell us about your project first.' : (svcs().length > 1 ? 'Choose a package for ' + nm + ' first.' : 'Choose a package first.')); }
+    };
+    form.addEventListener('submit', guard, true);
+    const wa = form.querySelector('[data-send-whatsapp]'); if(wa) wa.addEventListener('click', guard, true);
+    const sum = root.querySelector('.bk-total'); if(sum) sum.insertAdjacentHTML('afterend', '<p class="bk-need" role="alert" hidden></p>');
+  }
+  // Several services can be booked together (this replaced "Help me choose", 2026-11-24): each chosen service shows
+  // its own packages and extras, the estimate adds them up, and one booking is sent.
+  function svcs(){ return [...root.querySelectorAll('input[name="bk-s"]:checked')].map(i => i.value); }
+  function svc(){ const l = svcs(); return l.find(s => !partOf(s).ok) || l[0] || ''; }   // the first service still missing a choice
+  const escT = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const money = (n, per) => fmt(n) + (per || '');
+  // one service: its lines for the summary, its total, and its lines for the booking we receive
+  function partOf(s){
+    const sIn = root.querySelector('input[name="bk-s"][value="' + s + '"]'), name = sIn ? sIn.closest('label').textContent.trim() : s;
+    if(s === 'print') return printPart();
+    if(s === 'custom'){   // "Something else": the brief replaces the old Contact form
+      const b = root.querySelector('[data-bk-brief]'), t = b ? b.value.trim() : '';
+      return {s, name: 'Custom project', ok: t.length >= 10, rows: [['Your project', 'Priced on request']], L: ['Service: Custom project', 'Brief: ' + (t || '—')], total: 0, per: '', onRequest: true, offer: 'Custom project', pk: null};
+    }
+    const g = group(s), pk = g && g.querySelector('input[name="bk-p-' + s + '"]:checked');
+    if(g) g.querySelectorAll('[data-only="days"]').forEach(el => { el.hidden = !(pk && pk.value === 'days'); if(el.hidden) el.querySelector('input').checked = false; });
+    const xs = g ? [...g.querySelectorAll('input[name="bk-x-' + s + '"]:checked')] : [];
+    const early = s === 'weddings' && root.querySelector('input[name="bk-early"]:checked') && pk && pk.dataset.price;
+    const per = pk ? pk.dataset.per || '' : '', days = pk && pk.value === 'days';
+    let total = 0, onRequest = false; const rows = [], L = ['Service: ' + name];
+    if(pk){ const pr = pk.dataset.price; rows.push([pk.dataset.name, pr ? money(+pr, per) : (days ? 'Pick your days below' : 'Priced on request')]); if(pr) total += +pr; else if(!days) onRequest = true;
+      L.push('Package: ' + pk.dataset.name + ' · ' + (pr ? money(+pr, per) : (days ? 'days chosen below' : 'priced on request'))); }
+    else rows.push(['Choose a package', '']);
+    if(early){ const off = Math.round(+pk.dataset.price * 0.3); total -= off; rows.push(['Early booking, 30% off', '−' + fmt(off)]); L.push('Offer: Early booking, 30% off · −' + fmt(off)); }
+    xs.forEach(x => { const pr = x.dataset.price; rows.push([x.dataset.name, pr === '' ? 'On request' : (+pr ? '+' + fmt(+pr) : 'Free')]); if(pr === '') onRequest = true; else total += +pr; });
+    if(xs.length) L.push('Extras:', ...xs.map(x => '- ' + x.dataset.name + ' · ' + (x.dataset.price === '' ? 'on request' : (+x.dataset.price ? '+' + fmt(+x.dataset.price) : 'free'))));
+    return {s, name, ok: !!pk, rows, L, total, per, onRequest, offer: pk ? pk.dataset.name + (early ? ' (early booking)' : '') : '', pk};
+  }
+  function update(){
+    const list = svcs();
+    root.querySelectorAll('.bk-group').forEach(g => { g.hidden = !list.includes(g.dataset.svc); g.classList.toggle('is-multi', list.length > 1); });
+    const sl = root.querySelector('[data-bk-svc-line]');
+    if(sl) sl.textContent = list.length === 1 ? (root.querySelector('input[name="bk-s"][value="' + list[0] + '"]').dataset.line || '') : list.length ? list.length + ' services in one booking. Your estimate adds them up.' : 'Pick one or more. Your estimate adds them up.';
+    complete = false;
+    if(!list.length){ lines.innerHTML = '<li class="bk-empty">Choose a service to start.</li>'; totalEl.textContent = '—'; if(form){ form.querySelector('[name="service"]').value = ''; form.querySelector('[name="offer"]').value = ''; } gen = ''; if(det) det.value = own ? 'Notes: ' + own : ''; return; }
+    const parts = list.map(partOf), multi = parts.length > 1;
+    complete = parts.every(x => x.ok);
+    // totals by period: one-off amounts add up; a monthly plan is shown on its own ("+ 500,000 RWF / month")
+    const by = {}; let onRequest = false, any = false;
+    parts.forEach(x => { if(x.total){ by[x.per] = (by[x.per] || 0) + x.total; any = true; } if(x.onRequest) onRequest = true; });
+    const pers = Object.keys(by).sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
+    lines.innerHTML = parts.map(x => (multi ? `<li class="bk-lh"><span>${escT(x.name)}</span></li>` : `<li><span>Service</span><b>${escT(x.name)}</b></li>`)
+      + x.rows.map(([k, v]) => v ? `<li><span>${escT(k)}</span><b>${escT(v)}</b></li>` : `<li class="bk-empty">${escT(k)}.</li>`).join('')).join('');
+    totalEl.textContent = any ? 'From ' + pers.map(k => money(by[k], k)).join(' + ') + (onRequest ? ' + items on request' : '')
+      : (complete || parts.some(x => x.s === 'custom') ? (parts.some(x => x.pk && x.pk.value === 'days') ? 'Pick your days' : 'Priced on request') : '—');
+    if(form){
+      form.querySelector('[name="service"]').value = parts.map(x => x.name).join(' + ');
+      form.querySelector('[name="offer"]').value = parts.map(x => x.offer).filter(Boolean).join(' + ');
+      // A tidy, line-by-line booking (the dashboard turns this into a table; emails keep the lines)
+      gen = ['BOOKING', ...parts.flatMap((x, i) => (i ? [''] : []).concat(x.L)), '', 'Estimate: ' + totalEl.textContent].join('\n');
+      if(det) det.value = gen + (own ? '\n\nNotes: ' + own : '');
+    }
+    try{ const u = new URL(location.href); u.searchParams.set('s', list.join(',')); const pk1 = !multi && parts[0].pk; if(pk1) u.searchParams.set('p', pk1.value); else u.searchParams.delete('p'); history.replaceState(null, '', u); }catch(e){}
+    needDone();
+  }
+  function needDone(){ const n = root.querySelector('.bk-need'); if(n && complete) n.hidden = true; }
+  // Tesla-style: the big photo follows the chosen service; the bottom bar mirrors the estimate
+  const VIS = {weddings:['wedding-sandra-mathias/cover','Weddings: all four days, in photos and video.'], events:['old-mutual/08','Events: the room, the speeches, the people.'],
+    business:['phizer-wines/08','Business: products, brands and content that sells.'], print:['rwanda-mining-week/site-presswall','Print: made to order, by the team that shot and designed it.'], custom:['oryx-energies/03','Something else: tell us, and we price it in writing.']};
+  const vImg = root.querySelector('[data-bk-img]'), vCap = root.querySelector('[data-bk-cap]'), barT = root.querySelector('[data-bk-bar-total]');
+  function visual(){
+    const v = VIS[svc()]; if(vImg && v){ const src = '../assets/work/cases/' + v[0] + '.webp'; if(!vImg.src.endsWith(src.slice(2))){ vImg.classList.add('is-swap'); setTimeout(() => { vImg.onload = vImg.onerror = () => vImg.classList.remove('is-swap'); vImg.src = src; setTimeout(() => vImg.classList.remove('is-swap'), 1500); }, 160); } if(vCap) vCap.textContent = v[1]; }
+    if(barT) barT.textContent = totalEl.textContent;
+  }
+  // the Print request list (built on /print/) as one part of the booking
+  function printPart(){
+    let list = []; try{ list = JSON.parse(localStorage.getItem('crt-print-request') || '[]'); }catch(e){}
+    const ul = root.querySelector('[data-bk-print]'), empty = root.querySelector('[data-bk-print-empty]');
+    if(ul) ul.innerHTML = list.map(it => `<li><strong>${escT(it.name)}</strong><span>${escT(it.opts.join(' · '))}</span><em>${escT(it.qty)}</em></li>`).join('');
+    if(empty) empty.hidden = !!list.length;
+    let total = 0, onRequest = false;
+    list.forEach(it => { if(it.price) total += it.price * (it.q || 1); else onRequest = true; });
+    const L = ['Service: Print']; if(list.length) L.push('Items:', ...list.map(it => '- ' + it.name + (it.opts.length ? ' (' + it.opts.join(', ') + ')' : '') + ' · ' + it.qty));
+    return {s: 'print', name: 'Print', ok: list.length > 0, rows: list.length ? list.map(it => [it.name, it.qty]) : [['Your print request list is empty', '']], L, total, per: '', onRequest: onRequest || (!total && list.length > 0),
+      offer: list.length ? list.length + ' print product' + (list.length > 1 ? 's' : '') : '', pk: null};
+  }
+  root.addEventListener('change', () => { update(); visual(); });
+  const brief = root.querySelector('[data-bk-brief]'); if(brief) brief.addEventListener('input', () => update());
+  if(det) det.addEventListener('input', () => { own = (det.value.startsWith(gen) ? det.value.slice(gen.length) : det.value).replace(/^\s*Notes:\s*/, '').trim(); });
+  // deep link
+  const sList = (q.get('s') || '').split(',').filter(Boolean), s0 = sList[0];
+  sList.forEach(x => { const r = root.querySelector('input[name="bk-s"][value="' + x + '"]'); if(r) r.checked = true; });
+  const r0 = s0 && root.querySelector('input[name="bk-s"][value="' + s0 + '"]:checked');
+  if(r0 && sList.length === 1){ const p0 = q.get('p'), pr = p0 && root.querySelector('input[name="bk-p-' + s0 + '"][value="' + p0 + '"]'); if(pr) pr.checked = true; }
+  if(q.get('early') === '1'){ const e = root.querySelector('input[name="bk-early"]'); if(e) e.checked = true; }   // from the early-booking offer
+  update(); visual();
+  if(r0) setTimeout(() => { const g = group(s0); const t = (g && q.get('p')) ? g.querySelector('.bk-step:nth-child(2)') : g; if(t && window.innerWidth < 900) t.scrollIntoView({block:'start'}); }, 0);
+});
+
+// v23 Footer (2026-11-24): brand and contact on the left, five link groups on the right.
+// On phones each group folds open/closed, like apple.com.
+(function(){
+  const phone = () => window.matchMedia('(max-width: 734px)').matches;
+  document.querySelectorAll('footer.ft .ft-grp').forEach(g => {
+    const h = g.querySelector('.ft-h'); if(!h) return;
+    h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
+    const toggle = () => { if(!phone()) return; const o = g.classList.toggle('is-open'); h.setAttribute('aria-expanded', String(o)); };
+    h.addEventListener('click', toggle);
+    h.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
+  });
+})();
+
+// v15 Photo protection (apple.com): no "Save image", "Copy image" or "Open image in new tab" on any photo or video,
+// no dragging photos out of the page, no photos in a copy, no download button on videos.
+// Text stays selectable and copyable (addresses, prices). Applies to every page that loads this script.
+(function(){
+  const MEDIA = 'img,picture,video,svg image,canvas,.lightbox,.lb-stage,.cs-tile,.sw-img,.wk-img,.hp-img,.path-img,.cs3-cover,.showreel,.lm-slot';
+  const hasBg = el => { for(let i = 0; el && i < 4; i++, el = el.parentElement){ if(el.nodeType === 1 && /url\(/.test(getComputedStyle(el).backgroundImage)) return true; } return false; };
+  const isMedia = t => t && t.nodeType === 1 && (t.closest(MEDIA) || hasBg(t));
+  // right-click, or a long press on Android: no image menu
+  document.addEventListener('contextmenu', e => { if(isMedia(e.target)) e.preventDefault(); }, true);
+  // drag a photo to the desktop or another tab
+  document.addEventListener('dragstart', e => { if(isMedia(e.target)) e.preventDefault(); }, true);
+  // copying a selection that includes photos: copy the words only
+  document.addEventListener('copy', e => {
+    const sel = window.getSelection(); if(!sel || !sel.rangeCount) return;
+    const frag = sel.getRangeAt(0).cloneContents();
+    if(!frag.querySelector || !frag.querySelector('img,picture,video,svg')) return;
+    e.preventDefault(); if(e.clipboardData) e.clipboardData.setData('text/plain', sel.toString());
+  }, true);
+  // videos: no download button, no picture-in-picture, no remote playback menu
+  const lockVideo = v => { v.setAttribute('controlsList', 'nodownload noremoteplayback'); v.disablePictureInPicture = true; v.setAttribute('disablepictureinpicture', ''); v.setAttribute('oncontextmenu', 'return false'); };
+  const scan = root => (root || document).querySelectorAll && (root || document).querySelectorAll('video').forEach(lockVideo);
+  const lockImg = im => { im.setAttribute('draggable', 'false'); };
+  const scanImgs = root => (root || document).querySelectorAll && (root || document).querySelectorAll('img').forEach(lockImg);
+  const go = () => { scan(); scanImgs(); };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if(n.nodeType !== 1) return;
+    if(n.tagName === 'VIDEO') lockVideo(n); else if(n.tagName === 'IMG') lockImg(n); else { scan(n); scanImgs(n); }
+  }))).observe(document.documentElement, {childList: true, subtree: true});
+})();
+
+// v15.2 Work thumbnails chosen in /admin → Case studies → Thumbnail: used on every card that links to that work
+// (home "Selected work", the Work page, "More work like this"). Works without a chosen thumbnail keep their picture.
+(function(){
+  const CFG = window.CRT_CONFIG || {}; if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
+  const CARDS = 'a.sw-card,a.wk-card,a.cs2-more-card,a.tl-card';
+  if(!document.querySelector(CARDS) && !document.querySelector('main[data-case3]')) return;
+  const safe = x => { try{ const z = new URL(x, location.href); return (z.protocol === 'https:' || z.origin === location.origin) ? z.href : ''; }catch(e){ return ''; } };
+  const slugOf = a => { const m = (a.getAttribute('href') || '').match(/(work-[\w-]+)(?:\/|$)|[?&]s=([\w-]+)/); return m ? (m[1] || m[2]) : ''; };
+  let thumbs = null;
+  const apply = () => { if(!thumbs) return; document.querySelectorAll(CARDS).forEach(a => {
+    const url = thumbs[slugOf(a)]; if(!url) return;
+    const im = a.querySelector('img'); if(!im || im.dataset.thumb === url) return;
+    im.removeAttribute('srcset'); im.removeAttribute('sizes'); im.src = url; im.dataset.thumb = url; im.style.objectPosition = '50% 50%';
+  }); };
+  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=value&key=eq.case_studies', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+    .then(r => r.ok ? r.json() : []).then(rows => {
+      const live = rows && rows[0] && rows[0].value; if(!live) return;
+      thumbs = {}; Object.keys(live).forEach(sl => { const e = live[sl]; if(e && e.card_custom && e.card && safe(e.card.url)) thumbs[sl] = safe(e.card.url); });
+      apply();
+    }).catch(() => {});
+  ['crt:case-drawn', 'crt:work-list'].forEach(ev => document.addEventListener(ev, () => setTimeout(apply, 0)));
+})();
+
+// v18 Reviews: cards stay one size; a long review gets "Read the full review", which opens it in place.
+(function(){
+  const list = document.querySelector('[data-testimonials-list]'); if(!list) return;
+  function fit(){
+    list.querySelectorAll('.rv3-card blockquote').forEach(q => {
+      const card = q.closest('.rv3-card'); if(card.classList.contains('is-open')) return;
+      let b = card.querySelector('.rv3-more');
+      const over = q.scrollHeight - q.clientHeight > 2;
+      if(over && !b){ b = document.createElement('button'); b.type = 'button'; b.className = 'rv3-more'; b.textContent = 'Read more';
+        b.addEventListener('click', () => { card.classList.add('is-open'); b.remove(); }); q.after(b); }
+      else if(!over && b) b.remove();
+    });
+  }
+  // v26 one compact row (Airbnb / Google review strips): who the reviews come from, and arrows when the row scrolls.
+  const sec = list.closest('[data-testimonials]'), sum = sec && sec.querySelector('[data-rv-sum]'), nav = sec && sec.querySelector('[data-rv-nav]');
+  function bar(){
+    const cards = list.querySelectorAll('.rv3-card');
+    if(sum){
+      const cos = [...new Set([...cards].map(c => (c.querySelector('.rv3-co') || {}).textContent).filter(Boolean))];
+      const n = cards.length, all = cos.length > 4 ? cos.slice(0, 3).join(', ') + ' and more' : cos.length > 1 ? cos.slice(0, -1).join(', ') + ' and ' + cos[cos.length - 1] : cos.join('');
+      sum.textContent = n ? n + (n === 1 ? ' review' : ' reviews') + (all ? ' from ' + all : '') : ''; sum.hidden = !n;
+    }
+    if(nav) nav.hidden = list.scrollWidth - list.clientWidth < 4;
+  }
+  if(nav) nav.addEventListener('click', e => { const b = e.target.closest('[data-rv-step]'); if(!b) return;
+    const c = list.querySelector('.rv3-card'), w = c ? c.offsetWidth + 12 : list.clientWidth;
+    list.scrollBy({left: +b.dataset.rvStep * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+  new MutationObserver(() => requestAnimationFrame(() => { fit(); bar(); })).observe(list, {childList: true});
+  window.addEventListener('resize', () => requestAnimationFrame(() => { fit(); bar(); }));
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
+})();
+
+// v24 Home showcase (2026-11-24): pick what you need, see the price, real work and clients' words together.
+(function(){
+  const sec = document.querySelector('.hx'); if(!sec) return;
+  const tabs = [...sec.querySelectorAll('.hx-tabs [role="tab"]')], panels = [...sec.querySelectorAll('.hx-panel')];
+  function show(t, focus){
+    tabs.forEach(b => { const on = b === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    panels.forEach(p => { const on = p.id === t.getAttribute('aria-controls'); p.hidden = !on; if(on){ p.classList.remove('is-in'); void p.offsetWidth; p.classList.add('is-in'); } });
+    if(focus) t.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(t));
+    t.addEventListener('keydown', e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if(!d) return; e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); });
+  });
+  // A review that links to one of a panel's works is also shown next to that service.
+  const list = sec.querySelector('[data-testimonials-list]'); if(!list) return;
+  const path = h => { try{ return new URL(h, location.href).pathname.replace(/index\.html$/, '').replace(/^.*?(\/work-[^/]+\/)$/, '$1'); }catch(e){ return ''; } };
+  function quotes(){
+    panels.forEach(p => { const q = p.querySelector('[data-hx-quote]'); if(q){ q.hidden = true; q.innerHTML = ''; } });
+    list.querySelectorAll('.rv3-card').forEach(c => {
+      const a = c.querySelector('.rv3-link'), bq = c.querySelector('blockquote'), who = c.querySelector('.rv3-who strong'); if(!a || !bq) return;
+      const w = path(a.getAttribute('href')), p = panels.find(x => (x.dataset.works || '').split(' ').includes(w)); if(!p) return;
+      const q = p.querySelector('[data-hx-quote]'); if(!q || !q.hidden) return;
+      const t = bq.textContent.trim(), short = t.length > 170 ? t.slice(0, 165).replace(/\s+\S*$/, '') + '…”' : t;
+      q.innerHTML = '<blockquote></blockquote><cite></cite>'; q.firstChild.textContent = short; q.lastChild.textContent = who ? who.textContent : ''; q.hidden = false;
+    });
+  }
+  new MutationObserver(quotes).observe(list, {childList: true}); quotes();
+})();
+
+// ---------------------------------------------------------------
+// v25 Call booking on crt.rw (2026-11-25, replaced cal.com). /call/: pick a day and a time in Kigali time,
+// say how we should call, confirm. Free times come from admin → Settings → Call booking (site_content.call_settings)
+// minus booked calls (rpc call_busy). book_call() saves the call and adds a lead. Cancel link: /call/?cancel=<id>.<token>
+// ---------------------------------------------------------------
+(function(){
+  const root = document.querySelector('[data-call]'); if(!root) return;
+  const CFG = window.CRT_CONFIG || {}, LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY), API = LIVE ? CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1' : '';
+  const H = {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'};
+  const DEF = {minutes: 20, notice_min: 120, days_ahead: 21, blocked: [], hours: {1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']], 6: [['10:00', '13:00']], 7: []}};
+  const KGL = 2 * 36e5;   // Kigali is UTC+2 all year
+  const $ = s => root.querySelector(s), step = n => root.querySelectorAll('[data-cl-step]').forEach(x => x.hidden = x.dataset.clStep !== n);
+  let S = DEF, busy = new Set(), day = '', slot = 0;
+  const kParts = ms => { const d = new Date(ms + KGL); return {y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), w: d.getUTCDay(), h: d.getUTCHours(), mi: d.getUTCMinutes()}; };
+  const pad = n => String(n).padStart(2, '0');
+  const kDay = ms => { const p = kParts(ms); return p.y + '-' + pad(p.m + 1) + '-' + pad(p.d); };
+  const kTime = ms => { const p = kParts(ms); return pad(p.h) + ':' + pad(p.mi); };
+  const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const nice = ms => { const p = kParts(ms); return W[p.w] + ' ' + p.d + ' ' + M[p.m] + ', ' + kTime(ms); };
+  const localDiff = new Date().getTimezoneOffset() !== -120;
+  const localTime = ms => new Date(ms).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  function slotsFor(ds){
+    const [y, m, d] = ds.split('-').map(Number), dow = ((new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7) + 1;
+    if((S.blocked || []).includes(ds)) return [];
+    const out = [], min = Date.now() + (Number(S.notice_min) || 0) * 6e4, len = Number(S.minutes) || 20;
+    ((S.hours || {})[dow] || []).forEach(([a, b]) => {
+      const [ah, am] = a.split(':').map(Number), [bh, bm] = b.split(':').map(Number);
+      for(let t = ah * 60 + am; t + len <= bh * 60 + bm; t += len){ const ms = Date.UTC(y, m - 1, d, 0, t) - KGL; if(ms >= min && !busy.has(ms)) out.push(ms); }
+    });
+    return out;
+  }
+  function days(){ const out = []; for(let i = 0; i <= (Number(S.days_ahead) || 21); i++) out.push(kDay(Date.now() + i * 864e5)); return [...new Set(out)]; }
+  function paintDays(){
+    const list = days().map(ds => [ds, slotsFor(ds).length]);
+    if(!day || !list.some(([ds, n]) => ds === day && n)) day = (list.find(([, n]) => n) || [''])[0];
+    $('[data-cl-days]').innerHTML = list.map(([ds, n]) => { const [y, m, d] = ds.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+      return `<button type="button" role="option" class="cl-day${ds === day ? ' is-on' : ''}" data-day="${ds}" aria-selected="${ds === day}"${n ? '' : ' disabled'}><small>${W[w]}</small><b>${d}</b><small>${M[m - 1]}</small><i>${n ? n + ' free' : 'Closed'}</i></button>`; }).join('');
+    const on = $('.cl-day.is-on'); if(on) on.scrollIntoView({block: 'nearest', inline: 'center'});
+    paintTimes();
+  }
+  function paintTimes(){
+    const ts = day ? slotsFor(day) : [];
+    $('[data-cl-times]').innerHTML = ts.map(ms => `<button type="button" role="option" class="cl-time" data-ms="${ms}">${kTime(ms)}${localDiff ? `<small>${localTime(ms)} your time</small>` : ''}</button>`).join('');
+    $('[data-cl-none]').hidden = !!ts.length;
+  }
+  async function load(){
+    if(LIVE){
+      try{ const r = await fetch(API + '/site_content?select=value&key=eq.call_settings', {headers: H}); const j = r.ok ? await r.json() : []; if(j[0] && j[0].value) S = Object.assign({}, DEF, j[0].value); }catch(e){}
+      try{ const r = await fetch(API + '/rpc/call_busy', {method: 'POST', headers: H, body: JSON.stringify({p_from: new Date().toISOString(), p_to: new Date(Date.now() + ((Number(S.days_ahead) || 21) + 2) * 864e5).toISOString()})});
+        busy = new Set((r.ok ? await r.json() : []).map(x => Date.parse(x))); }catch(e){}
+    }
+    const k = root.querySelector('.cl-kicker'); if(k) k.textContent = 'Free · ' + (Number(S.minutes) || 20) + ' minutes · no obligation';
+    paintDays();
+  }
+  root.addEventListener('click', e => {
+    const d = e.target.closest('[data-day]'); if(d && !d.disabled){ day = d.dataset.day; paintDays(); return; }
+    const t = e.target.closest('[data-ms]');
+    if(t){ slot = Number(t.dataset.ms); $('[data-cl-picked]').innerHTML = `<b>${nice(slot)}</b> Kigali time · ${Number(S.minutes) || 20} minutes${localDiff ? ` <small>(${new Date(slot).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'})} your time)</small>` : ''}`; step('details'); $('#cl-name').focus(); return; }
+    if(e.target.closest('[data-cl-back]')){ step('time'); return; }
+  });
+  const ERR = {taken: 'Someone just booked that time. Please choose another one.', too_soon: 'That time is too soon now. Please choose a later one.', too_far: 'That time is too far ahead. Please choose an earlier one.',
+    closed: 'We are closed that day. Please choose another day.', not_a_slot: 'That time is no longer offered. Please choose another one.', missing: 'Add your name and a number we can call.'};
+  const form = $('form.cl-form');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(form); if(f.get('bot-field')) return;
+    const name = String(f.get('name') || '').trim(), contact = String(f.get('contact') || '').trim(), email = String(f.get('email') || '').trim(), how = f.get('how') || 'whatsapp', topic = String(f.get('topic') || '').trim();
+    const err = $('[data-cl-err]'); err.hidden = true;
+    if(!name || contact.replace(/\D/g, '').length < 9){ err.textContent = !name ? 'Add your name.' : 'Add a phone or WhatsApp number with the country code, for example +250 788 123 456.'; err.hidden = false; return; }
+    const btn = form.querySelector('.cl-confirm'); btn.disabled = true; btn.textContent = 'Booking…';
+    let res = null;
+    try{
+      if(!LIVE) throw Object.assign(new Error('offline'), {code: 'offline'});
+      const r = await fetch(API + '/rpc/book_call', {method: 'POST', headers: H, body: JSON.stringify({p_starts: new Date(slot).toISOString(), p_name: name, p_contact: contact, p_email: email, p_how: how, p_topic: topic})});
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok){ const code = Object.keys(ERR).find(k => String(j.message || '').includes(k)) || 'error'; throw Object.assign(new Error(code), {code}); }
+      res = j;
+    }catch(x){
+      btn.disabled = false; btn.textContent = 'Confirm the call';
+      if(x.code === 'offline'){   // no booking service here (preview): send the request on WhatsApp instead
+        const msg = `Hi CRT, I'd like to book a call on ${nice(slot)} Kigali time (${how === 'phone' ? 'phone call' : how === 'video' ? 'video call' : 'WhatsApp call'}). My name is ${name}, number ${contact}.${topic ? ' About: ' + topic : ''}`;
+        window.open('https://wa.me/250796356035?text=' + encodeURIComponent(msg), '_blank', 'noopener'); done({how}, name, contact, true); return;
+      }
+      err.textContent = ERR[x.code] || 'Sorry, that didn’t go through. Please try again, or message us on WhatsApp.'; err.hidden = false;
+      if(['taken', 'too_soon', 'not_a_slot', 'closed'].includes(x.code)){ busy.add(slot); setTimeout(() => { step('time'); paintDays(); }, 1600); }
+      return;
+    }
+    if(typeof window.gtag === 'function') window.gtag('event', 'call_booked', {method: how});
+    done(res, name, contact, false);
+  });
+  function done(res, name, contact, offline){
+    const len = Number(res.minutes || S.minutes) || 20, start = slot, end = start + len * 6e4;
+    $('[data-cl-when]').innerHTML = `<b>${nice(start)}</b> Kigali time · ${len} minutes`;
+    const how = res.how || 'whatsapp';
+    $('[data-cl-how]').innerHTML = offline ? 'Your request opened in WhatsApp. Send it, and we confirm the time there.'
+      : how === 'video' && res.video_link ? `Join with this video link at the time of the call: <a href="${res.video_link}" target="_blank" rel="noopener">${res.video_link.replace('https://', '')}</a>`
+      : how === 'phone' ? `We’ll call you on ${contact.replace(/[<>&]/g, '')}.` : `We’ll call you on WhatsApp at ${contact.replace(/[<>&]/g, '')}.`;
+    const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const title = 'Call with CRT Media Agency', det = 'Free ' + len + '-minute call with CRT Media Agency.' + (res.video_link ? ' Video link: ' + res.video_link : '') + ' Questions: +250 796 356 035';
+    $('[data-cl-gcal]').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + z(start) + '/' + z(end) + '&details=' + encodeURIComponent(det);
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CRT Media Agency//Call//EN', 'BEGIN:VEVENT', 'UID:crt-call-' + (res.id || start) + '@crt.rw', 'DTSTAMP:' + z(Date.now()), 'DTSTART:' + z(start), 'DTEND:' + z(end), 'SUMMARY:' + title, 'DESCRIPTION:' + det.replace(/,/g, '\\,'), (res.video_link ? 'URL:' + res.video_link : ''), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    $('[data-cl-ics]').href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'}));
+    root.querySelector('.cl-cal').hidden = !!offline;
+    const cn = $('[data-cl-cancel-note]');
+    if(res.id && res.token){ const u = new URL(location.href); u.search = '?cancel=' + res.id + '.' + res.token; cn.innerHTML = `Need to cancel? Keep this link: <a href="${u.href}">${u.host}${u.pathname}?cancel=…</a>`; try{ localStorage.setItem('crt-call', JSON.stringify({id: res.id, token: res.token, at: start})); }catch(e){} }
+    else cn.textContent = '';
+    step('done'); root.scrollIntoView({block: 'start'});
+  }
+  // cancel link
+  const cm = new URLSearchParams(location.search).get('cancel');
+  if(cm && /^\d+\.[a-f0-9]+$/.test(cm)){
+    step('cancel');
+    const [id, token] = cm.split('.');
+    $('[data-cl-cancel-p]').textContent = 'This frees the time for someone else. You can book a new time afterwards.';
+    $('[data-cl-cancel-go]').onclick = async () => {
+      let ok = false; try{ const r = await fetch(API + '/rpc/cancel_call', {method: 'POST', headers: H, body: JSON.stringify({p_id: Number(id), p_token: token})}); ok = r.ok && (await r.json()) === true; }catch(e){}
+      $('[data-cl-cancel-h]').textContent = ok ? 'Your call is cancelled.' : 'That call can’t be cancelled here.';
+      $('[data-cl-cancel-p]').innerHTML = ok ? 'Thank you for letting us know. <a href="./">Book a new time ›</a>' : 'It may have passed or been cancelled already. Message us on <a href="https://wa.me/250796356035" target="_blank" rel="noopener">WhatsApp</a> if you need help.';
+      $('[data-cl-cancel-go]').hidden = true;
+    };
+    return;
+  }
+  load();
+})();
+
+// Wedding days menu on a wedding's work page: highlight the day being looked at (2026-11-25)
+(function(){
+  let io = null;
+  function wire(){
+    const nav = document.querySelector('.cs3-days'); if(!nav || nav._wired) return; nav._wired = true;
+    const links = [...nav.querySelectorAll('a')], groups = [...document.querySelectorAll('.cs3-day')];
+    const on = id => links.forEach((a, i) => a.classList.toggle('is-on', id ? a.getAttribute('href') === '#' + id && i > 0 : i === 0));
+    nav.addEventListener('click', e => { const a = e.target.closest('a'); if(!a) return; e.preventDefault(); const t = document.querySelector(a.getAttribute('href')); if(t) t.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    if(!('IntersectionObserver' in window)) return;
+    if(io) io.disconnect();
+    io = new IntersectionObserver(es => { const v = es.filter(x => x.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if(v) on(v.target.id === groups[0].id && window.scrollY < groups[0].offsetTop - 200 ? '' : v.target.id); }, {rootMargin: '-35% 0px -55% 0px'});
+    groups.forEach(g => io.observe(g));
+  }
+  new MutationObserver(wire).observe(document.documentElement, {childList: true, subtree: true});
+  document.addEventListener('DOMContentLoaded', wire);
+})();
+
+// Work pages (2026-12-01): the photo grid at the top opens the full-screen viewer on that photo; "Show all photos" scrolls to the gallery.
+document.addEventListener('click', e => {
+  const m = e.target.closest && e.target.closest('[data-mosaic]'); if(!m) return;
+  const want = m.dataset.mosaic.split('/').pop().replace(/-\d{3,4}(?=\.)/, '');
+  const fig = [...document.querySelectorAll('.cs3-gallery .cs-tile[data-lb] img')].find(i => (i.getAttribute('src') || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, '') === want);
+  if(fig) fig.closest('.cs-tile').click(); else { const g = document.getElementById('cs3-gallery'); if(g) g.scrollIntoView({behavior: 'smooth'}); }
+});

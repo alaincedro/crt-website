@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Branding and design">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e1322"/><stop offset=".55" stop-color="#26335f"/><stop offset="1" stop-color="#26335f"/></linearGradient>
+<radialGradient id="g1" cx=".82" cy=".12" r=".75"><stop offset="0" stop-color="#dd1c5f" stop-opacity=".55"/><stop offset="1" stop-color="#dd1c5f" stop-opacity="0"/></radialGradient>
+<radialGradient id="g2" cx=".08" cy="1" r=".65"><stop offset="0" stop-color="#7185bc" stop-opacity=".42"/><stop offset="1" stop-color="#7185bc" stop-opacity="0"/></radialGradient>
+<radialGradient id="disc" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".04"/></radialGradient>
+<pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#fff" fill-opacity=".07"/></pattern>
+</defs>
+<rect width="800" height="500" fill="url(#bg)"/>
+<rect width="800" height="500" fill="url(#g1)"/>
+<rect width="800" height="500" fill="url(#g2)"/>
+<rect width="800" height="500" fill="url(#dots)"/>
+<circle cx="400" cy="250" r="236" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="2"/>
+<circle cx="400" cy="250" r="192" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" stroke-dasharray="4 10"/>
+<circle cx="400" cy="250" r="148" fill="url(#disc)" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
+<g transform="translate(400 250) scale(1.25) translate(-400 -250)" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+
+<text x="372" y="292" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="104" fill="#fff" stroke="none">A</text>
+<text x="436" y="292" text-anchor="middle" font-family="Archivo, Arial, Helvetica, sans-serif" font-weight="800" font-size="78" fill="#dd1c5f" stroke="none">a</text>
+<path d="M312 330 C 350 300, 450 360, 490 318" stroke="#edb232" stroke-width="6"/>
+<rect x="304" y="322" width="16" height="16" rx="3" fill="#141a2e" stroke-width="5"/>
+<rect x="482" y="310" width="16" height="16" rx="3" fill="#141a2e" stroke-width="5"/>
+<path d="M398 182 V200 M389 191 H407" stroke="#edb232" stroke-width="5"/>
+</g>
+</svg>

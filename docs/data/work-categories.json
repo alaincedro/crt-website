@@ -1,0 +1,102 @@
+{
+ "services": [
+  {
+   "id": "photography",
+   "say": "photography",
+   "name": "Photography",
+   "menu": true
+  },
+  {
+   "id": "film",
+   "say": "video",
+   "name": "Video",
+   "menu": true
+  },
+  {
+   "id": "branding",
+   "say": "branding",
+   "name": "Branding",
+   "menu": true
+  },
+  {
+   "id": "graphic-design",
+   "say": "graphic design",
+   "name": "Graphic design",
+   "menu": false
+  },
+  {
+   "id": "social",
+   "say": "social media content",
+   "name": "Social media content",
+   "menu": false
+  },
+  {
+   "id": "web",
+   "say": "websites",
+   "name": "Websites",
+   "menu": true
+  }
+ ],
+ "industries": [
+  {
+   "id": "corporate-events",
+   "say": "corporate events",
+   "name": "Corporate events",
+   "menu": true
+  },
+  {
+   "id": "food-drink",
+   "say": "food & drink brands",
+   "name": "Food & drink",
+   "menu": true
+  },
+  {
+   "id": "hospitality",
+   "say": "hotels & hospitality",
+   "name": "Hotels & hospitality",
+   "menu": true
+  },
+  {
+   "id": "energy-mining",
+   "say": "energy & mining",
+   "name": "Energy & mining",
+   "menu": false
+  },
+  {
+   "id": "finance",
+   "say": "finance & insurance",
+   "name": "Finance & insurance",
+   "menu": false
+  },
+  {
+   "id": "automotive",
+   "say": "car dealers",
+   "name": "Automotive",
+   "menu": false
+  },
+  {
+   "id": "tech",
+   "say": "tech brands",
+   "name": "Tech",
+   "menu": false
+  },
+  {
+   "id": "beauty-wellness",
+   "say": "beauty, sport & wellness",
+   "name": "Beauty, sport & wellness",
+   "menu": false
+  },
+  {
+   "id": "education",
+   "say": "schools & students",
+   "name": "Education",
+   "menu": false
+  },
+  {
+   "id": "weddings",
+   "say": "couples & brides",
+   "name": "Weddings",
+   "menu": true
+  }
+ ]
+}

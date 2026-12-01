@@ -1,0 +1,7 @@
+Retired (2026-11-21)
+====================
+The old Zoho Inbox is no longer used. crt.rw mail now runs on Resend and is read in
+Dashboard → Mail. See admin/MAIL-SETUP.txt.
+
+Old emails from before 21 Nov 2026 stay in Zoho (https://mail.zoho.com) until you've
+saved what you need. The Zoho keys in Team → Connections can be cleared.

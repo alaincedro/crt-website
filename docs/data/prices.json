@@ -1,0 +1,650 @@
+{
+ "50000": {
+  "section": "Events",
+  "uses": [
+   {
+    "label": "Extra hour",
+    "page": "Book"
+   },
+   {
+    "label": "Full-day",
+    "page": "Event price guide"
+   }
+  ]
+ },
+ "60000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Extra hour",
+    "page": "Book"
+   },
+   {
+    "label": "Extra hour",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "120000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Photobook, 8×8 inch",
+    "page": "Book"
+   },
+   {
+    "label": "Parent album",
+    "page": "Book"
+   },
+   {
+    "label": "Photobook, 8×8 inch",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Parent album",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Extra albums",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "150000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Extra photographer or videographer, per day",
+    "page": "Book"
+   },
+   {
+    "label": "Launch bundle",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Extra photographer or videographer, per day",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "200000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Gufata irembo (photos)",
+    "page": "Book"
+   },
+   {
+    "label": "Civil marriage (photos)",
+    "page": "Book"
+   },
+   {
+    "label": "Livestream for family abroad",
+    "page": "Book"
+   },
+   {
+    "label": "Raw footage",
+    "page": "Book"
+   },
+   {
+    "label": "Essentials",
+    "page": "Book"
+   },
+   {
+    "label": "Event + social bundle",
+    "page": "Book"
+   },
+   {
+    "label": "Event coverage",
+    "page": "Project builder"
+   },
+   {
+    "label": "Event + social bundle",
+    "page": "Project builder"
+   },
+   {
+    "label": "Gufata irembo or civil",
+    "page": "Project builder"
+   },
+   {
+    "label": "Event + social bundle",
+    "page": "Offers"
+   },
+   {
+    "label": "Essentials",
+    "page": "Event price guide"
+   },
+   {
+    "label": "Full-day",
+    "page": "Event price guide"
+   },
+   {
+    "label": "1,200,000 to 4,500,000 RWF",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Gufata irembo (up to 2 hours)",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "250000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Proposal (photos)",
+    "page": "Book"
+   },
+   {
+    "label": "Brand starter kit",
+    "page": "Book"
+   },
+   {
+    "label": "Brand starter kit",
+    "page": "Project builder"
+   },
+   {
+    "label": "Start empty Services Drag a service into a stage, or tap it to add. Br",
+    "page": "Project builder"
+   },
+   {
+    "label": "Brand starter kit",
+    "page": "Offers"
+   },
+   {
+    "label": "Zora Lounge",
+    "page": "Branding graphic design"
+   },
+   {
+    "label": "Brand starter kit",
+    "page": "Branding graphic design"
+   },
+   {
+    "label": "Branding & design",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Brand starter kit",
+    "page": "Business price guide"
+   },
+   {
+    "label": "1-page brand guide (PDF)",
+    "page": "Offer: brand starter kit"
+   },
+   {
+    "label": "Proposal (up to 1.5 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Travel outside Kigali",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Parent album",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Proposal up to 1.5 hours",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "280000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Lay-flat photobook, 10×10 inch",
+    "page": "Book"
+   },
+   {
+    "label": "Lay-flat photobook, 10×10 inch",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "300000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Pre-wedding session (photos)",
+    "page": "Book"
+   },
+   {
+    "label": "Pre-wedding session",
+    "page": "Project builder"
+   },
+   {
+    "label": "Pre-wedding session (up to 3 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Pre-wedding session up to 3 hours",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "350000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Gufata irembo (up to 2 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Civil marriage (up to 2 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Gufata irembo up to 2 hours",
+    "page": "Weddings"
+   },
+   {
+    "label": "Civil marriage up to 2 hours",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "400000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Content session",
+    "page": "Book"
+   },
+   {
+    "label": "Content session",
+    "page": "Project builder"
+   },
+   {
+    "label": "Content session",
+    "page": "Offers"
+   },
+   {
+    "label": "Online delivery",
+    "page": "Offer: commercial content session"
+   },
+   {
+    "label": "Phizer Wines",
+    "page": "Commercial photography video"
+   },
+   {
+    "label": "Content session",
+    "page": "Commercial photography video"
+   },
+   {
+    "label": "Commercial photo & video",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Content session",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Proposal (up to 1.5 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Proposal up to 1.5 hours",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "450000": {
+  "section": "Events",
+  "uses": [
+   {
+    "label": "Half-day",
+    "page": "Book"
+   },
+   {
+    "label": "Half-day",
+    "page": "Event price guide"
+   },
+   {
+    "label": "Half-day",
+    "page": "Events"
+   }
+  ]
+ },
+ "500000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Same-day edit at the reception",
+    "page": "Book"
+   },
+   {
+    "label": "Social media: Starter",
+    "page": "Book"
+   },
+   {
+    "label": "Monthly social content",
+    "page": "Project builder"
+   },
+   {
+    "label": "Monthly content plan",
+    "page": "Offers"
+   },
+   {
+    "label": "Monthly content plan",
+    "page": "Commercial photography video"
+   },
+   {
+    "label": "Monthly summary",
+    "page": "Offer: monthly content"
+   },
+   {
+    "label": "Social media & content",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Monthly content plan",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Pre-wedding session (up to 3 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Same-day edit shown at the reception",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Starter",
+    "page": "Social media content"
+   },
+   {
+    "label": "Monthly content plan",
+    "page": "Social media content"
+   },
+   {
+    "label": "Pre-wedding session up to 3 hours",
+    "page": "Weddings"
+   },
+   {
+    "label": "Extras",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "550000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Flush-mount album, 12×12 inch",
+    "page": "Book"
+   },
+   {
+    "label": "Flush-mount album, 12×12 inch",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "600000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Wedding day (photos)",
+    "page": "Book"
+   },
+   {
+    "label": "Website launch",
+    "page": "Book"
+   },
+   {
+    "label": "Website",
+    "page": "Project builder"
+   },
+   {
+    "label": "Wedding day",
+    "page": "Project builder"
+   },
+   {
+    "label": "Website launch",
+    "page": "Offers"
+   },
+   {
+    "label": "500,000 RWF a month",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Web & digital",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Website launch",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Website launch",
+    "page": "Web digital"
+   },
+   {
+    "label": "Wedding day (up to 8 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Wedding day up to 8 hours",
+    "page": "Weddings"
+   },
+   {
+    "label": "1 month of support after launch",
+    "page": "Offer: website launch"
+   }
+  ]
+ },
+ "840000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Book early, save 30%",
+    "page": "Offers"
+   },
+   {
+    "label": "30% off",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Photos, video or both",
+    "page": "Offer: wedding early booking"
+   }
+  ]
+ },
+ "900000": {
+  "section": "Events",
+  "uses": [
+   {
+    "label": "Full-day",
+    "page": "Book"
+   },
+   {
+    "label": "Full-day",
+    "page": "Event price guide"
+   },
+   {
+    "label": "Wedding day (up to 8 hours)",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Full-day",
+    "page": "Events"
+   },
+   {
+    "label": "Wedding day up to 8 hours",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "1000000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Social media: Growth",
+    "page": "Book"
+   },
+   {
+    "label": "Growth",
+    "page": "Social media content"
+   }
+  ]
+ },
+ "1200000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Basic",
+    "page": "Book"
+   },
+   {
+    "label": "Launch bundle",
+    "page": "Book"
+   },
+   {
+    "label": "Four-day wedding package",
+    "page": "Project builder"
+   },
+   {
+    "label": "Launch bundle",
+    "page": "Project builder"
+   },
+   {
+    "label": "Book early, save 30%",
+    "page": "Offers"
+   },
+   {
+    "label": "One team, one timeline",
+    "page": "Offer: launch bundle"
+   },
+   {
+    "label": "Launch bundle",
+    "page": "Business price guide"
+   },
+   {
+    "label": "Photos, video or both",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "How you pay",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Basic",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "VIP",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Basic",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "1350000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "One team, one timeline",
+    "page": "Offer: launch bundle"
+   },
+   {
+    "label": "How you pay",
+    "page": "Offer: launch bundle"
+   }
+  ]
+ },
+ "1500000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Social media: Scale",
+    "page": "Book"
+   },
+   {
+    "label": "Scale",
+    "page": "Social media content"
+   }
+  ]
+ },
+ "2000000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Standard",
+    "page": "Book"
+   },
+   {
+    "label": "How you pay",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Standard",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "VIP",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Standard",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "3000000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Premium",
+    "page": "Book"
+   },
+   {
+    "label": "How you pay",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Premium",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "VIP",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Premium",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "3150000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "30% off any package",
+    "page": "Offer: wedding early booking"
+   }
+  ]
+ },
+ "4500000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "VIP",
+    "page": "Book"
+   },
+   {
+    "label": "How you pay",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "VIP",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "VIP",
+    "page": "Weddings"
+   }
+  ]
+ }
+}
