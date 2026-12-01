@@ -1367,14 +1367,22 @@ document.addEventListener('click', e => {
       if(pr.length && de.length) return KINDS[kindOf(c)].designsFirst ? [['tour-design', 'The designs', de], ['tour-print', 'In use', pr]] : [['tour-print', 'Printed and in place', pr], ['tour-design', 'The designs', de]];
       return [['tour-all', '', photos]];
     }
-    function photoTour(c, photos, title){
-      const g = tourGroups(c, photos), n = k => k + ' photo' + (k === 1 ? '' : 's');
-      const index = g.length > 1 ? `<nav class="pt-index" aria-label="Photo tour">${g.map(([id, name, list]) => { const f = list[0], im = safeUrl(f.sm || f.url);
-        return `<a href="#${id}"><span class="pt-index-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
+    function photoTour(c, photos, title, vids){
+      let g = photos.length ? tourGroups(c, photos) : [];
+      vids = vids || [];
+      if(vids.length && g.length === 1 && !g[0][1]) g = [['tour-photos', 'Photos', g[0][2]]];
+      if(vids.length) g = [['tour-videos', 'Videos', vids, 'video']].concat(g);
+      const noun = (id, k) => (id === 'tour-videos' ? 'video' : id === 'tour-graphics' || id === 'tour-design' ? (kindOf(c) === 'social' ? 'graphic' : 'design') : 'photo') + (k === 1 ? '' : 's');
+      const thumb = ([id, , list]) => { if(id !== 'tour-videos'){ const f = list[0]; return safeUrl(f.sm || f.url); }
+        const v = list.find(x => x.poster && safeUrl(x.poster)) || list[0], e = videoSrc(safeUrl(v.url)); return (v.poster && safeUrl(v.poster)) || (e && e.poster) || ''; };
+      const index = g.length > 1 ? `<nav class="pt-index" aria-label="Photo tour">${g.map(x => { const [id, name] = x, im = thumb(x);
+        return `<a href="#${id}"><span class="pt-index-img${id === 'tour-videos' ? ' is-video' : ''}">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
       const secs = g.map(([id, name, list]) => { const label = name || (g.length === 1 ? title : '');
-        return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${n(list.length)}</span>` : ''}</div>` : ''}${tourGrid(list)}</div>`; }).join('');
+        const grid = id === 'tour-videos' ? `<div class="pt-just pt-vids">${list.map((v, i) => videoHTML(v, i)).join('')}</div>` : tourGrid(list);
+        return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${list.length} ${noun(id, list.length)}</span>` : ''}</div>` : ''}${grid}</div>`; }).join('');
       return index + secs;
     }
+
     function galleryHTML(photos){
       const tiles = photos.map(p => ({p, land: p.w && p.h ? p.w > p.h * 1.15 : false}));
       const rows = [], pend = [];
@@ -1461,13 +1469,12 @@ document.addEventListener('click', e => {
   <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
   ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
 </div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
-${K.filmFirst ? filmHTML : ''}
 <section class="cs3-over"><div class="cs2-wrap cs3-over-in${facts.length || T(c.brief) || T(c.approach) || results.length || rv ? '' : ' is-solo'}"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${results.length ? `<div class="cs3-hl"><h2 class="cs3-hl-h">${esc(K.steps[2])}</h2><ul>${results.map(r => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
 ${T(c.brief) || T(c.approach) ? `<div class="cs3-desc"><div class="cs3-desc-in">${T(c.brief) ? `<p><strong>${esc(K.steps[0])}.</strong> ${esc(T(c.brief))}</p>` : ''}${T(c.approach) ? `<p><strong>${esc(K.steps[1])}.</strong> ${esc(T(c.approach))}</p>` : ''}</div><button type="button" class="cs3-desc-more" hidden>Show more</button></div>` : ''}
 ${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div>` : '')}
 </div>${card}</div></section>
-${K.filmFirst ? '' : filmHTML}
-${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle && kind !== 'social' && tourGroups(c, photos).length > 1 ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length ? photoTour(c, photos, galTitle) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
+
+${photos.length || vids.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle && kind !== 'social' && (photos.length ? tourGroups(c, photos).length : 0) + (vids.length ? 1 : 0) > 1 ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length || vids.length ? photoTour(c, photos, galTitle, vids) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
 ${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
 ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
