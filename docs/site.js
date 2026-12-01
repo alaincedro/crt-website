@@ -1717,50 +1717,81 @@ window.crtCMS.after(function(){
   fromHash(); window.addEventListener('hashchange', fromHash);
 });
 
-// Work page: "We make [what] for [who]" filter. Hash: #photography, #for-weddings, #film/for-corporate-events
+// Work page filters (2026-12-02): who it was for (the three client groups = each work's Section) and what we made
+// (five clear types), plus the industry menu. Types come from each work's own tags, so works added in admin sort themselves:
+//  photo & video ← photography / film / video services; social ← social; websites ← web;
+//  branding & design ← branding / graphic design / print, unless the work is about an event → event branding & print.
+// Counts follow the other filters; a type with no work in the chosen group is left out. Hash: #weddings, #photo-video, #events/event-branding
+window.workTypes = function(services, industries, group, kicker){
+  const sv = (services || []).map(x => String(x).toLowerCase()), t = [];
+  const any = re => sv.some(x => re.test(x));
+  if(any(/photo|film|video|drone|reel/)) t.push('photo-video');
+  const design = any(/brand|graphic|design|print|logo|poster/);
+  const eventy = group === 'events' || (industries || []).includes('corporate-events') || /event/i.test(kicker || '');
+  const mainDesign = /brand|graphic|design|print|logo|poster/.test(sv[0] || ''), social = any(/social/);
+  if(design && eventy) t.push('event-branding');
+  else if(design && (mainDesign || !social)) t.push('branding-design');   // posts made for a social plan count as social media
+  if(any(/social/)) t.push('social');
+  if(any(/web|site/)) t.push('web');
+  if(!t.length) t.push('photo-video');
+  return t;
+};
 (function(){
-  const say = document.querySelector('.wk-say'); if(!say) return;
-  const sel = {d: say.querySelector('select[data-dim="d"]'), s: say.querySelector('select[data-dim="s"]')};
-  let cards = [...document.querySelectorAll('.wk-all .wk-card')];
+  const say = document.querySelector('.wk-say.wk2'); if(!say) return;
+  const ind = say.querySelector('select[data-dim="s"]');
   const countEl = document.querySelector('[data-wk-count]'), empty = document.querySelector('[data-wk-empty]');
-  const resets = document.querySelectorAll('[data-wk-reset]'), topReset = document.querySelector('.wk-meta [data-wk-reset]');
-  const ALIAS = {commercial:'photography', events:'for-corporate-events', weddings:'for-weddings', design:'graphic-design', all:''};
-  const has = (c, dim, v) => !v || (c.dataset[dim] || '').split(' ').includes(v);
-  const uniq = list => new Set(list.map(c => c.dataset.slug || c.getAttribute('href'))).size;   // a work in two sections counts once
-  function parse(h){
-    h = decodeURIComponent(h || '').replace(/^#/, ''); h = ALIAS[h] !== undefined ? ALIAS[h] : h;
-    let d = '', s = '';
-    h.split('/').forEach(p => { if(p.startsWith('for-')) s = p.slice(4); else if(p) d = p; });
-    const ok = (el, v) => [...el.options].some(o => o.value === v);
-    return {d: ok(sel.d, d) ? d : '', s: ok(sel.s, s) ? s : ''};
+  const topReset = document.querySelector('.wk-meta [data-wk-reset]');
+  const TYPES = ['photo-video', 'branding-design', 'event-branding', 'social', 'web'], AUD = ['business', 'events', 'weddings'];
+  const ALIAS = {photography: 'photo-video', film: 'photo-video', commercial: 'photo-video', branding: 'branding-design', 'graphic-design': 'branding-design', design: 'branding-design', websites: 'web', 'social-media': 'social', 'wk-business': 'business', 'wk-events': 'events', 'wk-weddings': 'weddings', all: ''};
+  let cards = [], st = {a: '', t: '', s: ''};
+  const key = c => c.dataset.slug || c.getAttribute('href');
+  const uniq = list => new Set(list.map(key)).size;   // a work shown in two groups counts once
+  function tag(){
+    cards = [...document.querySelectorAll('.wk-all .wk-card')];
+    cards.forEach(c => { const g = c.closest('[data-wk-group]'), k = c.querySelector('.wk-kicker');
+      c.dataset.g = g ? g.dataset.wkGroup : '';
+      c.dataset.t = window.workTypes((c.dataset.d || '').split(' ').filter(Boolean), (c.dataset.s || '').split(' ').filter(Boolean), c.dataset.g, k ? k.textContent : '').join(' '); });
+    // event branding & print is made for events: such a work also shows in the Events group
+    const evGrid = document.querySelector('[data-wk-group="events"] .wk-grid');
+    if(evGrid) cards.filter(c => c.dataset.t.split(' ').includes('event-branding') && c.dataset.g !== 'events').forEach(c => {
+      if([...evGrid.querySelectorAll('.wk-card')].some(x => key(x) === key(c))) return;
+      const x = c.cloneNode(true); x.dataset.g = 'events'; evGrid.appendChild(x); cards.push(x); });
   }
+  const on = (c, f) => (!f.a || c.dataset.g === f.a) && (!f.t || c.dataset.t.split(' ').includes(f.t)) && (!f.s || (c.dataset.s || '').split(' ').includes(f.s));
+  const cnt = f => uniq(cards.filter(c => on(c, f)));
   function render(push){
-    const d = sel.d.value, s = sel.s.value; let n = 0;
-    cards.forEach(c => { const on = has(c, 'd', d) && has(c, 's', s); c.hidden = !on; });
-    n = uniq(cards.filter(c => !c.hidden));
-    // live counts in each list, and impossible pairs disabled
-    [['d', 's'], ['s', 'd']].forEach(([dim, other]) => [...sel[dim].options].forEach(o => {
-      const k = uniq(cards.filter(c => has(c, dim, o.value) && has(c, other, sel[other].value)));
-      o.textContent = (o.dataset.name || o.dataset.say.replace(/^./, m => m.toUpperCase())) + ' (' + k + ')';
-      o.disabled = k === 0 && o.value !== sel[dim].value;
-    }));
-    say.querySelectorAll('select').forEach(x => { const o = x.options[x.selectedIndex]; x.previousElementSibling.textContent = (x.closest('.wk-ind') && o.dataset.name) || o.dataset.say; x.parentElement.classList.toggle('is-set', !!x.value); });
-    document.querySelectorAll('[data-wk-chip]').forEach(b => { const on = b.dataset.wkChip === d; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on);
-      const k = uniq(cards.filter(c => has(c, 'd', b.dataset.wkChip) && has(c, 's', s))); b.querySelector('span').textContent = k; b.disabled = k === 0 && !on; });
+    if(st.t && !cnt({a: st.a, t: st.t, s: ''})) st.t = '';          // a type the chosen group doesn't have
+    cards.forEach(c => { c.hidden = !on(c, st); });
+    const n = cnt(st);
+    say.querySelectorAll('[data-wk-aud]').forEach(b => { const v = b.dataset.wkAud, k = cnt({a: v, t: st.t, s: st.s}), sel = v === st.a;
+      b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
+    say.querySelectorAll('[data-wk-type]').forEach(b => { const v = b.dataset.wkType, k = cnt({a: st.a, t: v, s: st.s}), sel = v === st.t;
+      b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
+    if(ind){ [...ind.options].forEach(o => { const k = cnt({a: st.a, t: st.t, s: o.value}); o.textContent = (o.dataset.name || 'All industries') + ' (' + k + ')'; o.disabled = k === 0 && o.value !== st.s; });
+      const o = ind.options[ind.selectedIndex]; ind.previousElementSibling.textContent = (o && o.dataset.name) || 'All industries'; ind.parentElement.classList.toggle('is-set', !!st.s);
+      const lab = ind.closest('.wk-ind'); if(lab) lab.hidden = !st.s && [...ind.options].filter(o => o.value && !o.disabled).length < 2; }
     document.querySelectorAll('[data-wk-group]').forEach(g => { const k = [...g.querySelectorAll('.wk-card')].filter(c => !c.hidden).length; g.hidden = k === 0; const el = g.querySelector('[data-wk-gcount]'); if(el) el.textContent = k; });
     if(countEl) countEl.textContent = n === 1 ? '1 case study' : n + ' case studies';
-    if(topReset) topReset.hidden = !d && !s;
+    if(topReset) topReset.hidden = !st.a && !st.t && !st.s;
     if(empty) empty.hidden = n > 0;
-    if(push){ const h = [d, s && 'for-' + s].filter(Boolean).join('/'); history.replaceState(null, '', h ? '#' + h : location.pathname); }
+    if(push){ const h = [st.a, st.t, st.s && 'for-' + st.s].filter(Boolean).join('/'); history.replaceState(null, '', h ? '#' + h : location.pathname); }
   }
-  function apply(h){ const v = parse(h); sel.d.value = v.d; sel.s.value = v.s; render(false); }
-  Object.values(sel).forEach(x => x.addEventListener('change', () => render(true)));
-  document.querySelectorAll('[data-wk-chip]').forEach(b => b.addEventListener('click', () => { sel.d.value = b.dataset.wkChip; render(true); }));
-  resets.forEach(b => b.addEventListener('click', () => { sel.d.value = ''; sel.s.value = ''; render(true); }));
+  function apply(h){
+    st = {a: '', t: '', s: ''};
+    decodeURIComponent(h || '').replace(/^#/, '').split('/').forEach(p => { p = ALIAS[p] !== undefined ? ALIAS[p] : p;
+      if(p.startsWith('for-')){ const v = p.slice(4); if(v === 'weddings') st.a = 'weddings'; else if(ind && [...ind.options].some(o => o.value === v)) st.s = v; }
+      else if(AUD.includes(p)) st.a = p; else if(TYPES.includes(p)) st.t = p; });
+    if(ind) ind.value = st.s;
+    render(false);
+  }
+  say.querySelectorAll('[data-wk-aud]').forEach(b => b.addEventListener('click', () => { st.a = b.dataset.wkAud; render(true); }));
+  say.querySelectorAll('[data-wk-type]').forEach(b => b.addEventListener('click', () => { st.t = b.dataset.wkType; render(true); }));
+  if(ind) ind.addEventListener('change', () => { st.s = ind.value; render(true); });
+  document.querySelectorAll('[data-wk-reset]').forEach(b => b.addEventListener('click', () => { st = {a: '', t: '', s: ''}; if(ind) ind.value = ''; render(true); }));
   window.addEventListener('hashchange', () => apply(location.hash));
-  apply(location.hash);
-  // works added, hidden or deleted in /admin (v14): recount after the list changes
-  document.addEventListener('crt:work-list', () => { cards = [...document.querySelectorAll('.wk-all .wk-card')]; render(false); });
+  tag(); apply(location.hash);
+  // works added, moved, hidden or deleted in /admin: tag again and recount
+  document.addEventListener('crt:work-list', () => { tag(); render(false); });
 })();
 
 // Work page: show works added in /admin → Case studies, drop works hidden or deleted there, and file every work under
