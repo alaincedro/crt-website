@@ -880,3 +880,7 @@ body.has-savebar .toast{bottom:92px}
 .chip-check.is-on{border-color:var(--magenta);background:rgba(221,28,95,.06)}
 .chip-check em{font-style:normal;font-weight:500;color:var(--muted);font-size:12px}
 .slot-day{width:100%;margin-top:6px;font-size:12.5px}
+
+/* Work editor: which page layout this work gets (2026-12-02) */
+.kind-note{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 14px;border:1px solid #ddd;border-radius:12px;background:#f7f7f7}
+.kind-note b{font-size:14px;color:#222}

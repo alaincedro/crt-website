@@ -1350,7 +1350,7 @@ document.addEventListener('click', e => {
         return `<figure class="cs-tile pt-t pt-m" data-a="${a}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) 100vw, 50vw"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; }).join('')}</div>`;
     }
     // social media: designed posts, flyers and posters ("graphics") apart from the photos; a dashboard group of "design" or a file named post/flyer/poster marks one
-    const isGraphic = p => p.group === 'design' || /(^|[\/_-])(post|flyer|poster|graphic|story|design)[^\/]*$/i.test(String(p.url || '').split('?')[0]);
+    const isGraphic = p => p.group === 'design' || p.group !== 'photo' && /(^|[\/_-])(post|flyer|poster|graphic|story|design)[^\/]*$/i.test(String(p.url || '').split('?')[0]);
     function tourGroups(c, photos){
       if(kindOf(c) === 'social'){
         const gr = photos.filter(isGraphic), ph = photos.filter(p => !isGraphic(p));

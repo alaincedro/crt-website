@@ -655,6 +655,29 @@
   // The work page then shows a menu of those days, with the photos of each day together.
   const WEDDING_DAYS = [['proposal', 'Proposal'], ['pre-wedding', 'Pre-wedding'], ['bridal-shower', 'Bridal shower'], ['civil', 'Civil marriage'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
   const isWedding = e => e && e.category === 'weddings';
+  // The work page layout (same rule as site.js kindOf): from the Section and the main service only, so every work
+  // added here gets the right page with no code. The photo menu below follows it.
+  const KIND_NAME = {wedding: 'Wedding', event: 'Event', brand: 'Branding & design', social: 'Social media', web: 'Website', photo: 'Business photo & video'};
+  const KIND_NOTE = {wedding: 'Film first, then the photos grouped by wedding day.', event: 'Highlight video first, then the photos.',
+    brand: 'Designs shown whole: “Design files” first, then “In use”.', social: 'Three parts: Reels (the videos), Photos and Graphics (posts, flyers, posters).',
+    web: 'Screenshots shown whole, page by page.', photo: 'The photos as a photo tour; videos after the story.'};
+  function kindOfEntry(e){
+    const sd = (typeof caseSeed === 'object' && caseSeed[caseSlug]) || {};   // older works keep their tags in the data file, as on the site
+    const sv = Array.isArray(e.services) && e.services.length ? e.services : Array.isArray(sd.services) ? sd.services : [], s0 = sv[0] || '';
+    if(e.category === 'weddings') return 'wedding';
+    if(s0 === 'branding' || s0 === 'graphic-design') return 'brand';
+    if(s0 === 'social') return 'social';
+    if(s0 === 'web') return 'web';
+    if(e.category === 'events') return 'event';
+    return 'photo';
+  }
+  function photoSelect(entry, p, i, ro){
+    const k = kindOfEntry(entry), dis = ro ? 'disabled' : '';
+    const sel = (opts, aria) => `<select class="slot-group" data-i="${i}" ${dis} aria-label="${aria} ${i + 1}">${opts.map(([v, n]) => `<option value="${v}"${(p.group || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    if(k === 'brand') return sel([['', 'Automatic'], ['design', 'Design file'], ['print', 'In use']], 'Design file or in use: photo');
+    if(k === 'social') return sel([['', 'Automatic'], ['photo', 'Photo'], ['design', 'Graphic (post, flyer, poster)']], 'Photo or graphic: item');
+    return '';
+  }
   const daysOf = e => (Array.isArray(e.days) ? e.days : []).filter(d => WEDDING_DAYS.some(w => w[0] === d));
   // Days picked in the data file (2026-11-25) show here until the work is edited: the same as on the website.
   function seedWeddingDays(entry){
@@ -674,15 +697,16 @@
       <input type="text" class="slot-caption" data-i="${i}" value="${esc(p.caption || '')}" placeholder="Describe this photo" maxlength="160" ${ro ? 'disabled' : ''} aria-label="Caption for photo ${i + 1}">
       ${isWedding(entry)
         ? `<select class="slot-day" data-i="${i}" ${ro ? 'disabled' : ''} aria-label="Wedding day of photo ${i + 1}"><option value="">Day: not set</option>${WEDDING_DAYS.filter(([d]) => daysOf(entry).includes(d) || p.day === d).map(([d, n]) => `<option value="${d}"${p.day === d ? ' selected' : ''}>${n}</option>`).join('')}</select>`
-        : `<select class="slot-group" data-i="${i}" ${ro ? 'disabled' : ''} aria-label="Group for photo ${i + 1}"><option value=""${p.group ? '' : ' selected'}>Group: automatic</option><option value="print"${p.group === 'print' ? ' selected' : ''}>Printed, in use</option><option value="design"${p.group === 'design' ? ' selected' : ''}>Design file</option></select>`}</figure>`).join('');
+        : photoSelect(entry, p, i, ro)}</figure>`).join('');
     html += mine.map(j => `<figure class="ph-item is-up${j.error ? ' is-err' : ''}"><div class="ph-thumb"><img src="${esc(j.preview)}" alt=""><span class="ph-state">${j.error ? 'Failed' : j.done ? 'Done' : j.started ? 'Uploading…' : 'Waiting…'}</span></div><small class="ph-name">${esc(j.error ? String(j.error.message || j.error).slice(0, 90) : j.name)}</small></figure>`).join('');
     if(!ro && !full) html += `<label class="ph-add"><input type="file" accept="image/*" multiple data-photo hidden><span class="ph-plus">+</span><strong>Add photos</strong><small>or drop them here</small></label>`;
     if(ro && !photos.length) html = '<p class="muted small">No uploaded photos.</p>';
     $('#photo-grid').innerHTML = html;
     const dayBox = isWedding(entry) ? `<div class="wd-days"><b>Wedding days covered</b><span class="muted small">Tick the days you covered. They become the menu on this wedding’s page; then pick each photo’s day under it.</span><div class="wd-day-list">${WEDDING_DAYS.map(([d, n]) => { const on = daysOf(entry).includes(d), k = (entry.photos || []).filter(p => p.day === d).length; return `<label class="chip-check${on ? ' is-on' : ''}"><input type="checkbox" data-wday="${d}"${on ? ' checked' : ''}${ro ? ' disabled' : ''}> ${n}${on ? ` <em>${k} photo${k === 1 ? '' : 's'}</em>` : ''}</label>`; }).join('')}</div></div>` : '';
-    $('#photo-note').innerHTML = dayBox + 'These are the photos on this work page, in this order. '
+    const kd = kindOfEntry(entry);
+    $('#photo-note').innerHTML = `<div class="kind-note"><b>Page layout: ${KIND_NAME[kd]}</b> <span class="muted small">${KIND_NOTE[kd]} Set by this work’s Section and its main service (the first one ticked under “Where it appears”).</span></div>` + dayBox + 'These are the photos on this work page, in this order. '
       + 'Drop several at once: they\'re resized and compressed for you. Drag to reorder. A short caption helps Google and blind visitors. '
-      + (isWedding(entry) ? 'Set each photo’s day: the page groups them by day, in the order of the wedding. ' : 'For branding work, set each photo to “Printed, in use” or “Design file”: the page then shows them in two groups. ')
+      + (isWedding(entry) ? 'Set each photo’s day: the page groups them by day, in the order of the wedding. ' : kd === 'brand' ? 'Set each image to “Design file” or “In use”: the page shows the designs first, then the pieces in use. ' : kd === 'social' ? 'Set each image to “Photo” or “Graphic”: the page shows them as two groups (“Automatic” reads the file name). Add reels as Instagram links under Videos. ' : '')
       + '<b>Tap a photo</b> to use it as the cover or the thumbnail; the ★ tags suggest what each photo suits best.';
     paintGrid(); analyseAll();
   }
