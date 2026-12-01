@@ -248,6 +248,18 @@
         if(!e || e.v !== 2){ content.case_studies[slug] = Object.assign(normaliseCase(sd, e), {v: 2, seeded: 1}); changed = true; }
       });
     }
+    // Copy rounds (tools/case_copy.py → ../data/case-copy.json): newer work-page text replaces older dashboard text once;
+    // the work's copy_rev records it, so later edits made here are kept.
+    try{
+      const r = await fetch('../data/case-copy.json', {cache:'no-store'}); const cp = r.ok ? await r.json() : null;
+      if(cp && cp.cases) Object.keys(cp.cases).forEach(slug => {
+        const e = content.case_studies[slug], x = cp.cases[slug];
+        if(!e || (+e.copy_rev || 0) >= (+cp.rev || 0)) return;
+        ['title', 'category', 'kicker', 'headline', 'summary', 'card_line', 'brief', 'approach', 'results', 'gallery_title'].forEach(k => { if(x[k] !== undefined) e[k] = Array.isArray(x[k]) ? x[k].slice() : x[k]; });
+        if(x.facts) e.facts = Object.assign({}, e.facts || {}, x.facts);
+        e.copy_rev = +cp.rev; changed = true;
+      });
+    }catch(e){}
     // anything older that is not in the data file (added here before v2) gets the same shape too
     Object.keys(content.case_studies).forEach(slug => { const e = content.case_studies[slug]; if(e && e.v !== 2){ content.case_studies[slug] = normaliseCase({title: slug, category: 'business', facts: {}, results: [], photos: []}, e); changed = true; } });
     rebuildCaseList();

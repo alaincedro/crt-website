@@ -1364,9 +1364,11 @@ document.addEventListener('click', e => {
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (c.photos || []).filter(p => p && safeUrl(p.url)).length > 1 ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
       const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${esc(safeUrl(cover.url))} 1600w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
-      const facts = [['Client', f.client], ['Type', f.type], ['Location', f.location], ['Date', f.date], ['Services', f.services]].filter(([, v]) => T(v));
+      const facts = [['Client', T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], ['Location', f.location], ['Year', (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], ['Services', f.services]].filter(([, v]) => T(v));
       const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
-      const photos = (c.photos || []).filter(p => p && safeUrl(p.url));
+      const base = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''), seen = new Set(cover ? [base(cover.url)] : []);
+      const allPhotos = (c.photos || []).filter(p => p && safeUrl(p.url));
+      const photos = allPhotos.filter(p => { const k = base(p.url); if(seen.has(k)) return false; seen.add(k); return true; });
       const vids = caseVideos(c), video = videosHTML(vids);
       const rv = c.review && T(c.review.quote) ? c.review : null;
       const credits = (c.credits || []).filter(x => x && T(x.name) && T(x.role));
@@ -1391,26 +1393,26 @@ document.addEventListener('click', e => {
         <p class="cs3-card-s">Your exact price in writing, usually within 2 hours. Nothing is booked until you confirm.</p><a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
       main.innerHTML = `
 <section class="cs3-hero"><div class="cs2-wrap">
-  <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a><span aria-hidden="true">·</span><a href="${u(cat[1])}">${esc(cat[0])}</a>${c.kicker || mainCat ? `<span aria-hidden="true">·</span>${mainCat ? `<a href="${u('/work/')}#${esc(mainCat.id)}">${esc(T(c.kicker, 80) || mainCat.name)}</a>` : `<span>${esc(T(c.kicker, 80))}</span>`}` : ''}</p>
-  <p class="cs3-client">${esc(T(c.title, 120))}</p>
+  <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
+  <p class="cs3-client">${esc(T(c.title, 120))}${T(c.kicker) ? `<span aria-hidden="true"> · </span>${esc(T(c.kicker, 80))}` : ''}</p>
   <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
   ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
 </div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
-<section class="cs3-over"><div class="cs2-wrap cs3-over-in"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${T(c.brief) || T(c.approach) || results.length ? `<div class="cs3-story"><h2 class="cs3-h">How it came together</h2><ol class="cs3-steps">
-  ${T(c.brief) ? `<li><span class="cs3-num">01</span><h3>The brief</h3><p>${esc(T(c.brief))}</p></li>` : ''}
+<section class="cs3-over"><div class="cs2-wrap cs3-over-in"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${T(c.brief) || T(c.approach) || results.length ? `<div class="cs3-story"><ol class="cs3-steps">
+  ${T(c.brief) ? `<li><span class="cs3-num">01</span><h3>The challenge</h3><p>${esc(T(c.brief))}</p></li>` : ''}
   ${T(c.approach) ? `<li><span class="cs3-num">02</span><h3>What we did</h3><p>${esc(T(c.approach))}</p></li>` : ''}
   ${results.length ? `<li><span class="cs3-num">03</span><h3>What we delivered</h3><ul class="cs3-checks">${results.map(r => `<li>${esc(r)}</li>`).join('')}</ul></li>` : ''}
 </ol></div>` : ''}
-${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div></section>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div></section>` : '')}
+${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div>` : '')}
 </div>${card}</div></section>
 ${video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>Watch it in motion.</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : ''}
-${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">The work</span><h2>${esc(T(c.gallery_title, 120) || 'The work, up close.')}</h2><p>Tap any photo to see it full screen.</p></div>${photos.length ? (weddingDays(c, photos) || galleryGroups(photos)) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
+${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">The work</span><h2>${esc(T(c.gallery_title, 120) || 'The work, up close.')}</h2></div>${photos.length ? (weddingDays(c, photos) || galleryGroups(photos)) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
 ${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
 ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
-  return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong><span class="cs2-label">${esc(s.kicker || '')}</span><span class="cs2-more-go">View project <span aria-hidden="true">›</span></span></span></a></li>`; }).join('')}</ul>
+  return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong><span class="cs2-label">${esc(s.kicker || '')}</span></span></a></li>`; }).join('')}</ul>
   <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`;
-      if(!main.dataset.case3) document.title = `${T(c.title, 80)}: ${T(c.headline, 120).replace(/\.$/, '')} | CRT Media Agency`;
+      if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
       main.classList.add('is-drawn');
       fitHeadline();
       document.dispatchEvent(new CustomEvent('crt:case-drawn'));
@@ -1440,6 +1442,18 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
       return Object.values(out).sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
     }
     function seedIndex(all){ return Object.keys(all || {}).map(s => ({slug: s, page: true, title: all[s].title, kicker: all[s].kicker, category: all[s].category, card: (all[s].card || {}).url, cover: (all[s].cover || {}).url, published: all[s].published !== false, order: all[s].order, services: all[s].services, industries: all[s].industries})); }
+    // 2026-12-02 copy round (tools/case_copy.py): newer work-page copy wins over an older dashboard copy
+    let copyP = null;
+    const loadCopy = () => copyP || (copyP = fetch(u('/data/case-copy.json'), {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null));
+    const COPY_KEYS = ['title', 'category', 'kicker', 'headline', 'summary', 'card_line', 'brief', 'approach', 'results', 'gallery_title'];
+    function withCopy(c, cp, own){
+      const x = cp && cp.cases && cp.cases[slug];
+      if(!c || !x || (+((own || {}).copy_rev) || 0) >= (+cp.rev || 0)) return c;
+      const o = Object.assign({}, c);
+      COPY_KEYS.forEach(k => { if(x[k] !== undefined) o[k] = x[k]; });
+      if(x.facts) o.facts = Object.assign({}, c.facts || {}, x.facts);
+      return o;
+    }
     async function loadSeedAll(){
       if(seedAll) return seedAll;
       try{ seedAll = await (await fetch(u('/data/case-studies.json'), {cache: 'no-cache'})).json(); }catch(e){ seedAll = {}; }
@@ -1463,7 +1477,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
       const seed = embedded && embedded.case ? embedded.case : (all && all[slug]) || null;
       const idx = indexFrom(embedded ? embedded.index : seedIndex(all), live);
       if(own && own.deleted){ render(null, idx); return; }
-      render(normalise(seed, own), idx);
+      render(withCopy(normalise(seed, own), await loadCopy(), own), idx);
     })();
   })();
 
@@ -1704,7 +1718,7 @@ window.crtCMS.after(function(){
           const grid = document.querySelector('#wk-' + (e.category || 'business') + ' .wk-grid') || document.querySelector('.wk-all .wk-grid'); if(!grid) return;
           const im = safe((e.card && e.card.url) || (e.cover && e.cover.url) || ((e.photos || [])[0] || {}).url || '');
           const d = (Array.isArray(e.services) && e.services.length ? e.services : ['photography']).filter(okId).join(' '), s = (Array.isArray(e.industries) ? e.industries : []).filter(okId).join(' ');
-          grid.insertAdjacentHTML('beforeend', `<a class="wk-card" href="../case/?s=${encodeURIComponent(sl)}" data-slug="${esc(sl)}" data-d="${esc(d)}" data-s="${esc(s)}"><div class="wk-img">${im ? `<img src="${esc(im)}" alt="${esc((e.kicker || 'Work') + ' for ' + e.title)}" loading="lazy" decoding="async">` : ''}</div><div class="wk-body"><h3>${esc(e.title)}</h3><span class="wk-kicker">${esc(e.kicker || '')}</span><span class="wk-go">View project <span aria-hidden="true">›</span></span></div></a>`);
+          grid.insertAdjacentHTML('beforeend', `<a class="wk-card" href="../case/?s=${encodeURIComponent(sl)}" data-slug="${esc(sl)}" data-d="${esc(d)}" data-s="${esc(s)}"><div class="wk-img">${im ? `<img src="${esc(im)}" alt="${esc((e.kicker || 'Work') + ' for ' + e.title)}" loading="lazy" decoding="async">` : ''}</div><div class="wk-body"><h3>${esc(e.title)}</h3><span class="wk-kicker">${esc(e.kicker || '')}</span></div></a>`);
           changed = true;
         });
         // Work page sections (admin → Where it appears): one card in each chosen section, the main one first
