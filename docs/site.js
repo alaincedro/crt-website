@@ -1315,6 +1315,40 @@ document.addEventListener('click', e => {
       b.replaceWith(f); f.focus();
     });
     // Gallery rows: two portraits side by side, a landscape across, or a portrait next to a landscape (same as before).
+    // Photo tour (2026-12-02), as on an Airbnb listing's "Show all photos": a row of labelled thumbnails, one per
+    // group (wedding days, printed/designs), then each group as a section: its name on the left, its photos on the
+    // right. Landscapes run full width; portraits sit in pairs (a portrait waits for the next one, landscapes don't wait).
+    function tourGrid(photos){
+      const out = []; let pend = null;
+      const tile = (p, k) => { const big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160);
+        return `<figure class="cs-tile pt-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) ${k === 'is-wide' ? '100vw' : '50vw'}, ${k === 'is-wide' ? '760px' : '380px'}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; };
+      photos.forEach(p => {
+        const land = p.w && p.h ? p.w > p.h * 1.1 : false;
+        if(land){ out.push(tile(p, 'is-wide')); return; }
+        if(pend){ out.push(tile(pend, 'is-half'), tile(p, 'is-half')); pend = null; } else pend = p;
+      });
+      if(pend) out.push(tile(pend, 'is-half'));
+      return `<div class="cs-gallery pt-grid">${out.join('')}</div>`;
+    }
+    function tourGroups(c, photos){
+      if(c.category === 'weddings' && Array.isArray(c.days) && c.days.length){
+        const days = WEDDING_DAYS.filter(([d]) => c.days.includes(d) && photos.some(p => p.day === d));
+        const rest = photos.filter(p => !days.some(([d]) => d === p.day));
+        const g = days.map(([d, name]) => ['day-' + d, name, photos.filter(p => p.day === d)]).concat(rest.length ? [['day-more', 'More moments', rest]] : []);
+        if(g.length > 1) return g;
+      }
+      const pr = photos.filter(p => photoGroup(p) === 'print'), de = photos.filter(p => photoGroup(p) === 'design');
+      if(pr.length && de.length) return [['tour-print', 'Printed and in place', pr], ['tour-design', 'The designs', de]];
+      return [['tour-all', '', photos]];
+    }
+    function photoTour(c, photos, title){
+      const g = tourGroups(c, photos), n = k => k + ' photo' + (k === 1 ? '' : 's');
+      const index = g.length > 1 ? `<nav class="pt-index" aria-label="Photo tour">${g.map(([id, name, list]) => { const f = list[0], im = safeUrl(f.sm || f.url);
+        return `<a href="#${id}"><span class="pt-index-img">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
+      const secs = g.map(([id, name, list]) => { const label = name || (g.length === 1 ? title : '');
+        return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${n(list.length)}</span>` : ''}</div>` : ''}${tourGrid(list)}</div>`; }).join('');
+      return index + secs;
+    }
     function galleryHTML(photos){
       const tiles = photos.map(p => ({p, land: p.w && p.h ? p.w > p.h * 1.15 : false}));
       const rows = [], pend = [];
@@ -1407,7 +1441,7 @@ document.addEventListener('click', e => {
 ${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div>` : '')}
 </div>${card}</div></section>
 ${video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>Watch it in motion.</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : ''}
-${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length ? (weddingDays(c, photos) || galleryGroups(photos)) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
+${photos.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle && tourGroups(c, photos).length > 1 ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length ? photoTour(c, photos, galTitle) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
 ${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
 ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
