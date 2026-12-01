@@ -1379,7 +1379,7 @@ document.addEventListener('click', e => {
       const sv = Array.isArray(c.services) ? c.services : [], ind = Array.isArray(c.industries) ? c.industries : [];
       const shared = (a, b) => (Array.isArray(a) ? a : []).filter(x => b.includes(x)).length;
       const score = x => (sv[0] && (x.services || [])[0] === sv[0] ? 4 : 0) + 2 * shared(x.services, sv) + shared(x.industries, ind) + (x.category === c.category ? 1 : 0);
-      const pick = more.map((x, n) => [score(x), n, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 3).map(x => x[2]);
+      const pick = more.map((x, n) => [score(x), n, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 5).map(x => x[2]);
       const mainCat = sv[0] && (workCats.services || []).find(x => x.id === sv[0] && !x.hidden);
       const href = s => s.page ? u('/' + s.slug + '/') : u('/case/') + '?s=' + encodeURIComponent(s.slug);
       // what a visitor who likes this work would book, and its published starting price
