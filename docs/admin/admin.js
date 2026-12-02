@@ -653,7 +653,7 @@
   }
   // Wedding days (2026-11-25): a wedding work ticks the days CRT covered; each photo can belong to one day.
   // The work page then shows a menu of those days, with the photos of each day together.
-  const WEDDING_DAYS = [['proposal', 'Proposal'], ['pre-wedding', 'Pre-wedding'], ['bridal-shower', 'Bridal shower'], ['civil', 'Civil marriage'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
+  const WEDDING_DAYS = [['proposal', 'Proposal'], ['gufata-irembo', 'Gufata irembo'], ['bridal-shower', 'Bridal Shower'], ['civil', 'Civil Marriage'], ['pre-wedding', 'Pre-wedding'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
   const isWedding = e => e && e.category === 'weddings';
   // The work page layout (same rule as site.js kindOf): from the Section and the main service only, so every work
   // added here gets the right page with no code. The photo menu below follows it.

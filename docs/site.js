@@ -1406,7 +1406,7 @@ document.addEventListener('click', e => {
     function photoGroup(p){ return p.group === 'print' || p.group === 'design' ? p.group : (/\/site-[^\/]*$/.test(p.url || '') ? 'print' : 'design'); }
     // Wedding days (2026-11-25): on a wedding, the days ticked in the dashboard become a menu over the gallery,
     // and each day's photos sit together, in the order of the wedding. Photos without a day follow at the end.
-    const WEDDING_DAYS = [['proposal', 'Proposal'], ['pre-wedding', 'Pre-wedding'], ['bridal-shower', 'Bridal shower'], ['civil', 'Civil marriage'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
+    const WEDDING_DAYS = [['proposal', 'Proposal'], ['gufata-irembo', 'Gufata irembo'], ['bridal-shower', 'Bridal Shower'], ['civil', 'Civil Marriage'], ['pre-wedding', 'Pre-wedding'], ['dote', 'Dote / Introduction'], ['church', 'Church'], ['reception', 'Reception']];
     function weddingDays(c, photos){
       if(c.category !== 'weddings' || !Array.isArray(c.days) || !c.days.length) return '';
       const days = WEDDING_DAYS.filter(([d]) => c.days.includes(d) && photos.some(p => p.day === d)); if(!days.length) return '';
