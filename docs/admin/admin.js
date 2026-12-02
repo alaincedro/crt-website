@@ -199,7 +199,7 @@
   // Every work lives in the dashboard data (content.case_studies), in one shape (v: 2). The list below is built from it,
   // so works added here and works that were on the site before look and behave the same.
   let CASES = [];
-  const CAT_LABEL = {business: 'Business', events: 'Events', weddings: 'Weddings'};
+  const CAT_LABEL = {business: 'Business', events: 'Events', weddings: 'Weddings', photoshoots: 'Photoshoots'};
   const slugify = t => 'work-' + String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   const caseThumb = e => (e.card && e.card.url) || (e.cover && e.cover.url) || ((e.photos || [])[0] || {}).url || '';
   function rebuildCaseList(){
@@ -256,10 +256,11 @@
       const r = await fetch('../data/case-copy.json', {cache:'no-store'}); const cp = r.ok ? await r.json() : null;
       if(cp && cp.cases) Object.keys(cp.cases).forEach(slug => {
         const e = content.case_studies[slug], x = cp.cases[slug];
-        if(!e || (+e.copy_rev || 0) >= (+cp.rev || 0)) return;
+        if(!e || (+e.copy_rev || 0) >= (+x.rev || +cp.rev || 0)) return;
+        if(x.category && e.category !== x.category && Array.isArray(e.sections)) e.sections = e.sections.map(k => k === e.category ? x.category : k);
         ['title', 'category', 'kicker', 'headline', 'summary', 'card_line', 'brief', 'approach', 'results', 'gallery_title'].forEach(k => { if(x[k] !== undefined) e[k] = Array.isArray(x[k]) ? x[k].slice() : x[k]; });
         if(x.facts) e.facts = Object.assign({}, e.facts || {}, x.facts);
-        e.copy_rev = +cp.rev; changed = true;
+        e.copy_rev = +x.rev || +cp.rev; changed = true;
       });
     }catch(e){}
     // anything older that is not in the data file (added here before v2) gets the same shape too
@@ -276,7 +277,7 @@
   let catSeed = {services: [], industries: []}, catManage = false;
   const CAT_LISTS = {services: ['What we made', 'Service category', 'e.g. Drone video'], industries: ['Industry', 'Industry', 'e.g. Real estate']};
   // Work page sections: a work can sit in several; the Section under "Title and summary" is the main one (booking + price links)
-  const SECTION_LABEL = {business: 'For businesses', events: 'Events', weddings: 'Weddings'};
+  const SECTION_LABEL = {business: 'For businesses', events: 'Events', weddings: 'Weddings', photoshoots: 'Photoshoots'};
   function entrySections(entry){
     const main = entry.category || 'business';
     let l = Array.isArray(entry.sections) ? entry.sections.filter(x => SECTION_LABEL[x]) : [];
@@ -656,14 +657,15 @@
   const isWedding = e => e && e.category === 'weddings';
   // The work page layout (same rule as site.js kindOf): from the Section and the main service only, so every work
   // added here gets the right page with no code. The photo menu below follows it.
-  const KIND_NAME = {wedding: 'Wedding', event: 'Event', brand: 'Branding & design', social: 'Social media', web: 'Website', photo: 'Business photo & video'};
-  const KIND_NOTE = {wedding: 'Film first, then the photos grouped by wedding day.', event: 'Highlight video first, then the photos.',
+  const KIND_NAME = {wedding: 'Wedding', shoot: 'Photoshoot', event: 'Event', brand: 'Branding & design', social: 'Social media', web: 'Website', photo: 'Business photo & video'};
+  const KIND_NOTE = {wedding: 'Film first, then the photos grouped by wedding day.', shoot: 'Graduations, birthdays and portraits: the photos as a photo tour; the booking card offers a photoshoot.', event: 'Highlight video first, then the photos.',
     brand: 'Designs shown whole: “Design files” first, then “In use”.', social: 'Three parts: Reels (the videos), Photos and Graphics (posts, flyers, posters).',
     web: 'Screenshots shown whole, page by page.', photo: 'The photos as a photo tour; videos after the story.'};
   function kindOfEntry(e){
     const sd = (typeof caseSeed === 'object' && caseSeed[caseSlug]) || {};   // older works keep their tags in the data file, as on the site
     const sv = Array.isArray(e.services) && e.services.length ? e.services : Array.isArray(sd.services) ? sd.services : [], s0 = sv[0] || '';
     if(e.category === 'weddings') return 'wedding';
+    if(e.category === 'photoshoots') return 'shoot';
     if(s0 === 'branding' || s0 === 'graphic-design') return 'brand';
     if(s0 === 'social') return 'social';
     if(s0 === 'web') return 'web';
@@ -734,7 +736,8 @@
     const full = false;
     $('#photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos') + (mine.length ? ' · uploading ' + mine.filter(j => !j.done).length : '');
     let html = photos.map((p, i) => `<figure class="ph-item" draggable="${ro ? 'false' : 'true'}" data-pi="${i}">
-      <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${!ro && sortDests(entry) ? `<label class="ph-check" title="Select"><input type="checkbox" data-sel="${esc(p.url)}"${sortSel.has(p.url) ? ' checked' : ''} aria-label="Select photo ${i + 1}"></label>` : ''}${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: use as cover or thumbnail" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
+      <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${!ro && sortDests(entry) ? `<label class="ph-check" title="Select"><input type="checkbox" data-sel="${esc(p.url)}"${sortSel.has(p.url) ? ' checked' : ''} aria-label="Select photo ${i + 1}"></label>` : ''}${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: crop or open" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
+      ${ro ? '' : `<div class="ph-roles" data-roles="${i}"><button type="button" class="ph-role" data-action="pick-cover" data-i="${i}">Cover</button><button type="button" class="ph-role" data-action="pick-thumb" data-i="${i}">Thumbnail</button></div>`}
       ${ro ? '' : `<div class="ph-tools"><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="-1" aria-label="Move photo ${i + 1} earlier"${i ? '' : ' disabled'}>←</button><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="1" aria-label="Move photo ${i + 1} later"${i < photos.length - 1 ? '' : ' disabled'}>→</button><button class="ph-btn danger" data-action="remove-photo" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`}</div>
       <input type="text" class="slot-caption" data-i="${i}" value="${esc(p.caption || '')}" placeholder="Describe this photo" maxlength="160" ${ro ? 'disabled' : ''} aria-label="Caption for photo ${i + 1}">
       ${isWedding(entry)
@@ -751,7 +754,7 @@
     $('#photo-note').innerHTML = `<div class="kind-note"><b>Page layout: ${KIND_NAME[kd]}</b> <span class="muted small">${KIND_NOTE[kd]} Set by this work’s Section and its main service (the first one ticked under “Where it appears”).</span></div>` + dayBox + 'These are the photos on this work page, in this order. '
       + 'Drop several at once: they\'re resized and compressed for you. Drag to reorder. A short caption helps Google and blind visitors. '
       + (isWedding(entry) ? 'Set each photo’s day: the page groups them by day, in the order of the wedding. ' : kd === 'brand' ? 'Set each image to “Design file” or “In use”: the page shows the designs first, then the pieces in use. ' : kd === 'social' ? 'Set each image to “Photo” or “Graphic”: the page shows them as two groups (“Automatic” reads the file name). Add reels as Instagram links under Videos. ' : '')
-      + '<b>Tap a photo</b> to use it as the cover or the thumbnail; the ★ tags suggest what each photo suits best.';
+      + 'Under each photo, tap <b>Cover</b> or <b>Thumbnail</b> to use it there. ★ marks the best fit for each.';
     paintGrid(); analyseAll();
   }
   // ---- Cover and thumbnail: suggestions from the photos themselves, a best-first picker, a menu on each photo ----
@@ -847,10 +850,11 @@
     (e.photos || []).forEach((p, i) => {
       const box = $(`[data-badges="${i}"]`); if(!box) return;
       const o = S.list[i], b = [];
-      if(isCoverPh(e, p)) b.push('<span class="phb is-cover">Cover</span>');
-      if(e.card && (e.card.url === p.url || e.card.url === p.sm)) b.push('<span class="phb is-thumb">Thumbnail</span>');
-      if(o && o.measured && /^(Best|Good)/.test(o.tag)) b.push(`<span class="phb is-tip" title="${esc(sugText(o))}">★ ${esc(o.tag)}</span>`);
+      const isC = isCoverPh(e, p), isT = !!(e.card && (e.card.url === p.url || e.card.url === p.sm));
+      if(o && o.measured && /^Best/.test(o.tag)) b.push(`<span class="phb is-tip" title="${esc(sugText(o))}">★ ${esc(o.tag)}</span>`);
       box.innerHTML = b.join('');
+      const roles = $(`[data-roles="${i}"]`);
+      if(roles){ const [bc, bt] = roles.children; bc.classList.toggle('is-on', isC); bc.setAttribute('aria-pressed', isC); bc.textContent = isC ? '✓ Cover' : 'Cover'; bt.classList.toggle('is-on', isT); bt.setAttribute('aria-pressed', isT); bt.textContent = isT ? '✓ Thumbnail' : 'Thumbnail'; }
     });
   }
   function renderPicks(){
@@ -858,22 +862,13 @@
     const e = caseEntry(), photos = e.photos || [], S = suggestions(e), ro = !isAdmin();
     const cov = (e.cover || {}).url || '', th = (e.card || {}).url || '';
     const covI = photos.findIndex(p => isCoverPh(e, p));
-    const hint = (kind, best, curI) => best && best.measured && best.i !== curI && photos.length > 1 && !ro
-      ? `<button type="button" class="pick-sug" data-action="pick-${kind === 'cover' ? 'cover' : 'thumb'}" data-i="${best.i}"><img src="${esc(photos[best.i].sm || photos[best.i].url)}" alt=""><span>Suggested: photo ${best.i + 1}<small>${esc(best.why.slice(0, 2).join(', ') || 'best fit')}</small></span><b>Use it</b></button>` : '';
-    const thI = photos.findIndex(p => th && (th === p.url || th === p.sm));
-    bar.innerHTML = `<div class="pick-slot"><span class="pick-img is-wide">${cov ? `<img src="${esc(cov)}" alt="">` : '<em>No cover yet</em>'}</span><span class="pick-txt"><b>Cover</b><small>The large photo at the top of the page (16:9).</small>${ro ? '' : `<button type="button" class="btn secondary small" data-action="pick-open" data-kind="cover" aria-expanded="${pickOpen === 'cover'}">${pickOpen === 'cover' ? 'Close' : 'Change'}</button>`}</span>${hint('cover', S.bestCover, covI)}</div>`
-      + `<div class="pick-slot"><span class="pick-img is-tall">${th ? `<img src="${esc(th)}" alt="">` : '<em>None</em>'}</span><span class="pick-txt"><b>Thumbnail</b><small>${e.card_custom ? 'The card on the home page, the Work page and “More work like this” (4:5).' : 'Same as the cover until you choose one (4:5 card).'}</small>${ro ? '' : `<button type="button" class="btn secondary small" data-action="pick-open" data-kind="thumb" aria-expanded="${pickOpen === 'thumb'}">${pickOpen === 'thumb' ? 'Close' : 'Change'}</button>`}</span>${hint('thumb', S.bestThumb, e.card_custom ? thI : covI)}</div>`;
-    const strip = $('#pick-strip');
-    if(!pickOpen || ro){ strip.hidden = true; strip.innerHTML = ''; return; }
-    const k = pickOpen, order = S.list.slice().sort((a, b) => b[k] - a[k]);
-    const on = p => k === 'cover' ? isCoverPh(e, p) : !!(e.card_custom && th && (th === p.url || th === p.sm));
-    const label = (o, n) => !o.measured ? '' : n === 0 ? 'Best match' : o.tag === (k === 'cover' ? 'Good cover' : 'Good thumbnail') || n < 3 ? 'Good' : '';
-    strip.hidden = false;
-    strip.innerHTML = `<div class="pick-head"><b>Choose the ${k === 'cover' ? 'cover' : 'thumbnail'}</b><span class="muted small">Best matches first</span><span class="pick-nav"><button type="button" class="ph-btn" data-action="pick-scroll" data-d="-1" aria-label="Scroll back">‹</button><button type="button" class="ph-btn" data-action="pick-scroll" data-d="1" aria-label="Scroll on">›</button></span><button type="button" class="link small" data-action="pick-open" data-kind="${k}">Done</button></div>`
-      + `<div class="pick-scroll" role="listbox" aria-label="Photos">`
-      + (k === 'thumb' ? `<button type="button" class="pick-opt is-tall pick-special${e.card_custom ? '' : ' is-on'}" data-action="thumb-reset"><span>Same as<br>the cover</span></button><label class="pick-opt is-tall pick-special" title="Upload a different picture"><input type="file" accept="image/*" data-thumb-file hidden><span>+ Upload<br>another</span></label>` : '')
-      + (photos.length ? order.map((o, n) => { const p = photos[o.i], l = label(o, n); return `<button type="button" role="option" aria-selected="${on(p)}" class="pick-opt ${k === 'cover' ? 'is-wide' : 'is-tall'}${on(p) ? ' is-on' : ''}" data-action="pick-${k === 'cover' ? 'cover' : 'thumb'}" data-i="${o.i}" title="${esc(sugText(o))}"><img src="${esc(p.sm || p.url)}" alt="" loading="lazy">${l ? `<span class="pick-tag${n === 0 ? ' is-best' : ''}">${l}</span>` : ''}<span class="pick-n">Photo ${o.i + 1}</span>${on(p) ? '<span class="pick-check" aria-hidden="true">✓</span>' : ''}</button>`; }).join('') : '<p class="muted small">Add photos above first.</p>')
-      + `</div>`;
+    const cn = covI + 1, tn = photos.findIndex(p => th && (th === p.url || th === p.sm)) + 1;
+    // One place to choose: the Cover / Thumbnail buttons under each photo. This bar only shows the result.
+    bar.innerHTML = `<div class="pick-slot"><span class="pick-img is-wide">${cov ? `<img src="${esc(cov)}" alt="">` : '<em>No cover yet</em>'}</span><span class="pick-txt"><b>Cover${cn ? ` · photo ${cn}` : ''}</b><small>The big photo at the top of the work page.</small></span></div>`
+      + `<div class="pick-slot"><span class="pick-img is-tall">${th ? `<img src="${esc(th)}" alt="">` : '<em>None</em>'}</span><span class="pick-txt"><b>Thumbnail${tn ? ` · photo ${tn}` : th ? ' · uploaded' : ''}</b><small>${!e.card_custom && th && covI >= 0 && tn === cn ? 'Same as the cover. ' : ''}The card on the home page and the Work page.</small>`
+      + (ro ? '' : `<span class="pick-acts">${e.card_custom ? '<button type="button" class="link small" data-action="thumb-reset">Use the cover</button>' : ''}<label class="link small pick-up">Upload a different one<input type="file" accept="image/*" data-thumb-file hidden></label></span>`) + `</span></div>`
+      + (ro || !photos.length ? '' : `<p class="pick-how muted small">To change them, tap <b>Cover</b> or <b>Thumbnail</b> under any photo below.</p>`);
+    const strip = $('#pick-strip'); if(strip){ strip.hidden = true; strip.innerHTML = ''; }
   }
   function photoMenu(i){
     $$('.ph-menu').forEach(m => m.remove()); $$('.ph-item.has-menu').forEach(x => x.classList.remove('has-menu'));
@@ -883,8 +878,6 @@
     const o = suggestions(e).list[i], c = isCoverPh(e, p), t = !!(e.card_custom && e.card && (e.card.url === p.url || e.card.url === p.sm));
     fig.classList.add('has-menu'); fig.insertAdjacentHTML('beforeend', `<div class="ph-menu" role="menu" aria-label="Photo ${i + 1}">
       <p class="ph-menu-sug">${esc(sugText(o))}</p>
-      <button type="button" role="menuitem" data-action="pick-cover" data-i="${i}"${c ? ' disabled' : ''}>${c ? '✓ This is the cover' : 'Use as the cover'}</button>
-      <button type="button" role="menuitem" data-action="pick-thumb" data-i="${i}"${t ? ' disabled' : ''}>${t ? '✓ This is the thumbnail' : 'Use as the thumbnail'}</button>
       ${window.CRT_FOCUS ? `<button type="button" role="menuitem" data-action="ph-crop" data-i="${i}">Adjust crop…</button>` : ''}
       <a role="menuitem" href="${esc(p.url)}" target="_blank" rel="noopener">Open full size ↗</a></div>`);
     const first = fig.querySelector('.ph-menu button:not([disabled]),.ph-menu a'); if(first) first.focus();
@@ -1599,7 +1592,9 @@
     if($('#me-role')) $('#me-role').textContent = roleName(me.role);
     if($('#me-avatar')) $('#me-avatar').textContent = initials(me.name || me.email);
     show('view-app');
-    window.CRT_ADMIN = {sb, LIVE, me, isAdmin, toast, fail, esc, leads: () => leads, _leads: onLeadsChange};
+    window.CRT_ADMIN = {sb, LIVE, me, isAdmin, toast, fail, esc, leads: () => leads, _leads: onLeadsChange,
+      // work photos, for picking page covers in Content → Pages
+      works: () => Object.keys(content.case_studies || {}).filter(sl => content.case_studies[sl] && !content.case_studies[sl].deleted && content.case_studies[sl].published !== false).map(sl => { const e = content.case_studies[sl]; return {slug: sl, title: e.title || sl, photos: [...new Set([(e.cover || {}).url].concat((e.photos || []).map(p => p.url)).filter(Boolean).map(u => String(u).replace(/^(\.\.\/)+/, '/').replace(/^(?!https?:|\/|blob:|data:)/, '/')))]}; })};
     document.dispatchEvent(new CustomEvent('crt:ready'));
     try{ await loadAll(); }catch(e){ fail(e); }
     setInterval(async () => { if(document.hidden || openId) return; try{ leads = await api.leads(); renderLeads(); }catch(e){} }, 60000);

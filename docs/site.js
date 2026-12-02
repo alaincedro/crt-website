@@ -1,3 +1,5 @@
+// Supabase headers: the new publishable keys (sb_publishable_…) go on apikey only; the old JWT keys also on Authorization.
+function crtSbH(k){ return /^sb_/.test(k || '') ? {'apikey': k} : {'apikey': k, 'Authorization': 'Bearer ' + k}; }
 // WhatsApp links: phones open the app via wa.me; computers go straight to WhatsApp Web in a new tab,
 // skipping the api.whatsapp.com share page (which can ask visitors to update their browser).
 let CRT_WA = '250796356035';
@@ -53,7 +55,7 @@ window.crtPrices = (function(){
   // 2) the live copy
   const CFG = window.CRT_CONFIG || {};
   if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
-    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(price_map,prices_v2)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(price_map,prices_v2)', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : []).then(rows => {
         const c = {}; (rows || []).forEach(r => { c[r.key] = r.value; });
         let m = c.price_map || null;
@@ -116,6 +118,7 @@ window.crtCMS = (function(){
       root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/index.html">Book any package ›</a></p>');
       const n = c => show.filter(o => c === 'all' || o.cat === c).length;
       root.querySelectorAll('[data-filter]').forEach(t => { const b = t.querySelector('b'); if(b) b.textContent = n(t.dataset.filter); t.hidden = t.dataset.filter !== 'all' && !n(t.dataset.filter); });
+      const fr = root.closest('[data-offer-filter]'); if(fr) fr.classList.add('cms-ready');
       const cur = root.querySelector('[data-filter][aria-selected="true"]');
       if(cur && cur.dataset.filter !== 'all') root.querySelectorAll('article[data-cat]').forEach(a => { a.hidden = a.dataset.cat !== cur.dataset.filter; });
     }
@@ -209,30 +212,72 @@ window.crtCMS = (function(){
   // ---- the offer bar, under the header like apple.com's ribbon: an offer set to “Show in the bar” (the one for this
   // section first), otherwise the dashboard's announcement. It can't be closed and scrolls away with the page.
   // Only pages that carry a bar slot (.announcement in the HTML) show it; booking pages and offer pages don't.
+  // Offer bar (2026-12-02, Alain): the home page shows the main offer; every other page shows an offer from its own
+  // section (business / events / weddings, from the page or the work's path), never another section's. No offer in the
+  // section = no bar. The Offers page has none (it lists them all); Print shows one only if a print offer exists.
+  // a work page's section, read once before the work template redraws the page (it replaces the embedded data)
+  const CASE_CAT = (() => { try{ return ((JSON.parse((document.getElementById('case3-data') || {}).textContent || '{}').case) || {}).category || ''; }catch(e){ return ''; } })();
+  function barSection(p){
+    p = p || path;
+    if(/^\/offers\b|^\/offer-|^\/book\b|^\/call\b/.test(p)) return 'none';
+    if(/^\/print\b/.test(p)) return 'print';
+    if(/^\/work-|^\/case\b/.test(p)){   // a work page: its own section, from the work's data
+      const c = CASE_CAT; if(c) return ['business', 'events', 'weddings'].includes(c) ? c : 'none';
+    }
+    if(/wedding|bridal|proposal/.test(p)) return 'weddings';
+    if(/event|conference|workshop|summer-camp|leadership|agents-day|year-end|aerobics|karibeau/.test(p)) return 'events';
+    if(/business|commercial|brand|web-digital|social-media/.test(p)) return 'business';
+    return '';   // home and pages outside the sections: the main offer
+  }
+  function barOffer(l, sec){
+    if(sec === 'none') return null;
+    const flagged = l.filter(o => o.bar);
+    if(!sec) return flagged[0] || null;
+    return flagged.find(o => o.cat === sec) || l.find(o => o.cat === sec) || null;
+  }
   function bar(){
     const header = document.querySelector('.site-header'), slot = document.querySelector('.announcement');
     const old = document.querySelector('.offer-bar');
-    let text = '', href = '', link = '', track = 'bar_offer';
+    let name = '', text = '', href = '', link = '', track = 'bar_offer';
     if(header && slot){
-      const l = liveOffers() || [];
-      const sec = /wedding/.test(path) ? 'weddings' : /event/.test(path) ? 'events' : /business|commercial|brand|web-digital|social-media/.test(path) ? 'business' : '';
-      const pick = l.filter(o => o.bar), o = pick.find(x => x.cat === sec) || pick[0];
+      const sec = barSection(), o = barOffer(liveOffers() || [], sec);
       const A = window.CRT_ANNOUNCE;
       if(o){
-        text = o.bar_text || o.title; href = url(pageOf(o));
+        name = o.title || ''; text = o.bar_text && o.bar_text !== o.title ? o.bar_text : ''; href = url(pageOf(o));
         link = o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : String(o.cta || 'See the offer').replace(/\s*[→›]\s*$/, '');
-      } else if(A && A.on !== false && String(A.text || '').trim()){
+      } else if(!sec && A && A.on !== false && String(A.text || '').trim()){
         text = String(A.text).trim().slice(0, 120); track = 'bar_announcement';
         href = String(A.href || '').trim(); if(href && !/^(https?:\/\/|\/)/i.test(href)) href = '/' + href.replace(/^\.?\//, '');
         link = href ? String(A.link || 'See more').trim().slice(0, 40) : '';
       }
     }
-    if(!text){ if(old) old.remove(); return; }
+    if(!name && !text){ if(old) old.remove(); return; }
     const el = old || document.createElement('div');
     el.className = 'offer-bar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Offer');
-    el.innerHTML = `<p><span>${esc(text)}</span>${link ? ` <a href="${esc(href)}" data-track="${track}">${esc(link)} <i aria-hidden="true">›</i></a>` : ''}</p>`;
+    el.innerHTML = `<p>${name ? `<strong>${esc(name)}</strong>` : ''}${text ? `<span>${esc(text)}</span>` : ''}${link ? `<a href="${esc(href)}" data-track="${track}">${esc(link)}<i aria-hidden="true"> ›</i></a>` : ''}</p>`;
     if(!old) header.after(el);
   }
+
+  // Book page, one screen (2026-12-02, Alain: "way simpler … the booking can be done without scrolling"):
+  // the extras of each service fold behind "Add extras (optional)"; the layout itself is in site.css (v48).
+  function bookFold(){
+    // fields the page fills in itself stay in the form (they go with the message) but out of sight
+    const f = document.querySelector('[data-book-form]');
+    if(f){ const t = f.querySelector('textarea[name="details"]'), dt = f.querySelector('input[name="date"]');
+      if(t && t.closest('.field')) t.closest('.field').classList.add('bk-auto');
+      if(dt && dt.closest('.field') && document.querySelector('[data-book] .cms-date')) dt.closest('.field').classList.add('bk-auto'); }
+    document.querySelectorAll('.bk-group').forEach(g => {
+      const steps = [...g.querySelectorAll(':scope > section.bk-step')];
+      const ex = steps.find((st, i) => i > 0 && !st.classList.contains('bk-offers') && st.querySelector('.bk-x'));
+      if(!ex || ex.closest('details')) return;
+      const d = document.createElement('details'); d.className = 'bk-more';
+      const n = ex.querySelectorAll('.bk-opt:not([hidden])').length;
+      d.innerHTML = `<summary>Add extras <span>optional${n ? ' · ' + n + ' available' : ''}</span></summary>`;
+      ex.parentNode.insertBefore(d, ex); d.appendChild(ex);
+      d.addEventListener('toggle', () => { if(d.open) d.scrollIntoView({block: 'nearest', behavior: 'smooth'}); });
+    });
+  }
+  if(document.querySelector('[data-book]')){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bookFold); else bookFold(); setTimeout(bookFold, 1500); }
 
   // ---- packages and extras: the Book page
   function packages(){
@@ -362,6 +407,8 @@ window.crtCMS = (function(){
     set('meta[name="description"]', 'content', m.desc); set('meta[property="og:description"]', 'content', m.desc); set('meta[name="twitter:description"]', 'content', m.desc);
     set('meta[property="og:title"]', 'content', m.title); set('meta[name="twitter:title"]', 'content', m.title);
     if(m.image){ const abs = /^https?:/.test(m.image) ? m.image : 'https://crt.rw' + m.image; set('meta[property="og:image"]', 'content', abs); set('meta[name="twitter:image"]', 'content', abs); }
+    // the page's cover photo chosen in Content → Pages (works, offers and home keep their own)
+    if(m.cover && !/^\/(work-|offer-)/.test(path) && path !== '/'){ const ci = document.querySelector('main>section.cv .cv-pic img'); if(ci && ci.getAttribute('src') !== m.cover){ ci.removeAttribute('srcset'); ci.removeAttribute('sizes'); ci.src = m.cover; } }
   }
 
   function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
@@ -369,7 +416,7 @@ window.crtCMS = (function(){
   try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
   if(pub || PREVIEW) done();
   if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
-    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(' + COLS.map(c => 'cms_' + c).join(',') + ')', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+    fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(' + COLS.map(c => 'cms_' + c).join(',') + ')', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => {
         const next = {}; (rows || []).forEach(r => { if(r.value && Array.isArray(r.value.items)) next[r.key.slice(4)] = {items: r.value.items}; });
         const changed = JSON.stringify(next) !== JSON.stringify(pub || {});
@@ -475,11 +522,11 @@ window.crtCMS = (function(){
   // file (01.webp, 01-800.webp). "at" holds a different crop for one place where the photo appears.
   const PLACES = window.CRT_PLACES = [
     ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot'],
-    ['svcover', '.sv-hero-img'],
+    ['cover', '.cs3-hero .cv-pic,.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
+    ['svcover', '.cv-pic,.sv-hero-img,.op-hero'],
     ['tiles', '.hp-img,.hero-paths'],
     ['carousel', '.hx-img,.sw-img,.sw-row'],
     ['cards', '.wk-img,.svc-img,.gd-pic,.bento-tile,.lp-work-tile,.path-img'],
-    ['cover', '.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
     ['more', '.cs2-more-img,.cs2-next-img,.lp-case-img'],
     ['offers', '.offer2-cover,.offer-art,.spot-art,.deal-img,.offer2-proof'],
     ['tour', '.pt-index-img'],
@@ -553,7 +600,7 @@ window.crtCMS = (function(){
   window.addEventListener('load', () => setTimeout(again, 1600));
   if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
     fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(page_edits,site_settings,client_logos,client_list,work_categories,photo_focus)',
-      {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+      {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : null)
       .then(rows => {
         if(!rows) return;
@@ -744,7 +791,7 @@ document.addEventListener('click', e => {
       try{
         return fetch(CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/leads', {
           method:'POST', keepalive:true,
-          headers:{'apikey':CFG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+CFG.SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+          headers:{...crtSbH(CFG.SUPABASE_ANON_KEY),'Content-Type':'application/json','Prefer':'return=minimal'},
           body: JSON.stringify({
             name: cut(data.get('name'),120) || 'Unknown', contact: cut(data.get('contact'),160) || 'Unknown',
             service: cut(service,120), offer: cut(offer,120), event_date: cut(data.get('date'),120),
@@ -823,7 +870,10 @@ document.addEventListener('click', e => {
     const oldWa = document.querySelector('.whatsapp-float');
     const hasForm = !!document.getElementById('inquiry');
     const bar = document.createElement('div');
-    bar.className = 'action-bar' + (document.querySelector('.hero-paths,.wd-hero,.ts-hero') ? ' is-hidden' : '');
+    // The page cover (first section of main) owns the first screen: the bar waits until it has scrolled away.
+    const COVER_Q = 'main > section:first-of-type, main > header:first-child';
+    let cover = document.querySelector(COVER_Q);
+    bar.className = 'action-bar' + (cover || document.querySelector('.hero-paths,.wd-hero,.ts-hero') ? ' is-hidden' : '');
     const ask = document.createElement('a');
     ask.className = 'action-ask';
     ask.href = oldWa ? oldWa.href : 'https://wa.me/250796356035';
@@ -865,14 +915,17 @@ document.addEventListener('click', e => {
     document.querySelectorAll('.mobile-booking,.whatsapp-float').forEach(el=>el.remove());
     document.body.classList.add('has-action-bar');
     // Get out of the way when the form, the footer or the home hero tiles are on screen.
-    const targets = [document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
+    const targets = [cover, document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
     if('IntersectionObserver' in window && targets.length){
       const seen = new Set();
       const io = new IntersectionObserver(entries=>{
-        entries.forEach(e=>e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+        entries.forEach(e=>(e.isIntersecting && (e.target !== cover || e.intersectionRect.height > 80)) ? seen.add(e.target) : seen.delete(e.target));
         bar.classList.toggle('is-hidden', seen.size > 0);
-      }, {threshold: 0.15});
+      }, {threshold: [0, 0.15, 0.3, 0.6, 1]});
       targets.forEach(t=>io.observe(t));
+      // Work pages draw their cover after this runs: follow the new one.
+      const recover = () => { const c = document.querySelector(COVER_Q); if(!c || c === cover) return; if(cover){ io.unobserve(cover); seen.delete(cover); } cover = c; io.observe(c); };
+      window.addEventListener('load', recover); setTimeout(recover, 1200); document.addEventListener('crt:content', recover);
     }
   })();
 
@@ -901,21 +954,16 @@ document.addEventListener('click', e => {
   })();
 
   // ---------------------------------------------------------------
-  // Main menu: audience-led top bar; every item opens an Apple-style panel (Explore / Book / More).
+  // Main menu: a plain row of links (2026-12-02). The panel code below only runs if PANELS gets a key again.
   // To change a panel, edit APPLE below. Company pages (About, reviews, guides) live in the footer.
   // ---------------------------------------------------------------
   (function(){
     const nav = document.querySelector('.nav-links'), header = document.querySelector('.site-header');
     if(!nav || !header) return;
   // Menu labels; the columns of each panel are in APPLE below (one place to edit the menu)
-  const PANELS = {
-      business: { label: 'For Businesses', all: ['All business services','/business/'] },
-      events: { label: 'Event Coverage', all: ['Events overview','/events/'] },
-      weddings: { label: 'Weddings', all: ['Weddings overview','/weddings/'] },
-      work: { label: 'Our Work', all: ['All work','/work/'] },
-      offers: { label: 'Offers', all: ['All offers','/offers/'] },
-      print: { label: 'Print', all: ['All print','/print/'] }
-    };
+  // 2026-12-02 (Alain): no mega menu. Every item is a plain link to its page (like 250brands.com); the service
+  // pages are listed on /business and in the footer, the offer pages on /offers. Add a key here only to bring a panel back.
+  const PANELS = {}   // Weddings, Our Work and Print are plain links: each leads to one page (2026-12-02, one link per page)
     const esc = s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
     const KEYS = {'/business':'business','/events':'events','/weddings':'weddings','/work':'work','/offers':'offers','/print':'print'};
     const here = pageKey(location.href) || '';
@@ -933,7 +981,6 @@ document.addEventListener('click', e => {
       sub.className = 'mm-sub'; sub.id = 'mm-sub-' + key; sub.hidden = true;
       a.replaceWith(b, sub); triggers.push(b);
     });
-    if(!triggers.length) return;
     // Desktop: centre the menu in the free space between the logo and the buttons (their widths differ)
     const brand = header.querySelector('.brand');
     const balance = ()=>{
@@ -949,6 +996,7 @@ document.addEventListener('click', e => {
     balance(); window.addEventListener('resize', balance, {passive:true}); window.addEventListener('load', balance);
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(balance);
     new MutationObserver(balance).observe(nav, {subtree:true, attributes:true, attributeFilter:['hidden']});
+    if(!triggers.length) return;   // plain links: no panel to build
     const panel = document.createElement('div');
     panel.className = 'mm-panel';
     // v10.2 Apple-style panels: a big-link column ("Explore ..."), small link columns, no icons or photos.
@@ -959,32 +1007,19 @@ document.addEventListener('click', e => {
     // 2026-12-02 (Alain): only what each menu needs. One "Explore" list of the pages, one way to book.
     // Links that repeat another menu (case studies, print, offers) or point inside a page are gone;
     // the ones still worth having (price comparisons, single wedding days) live in the footer.
+    // 2026-12-02 (Alain): one link per page across the menu and the footer. The menu holds the main pages; booking,
+    // the free call, price guides and the rest live once, in the footer (and the floating Book/Call bar).
     const APPLE = {
       business: [
-        ['Explore Business', [['All business services','/business/'],['Photo & video','/commercial-photography-video/'],['Branding & design','/branding-graphic-design/'],['Websites','/web-digital/'],['Social media content','/social-media-content/']]],
-        ['Book for business', [['Book','/book/?s=business'],['Book a 20-minute call',CALL]]]
+        ['Explore Business', [['All business services','/business/'],['Photo & video','/commercial-photography-video/'],['Branding & design','/branding-graphic-design/'],['Websites','/web-digital/'],['Social media content','/social-media-content/']]]
       ],
       events: [
-        ['Explore Events', [['Events overview','/events/'],['Event coverage packages','/events/#packages'],['Event + social bundle','/offer-event-social-bundle/']]],
-        ['Book an event', [['Book','/book/?s=events'],['Book a 20-minute call',CALL]]]
-      ],
-      weddings: [
-        ['Explore Weddings', [['Weddings overview','/weddings/'],['Wedding packages','/weddings/#packages'],['Book early, save 30%','/offer-wedding-early-booking/']]],
-        ['Book your wedding', [['Book','/book/?s=weddings'],['Book a 20-minute call',CALL]]]
-      ],
-      work: [
-        ['Explore Our Work', [['All work','/work/'],['For businesses','/work/#business'],['Events','/work/#events'],['Weddings','/work/#weddings']]],
-        ['Start your project', [['Book a project','/book/']]]
+        ['Explore Events', [['Events overview','/events/'],['Event + social bundle','/offer-event-social-bundle/']]]
       ],
       offers: [
         ['Explore Offers', [['All offers','/offers/']]],
-        ['For businesses', [['All business offers','/offers/#business'],['Launch bundle','/offer-launch-bundle/'],['Brand starter kit','/offer-brand-starter-kit/'],['Content session','/offer-commercial-content-session/'],['Website launch','/offer-website-launch/'],['Monthly content plan','/offer-monthly-content/']]],
-        ['For events', [['All event offers','/offers/#events'],['Event + social bundle','/offer-event-social-bundle/']]],
-        ['For weddings', [['All wedding offers','/offers/#weddings'],['Book early, save 30%','/offer-wedding-early-booking/']]]
-      ],
-      print: [
-        ['Explore Print', [['All print','/print/'],['Business print','/print/#business'],['Event print','/print/#events'],['Wedding print','/print/#weddings'],['Custom print','/print/#custom']]],
-        ['Order print', [['Chat about print on WhatsApp','https://wa.me/250796356035?text=Hi%20CRT%2C%20I%27d%20like%20to%20talk%20about%20print.'],['Book a 20-minute call',CALL]]]
+        ['For businesses', [['Launch bundle','/offer-launch-bundle/'],['Brand starter kit','/offer-brand-starter-kit/'],['Website launch','/offer-website-launch/'],['Monthly content plan','/offer-monthly-content/']]],
+        ['For weddings', [['Book early, save 30%','/offer-wedding-early-booking/']]]
       ]
     };
     const alink = ([n,h,note])=>`<a class="mm-link2" href="${u(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</a>`;
@@ -996,11 +1031,10 @@ document.addEventListener('click', e => {
       // one column per service category (Business, Events, Weddings), always all three; a category with no live
       // offer shows its packages instead, so the column still sells
       const CATS = [
-        ['business', 'For businesses', 'All business offers', [['Business packages','/business-photo-video-branding-prices-kigali/'],['Book for business','/book/?s=business']]],
-        ['events', 'For events', 'All event offers', [['Event coverage packages','/events/#packages'],['Check my date','/book/?s=events']]],
-        ['weddings', 'For weddings', 'All wedding offers', [['Wedding packages','/weddings/#packages'],['Check my date','/book/?s=weddings']]]];
+        ['business', 'For businesses'], ['events', 'For events'], ['weddings', 'For weddings']];
       const cat = o => CATS.some(c => c[0] === o.cat) ? o.cat : 'business';
-      APPLE.offers = [['Explore Offers', [['All offers','/offers/']]], ...CATS.map(([k, h, all, none]) => { const l = m.filter(o => cat(o) === k); return [h, l.length ? [[all, '/offers/#' + k], ...l.map(o => [o.title, pg(o)])] : none]; })];
+      const seen = new Set(['/offers/', '/events/', '/weddings/', '/business/', '/offer-event-social-bundle/']);   // pages the menu already links
+      APPLE.offers = [['Explore Offers', [['All offers','/offers/']]], ...CATS.map(([k, h]) => [h, m.filter(o => cat(o) === k).map(o => [o.title, pg(o)]).filter(([, href]) => { const p = String(href).split('#')[0].split('?')[0]; if(seen.has(p)) return false; seen.add(p); return true; })]).filter(([, l]) => l.length)];
     };
     fromCMS();
     // Work menu (2026-12-02): the Work page only filters by who it was for, so the menu links to those four tabs.
@@ -1117,8 +1151,80 @@ document.addEventListener('click', e => {
     desk.addEventListener && desk.addEventListener('change', hide);
   })();
 
+  // One cover template for every page except home (2026-12-02, Alain: "sizes and templates 100% similar").
+  // Whatever a page's cover markup, it is rebuilt into the same parts, in the same order:
+  //   label · headline · lead · detail line · buttons (main + one outlined) | one 4:3 photo.
+  // Text links become the outlined button; extras that fit no part are left out. Pages without a photo get one below.
+  const COVER_PICS = {
+    '/business/': '/assets/work/cases/oryx-energies/03.webp', '/events/': '/assets/work/cases/old-mutual/03.webp',
+    '/work/': '/assets/work/cases/tr5-resort/01.webp', '/guides/': '/assets/work/cases/terrassa-wines/01.webp',
+    '/business-photo-video-branding-prices-kigali/': '/assets/work/cases/digital-axis/02.webp',
+    '/event-photography-prices-kigali/': '/assets/work/cases/sanlam-allianz-agents-day/05.webp',
+    '/wedding-photography-prices-kigali/': '/assets/work/cases/wedding-mirindi-ange/cover.webp',
+    '/review/': '/assets/work/cases/eloge-alice/cover.webp', '/offers/': '/assets/work/cases/six-figure-club/01.webp',
+    '/print/': '/assets/work/cases/rwanda-mining-week/site-booth.webp', '/privacy/': '/assets/md/workshop.webp', '/terms/': '/assets/md/workshop.webp'};
+  const COVER_SEL = 'main>section.page-hero, main>section.landing-hero, main>section.sv-hero, main>section.ab2-hero, main>section.st-head, main>section.legal-hero, main>section.op-hero, main>section.cs3-hero';
+  const cleanLabel = t => String(t || '').replace(/[›→↗»]/g, '').replace(/\s+/g, ' ').trim();
+  function asButton(a, primary){
+    if(!a) return null;
+    const b = document.createElement('a');
+    b.className = 'btn' + (primary ? '' : ' secondary');
+    b.href = a.getAttribute('href') || '#';
+    ['target', 'rel', 'data-track', 'data-shop-jump'].forEach(k => { if(a.hasAttribute(k)) b.setAttribute(k, a.getAttribute(k)); });
+    const strong = a.querySelector('b');
+    b.textContent = cleanLabel(strong ? strong.textContent : a.textContent);
+    return b;
+  }
+  function coverTemplate(sec){
+    if(!sec || sec.classList.contains('cv')) return;
+    const q = s => sec.querySelector(s), h1 = q('h1');
+    if(!h1){ sec.classList.add('cv-skip'); return; }
+    h1.style.removeProperty('font-size');
+    const label = q('.cs3-client, .ab2-kicker, .offer-page-badge, .legal-switch');
+    const lead = q('.cs3-lead, .ab2-lead, .st-sub, .ts-top > p, p.lead');
+    const meta = q('.sv-price, .ts-facts, .legal-meta, .proof-note');
+    const links = [...sec.querySelectorAll('a.btn, .sv-more, .ts-ghost, .call-link:not([hidden]), .st-help a')].filter(a => !a.closest('.legal-switch, .wd-hero-art, .ab2-mosaic, .cs3-cover'));
+    const main = links.find(a => a.classList.contains('btn') && !a.classList.contains('secondary')) || links[0];
+    const second = links.find(a => a !== main && (a.classList.contains('btn') ? a.classList.contains('secondary') : true));
+    let img = q('.sv-hero-img img, .wd-shot-main img, .cs3-cover img, .ab2-tile img') || (sec.classList.contains('op-hero') ? q(':scope > img') : null);
+    const path = (location.pathname.replace(/index\.html$/, '') || '/');
+    let own = (document.querySelector('meta[name="crt-cover"]') || {}).content || ''; try{ const l = window.crtCMS && window.crtCMS.items && window.crtCMS.items('seo'); const m = l && l.find(x => (x.path || '').replace(/\/?$/, '/') === path); if(m && m.cover && !/^\/(work-|offer-)/.test(path)) own = m.cover; }catch(e){}
+    if(own && img){ img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = own; }
+    if(!img){ const src = own || COVER_PICS[path]; if(src){ img = document.createElement('img'); img.src = src; img.alt = ''; img.decoding = 'async'; } }
+    const text = document.createElement('div'); text.className = 'cv-text';
+    if(label){ label.classList.add('cv-label'); text.appendChild(label); }
+    text.appendChild(h1);
+    if(lead){ lead.classList.add('cv-lead'); text.appendChild(lead); }
+    if(meta){ meta.classList.add('cv-meta'); text.appendChild(meta); }
+    const btns = [asButton(main, true), asButton(second, false)].filter(Boolean);
+    if(btns.length){ const row = document.createElement('div'); row.className = 'cv-actions'; btns.forEach(b => row.appendChild(b)); text.appendChild(row); }
+    const pic = document.createElement('figure'); pic.className = 'cv-pic';
+    if(img){ img.removeAttribute('loading'); img.removeAttribute('style'); img.setAttribute('fetchpriority', 'high'); pic.appendChild(img); }
+    sec.textContent = ''; sec.appendChild(text); if(img) sec.appendChild(pic);
+    sec.classList.add('cv'); if(!img) sec.classList.add('cv-nopic');
+  }
+  window.crtCoverTemplate = coverTemplate;
+  document.querySelectorAll(COVER_SEL).forEach(coverTemplate);
+  document.addEventListener('crt:case-drawn', () => coverTemplate(document.querySelector('main>section.cs3-hero')));
+
+  // Brand accent (2026-12-02, like 250brands): the last word of each cover headline in the accent colour
+  const accentWord = h => {
+    if(!h || h.querySelector('em') || [...h.childNodes].some(n => n.nodeType !== 3)) return;
+    const t = h.textContent.replace(/\s+$/, ''), i = t.lastIndexOf(' ');
+    if(i < 1) return;
+    h.textContent = t.slice(0, i + 1); const em = document.createElement('em'); em.className = 'acc'; em.textContent = t.slice(i + 1); h.appendChild(em);
+  };
+  window.crtAccentWord = accentWord;
+  document.querySelectorAll('main>section.page-hero h1, main>section.landing-hero h1, main>section.sv-hero h1, main>section.gd-hero h1, main>section.ab2-hero h1, main>section.st-head h1, main>section.legal-hero h1, main>section.op-hero h1').forEach(h => {
+    if(h.querySelector('em') || [...h.childNodes].some(n => n.nodeType !== 3)) return;
+    const t = h.textContent.replace(/\s+$/, ''), i = t.lastIndexOf(' ');
+    if(i < 1) return;
+    h.textContent = t.slice(0, i + 1); const em = document.createElement('em'); em.className = 'acc'; em.textContent = t.slice(i + 1); h.appendChild(em);
+  });
+
   // Breadcrumb at the foot of every page, like apple.com ("Apple > Mac > MacBook Air")
   (function(){
+    return;   // removed 2026-12-02: the row repeated menu links (one link per page)
     const f = document.querySelector('footer.footer'); if(!f || f.querySelector('.crumbs')) return;
     const path = (pageKey(location.href) || '/').replace(/\/index\.html$/, '').replace(/\/$/, '') || '/';
     const seg = path.split('/')[1] || '';
@@ -1163,7 +1269,7 @@ document.addEventListener('click', e => {
     const BASE = {basic:1200000, standard:2000000, premium:3000000, vip:4500000};
     const fmt = n => Number(n).toLocaleString('en-US');
     const url = CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/site_content?select=key,value';
-    fetch(url, {headers:{'apikey':CFG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+CFG.SUPABASE_ANON_KEY}})
+    fetch(url, {headers:{...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : [])
       .then(rows => {
         const c = {}; (rows||[]).forEach(r => { c[r.key] = r.value; });
@@ -1229,7 +1335,7 @@ document.addEventListener('click', e => {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const safeUrl = u => { try{ const x = new URL(u, location.href); return (x.protocol === 'https:' || x.origin === location.origin) ? x.href : ''; }catch(e){ return ''; } };
     const T = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 900);
-    const CAT = {business: ['Business', '/business'], events: ['Events', '/events'], weddings: ['Weddings', '/weddings']};
+    const CAT = {business: ['Business', '/business'], events: ['Events', '/events'], weddings: ['Weddings', '/weddings'], photoshoots: ['Photoshoots', '/work/#photoshoots']};
     let seedAll = null, workCats = {services: [], industries: []};
     fetch(u('/data/work-categories.json')).then(r => r.ok ? r.json() : null).then(w => { if(w && !(workCats.services || []).length){ workCats = w; if(lastDraw) render(...lastDraw); } }).catch(() => {});
     let lastDraw = null;
@@ -1330,11 +1436,13 @@ document.addEventListener('click', e => {
       brand:   {steps: ['The challenge', 'The idea', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'In motion.', fit: 'contain', designsFirst: true},
       social:  {steps: ['The challenge', 'The system', 'What we deliver'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: true, film: 'Reels.', fit: 'feed', reels: true},
       web:     {steps: ['The challenge', 'What we built', 'What’s on the site'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'Walk-through.', fit: 'contain'},
+      shoot:   {steps: ['The idea', 'How we shot it', 'What they received'], facts: ['Client', 'Where', 'When', 'Coverage'], filmFirst: false, film: 'In motion.', fit: 'cover'},
       photo:   {steps: ['The challenge', 'What we did', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'Watch it in motion.', fit: 'cover'}
     };
     function kindOf(c){
       const s0 = (Array.isArray(c.services) && c.services[0]) || '';
       if(c.category === 'weddings') return 'wedding';
+      if(c.category === 'photoshoots') return 'shoot';
       if(s0 === 'branding' || s0 === 'graphic-design') return 'brand';
       if(s0 === 'social') return 'social';
       if(s0 === 'web') return 'web';
@@ -1454,9 +1562,9 @@ document.addEventListener('click', e => {
         photography: ['Content session', 'From 400,000 RWF', 'business', 'content-session'], film: ['Content session', 'From 400,000 RWF', 'business', 'content-session'],
         branding: ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'], 'graphic-design': ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'],
         social: ['Social media', 'From 500,000 RWF / month', 'business', 'social-starter'], web: ['Website launch', 'From 600,000 RWF', 'business', 'website']};
-      const off = c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
+      const off = c.category === 'photoshoots' ? ['Book a photoshoot', '', 'custom', ''] : c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
       const bookUrl = u('/book/') + '?s=' + off[2] + (off[3] ? '&p=' + off[3] : '');
-      const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p><p class="cs3-card-p">${esc(off[1])}</p>
+      const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p>${off[1] ? `<p class="cs3-card-p">${esc(off[1])}</p>` : ''}
         <a class="btn" href="${esc(bookUrl)}" data-track="case_card_book">Book</a><a class="btn secondary" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
         <p class="cs3-card-s">Your exact price in writing, usually within 2 hours. Nothing is booked until you confirm.</p><a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
@@ -1481,6 +1589,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
   <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`;
       if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
       main.classList.add('is-drawn');
+      if(window.crtAccentWord) window.crtAccentWord(main.querySelector('.cs3-hero h1'));
       justifyAll();
       const dsc = main.querySelector('.cs3-desc'); if(dsc){ const inn = dsc.querySelector('.cs3-desc-in'), mb = dsc.querySelector('.cs3-desc-more');
         requestAnimationFrame(() => { if(inn.scrollHeight > inn.clientHeight + 4) mb.hidden = false; });
@@ -1505,6 +1614,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
     let jT; window.addEventListener('resize', () => { clearTimeout(jT); jT = setTimeout(() => { if([...main.querySelectorAll('.pt-just')].some(b => Math.abs((+b.dataset.w || 0) - b.clientWidth) > 8)) justifyAll(); }, 150); });
     // Work headlines always sit on two lines: start from the site's headline size and step down until they fit.
     function fitHeadline(){
+      return;   // 2026-12-02: one headline size on every cover (the template allows three lines)
       const h = main.querySelector('.cs3-hero h1'); if(!h) return;
       h.style.removeProperty('font-size');
       const lh = () => parseFloat(getComputedStyle(h).lineHeight) || parseFloat(getComputedStyle(h).fontSize) * 1.05;
@@ -1534,7 +1644,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
     const COPY_KEYS = ['title', 'category', 'kicker', 'headline', 'summary', 'card_line', 'brief', 'approach', 'results', 'gallery_title'];
     function withCopy(c, cp, own){
       const x = cp && cp.cases && cp.cases[slug];
-      if(!c || !x || (+((own || {}).copy_rev) || 0) >= (+cp.rev || 0)) return c;
+      if(!c || !x || (+((own || {}).copy_rev) || 0) >= (+x.rev || +cp.rev || 0)) return c;
       const o = Object.assign({}, c);
       COPY_KEYS.forEach(k => { if(x[k] !== undefined) o[k] = x[k]; });
       if(x.facts) o.facts = Object.assign({}, c.facts || {}, x.facts);
@@ -1552,7 +1662,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
       let live = null;
       if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
         try{
-          const r = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}});
+          const r = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}});
           const rows = r.ok ? await r.json() : [], by = k => ((rows || []).find(x => x.key === k) || {}).value;
           live = by('case_studies') || null; if(by('work_categories')) workCats = by('work_categories');
         }catch(e){}
@@ -1755,8 +1865,8 @@ window.workTypes = function(services, industries, group, kicker){
   const ind = say.querySelector('select[data-dim="s"]');
   const countEl = document.querySelector('[data-wk-count]'), empty = document.querySelector('[data-wk-empty]');
   const topReset = document.querySelector('.wk-meta [data-wk-reset]');
-  const TYPES = ['photo-video', 'branding-design', 'event-branding', 'social', 'web'], AUD = ['business', 'events', 'weddings'];
-  const ALIAS = {photography: 'photo-video', film: 'photo-video', commercial: 'photo-video', branding: 'branding-design', 'graphic-design': 'branding-design', design: 'branding-design', websites: 'web', 'social-media': 'social', 'wk-business': 'business', 'wk-events': 'events', 'wk-weddings': 'weddings', all: ''};
+  const TYPES = ['photo-video', 'branding-design', 'event-branding', 'social', 'web'], AUD = ['business', 'events', 'weddings', 'photoshoots'];
+  const ALIAS = {photography: 'photo-video', film: 'photo-video', commercial: 'photo-video', branding: 'branding-design', 'graphic-design': 'branding-design', design: 'branding-design', websites: 'web', 'social-media': 'social', 'wk-business': 'business', 'wk-events': 'events', 'wk-weddings': 'weddings', 'wk-photoshoots': 'photoshoots', all: ''};
   let cards = [], st = {a: '', t: '', s: ''};
   const key = c => c.dataset.slug || c.getAttribute('href');
   const uniq = list => new Set(list.map(key)).size;   // a work shown in two groups counts once
@@ -1816,11 +1926,18 @@ window.workTypes = function(services, industries, group, kicker){
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safe = x => { try{ const z = new URL(x, location.href); return (z.protocol === 'https:' || z.origin === location.origin) ? z.href : ''; }catch(e){ return ''; } };
   const okId = v => /^[a-z0-9-]{1,40}$/.test(v);
-  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
-    .then(r => r.ok ? r.json() : []).then(rows => {
+  const copyP = fetch(new URL('../data/case-copy.json', location.href).href, {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
+    .then(r => r.ok ? r.json() : []).then(async rows => {
       const by = k => ((rows || []).find(x => x.key === k) || {}).value;
       const live = by('case_studies'), cats = by('work_categories');
       if(!live && !cats) return;
+      // a newer copy round can move a work to another section (e.g. Photoshoots) before the dashboard is opened
+      const cp = await copyP;
+      if(live && cp && cp.cases) Object.keys(cp.cases).forEach(sl => { const e = live[sl], x = cp.cases[sl];
+        if(!e || !x.category || (+e.copy_rev || 0) >= (+x.rev || +cp.rev || 0) || e.category === x.category) return;
+        const old = e.category; e.category = x.category;
+        e.sections = (Array.isArray(e.sections) ? e.sections : []).map(k => k === old ? x.category : k); });
       let changed = false;
       if(live){
         const slugOf = a => a.dataset.slug || (((a.getAttribute('href') || '').match(/(work-[\w-]+)\/index\.html|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || '');
@@ -2435,7 +2552,7 @@ document.querySelectorAll('[data-sw]').forEach(row => {
     // Saved in the dashboard (Content → Reviews, "Sent by clients"); the database also files it into the hello@ mailbox.
     const CFG = window.CRT_CONFIG || {}, cut = (v, n) => (v || '').toString().slice(0, n);
     const saved = (CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY) ? fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/leads', {method: 'POST', keepalive: true,
-      headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'},
+      headers: {...crtSbH(CFG.SUPABASE_ANON_KEY), 'Content-Type': 'application/json', 'Prefer': 'return=minimal'},
       body: JSON.stringify({name: cut(d.get('name'), 120) || 'Unknown', contact: 'Client review (no contact given)', service: 'Client review', offer: cut(d.get('publish'), 120),
         details: cut('Project: ' + (d.get('project') || '') + '\nRole: ' + (d.get('role') || '—') + '\nPublish: ' + (d.get('publish') || '') + '\n\n' + (d.get('review') || ''), 2000), page: '/review/', source: 'Review form'})
     }).then(r => r.ok).catch(() => false) : Promise.resolve(false);
@@ -2632,7 +2749,7 @@ window.crtCMS.after(function(){
     const im = a.querySelector('img'); if(!im || im.dataset.thumb === url) return;
     im.removeAttribute('srcset'); im.removeAttribute('sizes'); im.src = url; im.dataset.thumb = url; im.style.objectPosition = '50% 50%';
   }); };
-  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=value&key=eq.case_studies', {headers: {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY}})
+  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=value&key=eq.case_studies', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
     .then(r => r.ok ? r.json() : []).then(rows => {
       const live = rows && rows[0] && rows[0].value; if(!live) return;
       thumbs = {}; Object.keys(live).forEach(sl => { const e = live[sl]; if(e && e.card_custom && e.card && safe(e.card.url)) thumbs[sl] = safe(e.card.url); });
@@ -2710,7 +2827,7 @@ window.crtCMS.after(function(){
 (function(){
   const root = document.querySelector('[data-call]'); if(!root) return;
   const CFG = window.CRT_CONFIG || {}, LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY), API = LIVE ? CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1' : '';
-  const H = {'apikey': CFG.SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + CFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'};
+  const H = {...crtSbH(CFG.SUPABASE_ANON_KEY), 'Content-Type': 'application/json'};
   const DEF = {minutes: 20, notice_min: 120, days_ahead: 21, blocked: [], hours: {1: [['09:00', '17:00']], 2: [['09:00', '17:00']], 3: [['09:00', '17:00']], 4: [['09:00', '17:00']], 5: [['09:00', '17:00']], 6: [['10:00', '13:00']], 7: []}};
   const KGL = 2 * 36e5;   // Kigali is UTC+2 all year
   const $ = s => root.querySelector(s), step = n => root.querySelectorAll('[data-cl-step]').forEach(x => x.hidden = x.dataset.clStep !== n);

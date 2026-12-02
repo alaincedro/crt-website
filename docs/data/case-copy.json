@@ -272,6 +272,8 @@
    "gallery_title": "On stage and in the seats."
   },
   "work-thesis-defense-portraits": {
+   "category": "photoshoots",
+   "rev": 2,
    "kicker": "Graduation portraits",
    "headline": "The day you defend, remembered properly.",
    "summary": "Defending a thesis is a milestone. We photograph students on the day, on campus, in the library and with family and friends, including at the University of Rwanda.",
@@ -370,6 +372,8 @@
    "gallery_title": "One afternoon, every moment."
   },
   "work-alice-s-graduation": {
+   "category": "photoshoots",
+   "rev": 2,
    "kicker": "Graduation photography",
    "headline": "Graduation portraits with the colour turned up.",
    "summary": "Alice graduated, and wanted portraits as bold as the day. We photographed her in the park in her gown, then in a red dress with her graduate stole, cap in the air.",
@@ -384,6 +388,8 @@
    "gallery_title": "Red, green and a cap in the air."
   },
   "work-idra-s-pre-birthday-shoot": {
+   "category": "photoshoots",
+   "rev": 2,
    "kicker": "Birthday photoshoot",
    "headline": "A pre-birthday shoot in a sharp suit.",
    "summary": "Idra marked her birthday with a fashion-led shoot: an oversized blazer, a tie, sunglasses and a lot of attitude, photographed against brick walls and garden greens.",
@@ -420,6 +426,8 @@
    }
   },
   "work-alice-and-jessica-s-graduation": {
+   "category": "photoshoots",
+   "rev": 2,
    "kicker": "Graduation photography",
    "headline": "Two graduates, one front page.",
    "summary": "Alice and Jessica celebrated their graduation with a joint shoot, complete with a custom “Graduation News” front page, caps, gowns and the outfits underneath.",

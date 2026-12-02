@@ -218,7 +218,7 @@ export default {
     const raw = new Uint8Array(await new Response(message.raw).arrayBuffer());
     let s = ""; for (let i = 0; i < raw.length; i += 0x8000) s += String.fromCharCode(...raw.subarray(i, i + 0x8000));
     const r = await fetch(ENDPOINT, { method: "POST",
-      headers: { "Content-Type": "application/json", "x-crt-mail-secret": RECEIVING_KEY, Authorization: "Bearer " + PUBLIC_KEY, apikey: PUBLIC_KEY },
+      headers: { "Content-Type": "application/json", "x-crt-mail-secret": RECEIVING_KEY, apikey: PUBLIC_KEY, ...(/^sb_/.test(PUBLIC_KEY) ? {} : { Authorization: "Bearer " + PUBLIC_KEY }) },
       body: JSON.stringify({ to: message.to, from: message.from, raw: btoa(s) }) });
     if (r.status === 404) return message.setReject("No such mailbox at crt.rw");
     if (!r.ok) throw new Error("CRT mail store failed: " + r.status);

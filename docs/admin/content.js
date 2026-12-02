@@ -134,8 +134,8 @@
     const html =
       sect('', [['cms:overview', 'Overview', '', false, 'home']]) +
       sect('Sell', [cms('offers'), cms('packages'), ['prices', 'All prices', '', false, 'tag'], cms('availability'), cms('print')]) +
-      sect('Pages', [['page', 'Edit any page', '', dirty(), 'globe'], cms('hero')]) +
-      sect('Site', [['trust', 'Reviews & client logos', '', false, 'star'], ['site', 'Announcement bar', '', false, 'q'], cms('seo')]);
+      sect('Pages', [cms('seo'), ['page', 'Page words', '', dirty(), 'q'], cms('hero')]) +
+      sect('Site', [['trust', 'Reviews & client logos', '', false, 'star'], ['site', 'Announcement bar', '', false, 'q']]);
     if(!$('#ct-k', nav) && M) nav.insertAdjacentHTML('afterbegin', '<button type="button" class="ct-k" id="ct-k"><span>Find anything</span><kbd>⌘K</kbd></button>');
     let list = $('#ct-list', nav);
     if(!list){ nav.insertAdjacentHTML('beforeend', '<div id="ct-list"></div>'); list = $('#ct-list', nav); }

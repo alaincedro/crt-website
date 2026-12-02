@@ -7,9 +7,11 @@
 // Dashboard actions (signed in): send, file (short-lived link to an attachment), setup (main admin: receiving key + worker).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import PostalMime from "npm:postal-mime@2.2.7";
+// New Supabase secret/publishable keys first (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS); the old JWT keys as fallback.
+const crtKey = (kind: "secret" | "publishable"): string => { try { const m = JSON.parse(Deno.env.get(kind === "secret" ? "SUPABASE_SECRET_KEYS" : "SUPABASE_PUBLISHABLE_KEYS") || "{}"); const v = m.default || Object.values(m)[0]; if (v) return v as string; } catch (_) {} return Deno.env.get(kind === "secret" ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_ANON_KEY") || ""; };
 
 const DOMAIN = "crt.rw";
-const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const db = createClient(Deno.env.get("SUPABASE_URL")!, crtKey("secret"), { auth: { persistSession: false } });
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-crt-mail-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 let SECRETS: Record<string, string> = {};

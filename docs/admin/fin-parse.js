@@ -15,8 +15,8 @@
     ['bank', /\b(bank|bk|equity|i&m|im bank|access bank|ecobank|cogebanque|bpr|kcb|ncba|visa)\b/i],
     ['cash', /\b(cash|hand|in hand)\b/i],
   ];
-  const INCOME = /^\s*\+|\b(received|receive|got|income|deposit from|payment from|paid by|client paid|sold|invoice paid|advance from|deposit for)\b/i;
-  const EXPENSE = /^\s*-|\b(paid|pay|spent|spend|bought|buy|expense|cost|costs|purchase|purchased|gave|sent to|salary)\b/i;
+  const INCOME = /^\s*\+|\b(nakiriye|twakiriye|twishyuwe|nishyuwe|bishyuye|j'ai reçu|reçu|received|receive|got|income|deposit from|payment from|paid by|client paid|sold|invoice paid|advance from|deposit for)\b/i;
+  const EXPENSE = /^\s*-|\b(nishyuye|twishyuye|naishyuye|naguze|twaguze|natanze|twatanze|ndishyura|j'ai payé|payé|acheté|dépensé|paid|pay|spent|spend|bought|buy|expense|cost|costs|purchase|purchased|gave|sent to|salary)\b/i;
   const TRANSFER = /\b(moved|move|transfer|transferred|withdraw|withdrew|withdrawal|topped up|top up)\b/i;
 
   const iso = d => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
@@ -57,7 +57,7 @@
     (categories || []).forEach(c => {
       if(type && c.type !== type) return;
       String(c.keywords || '').split(',').map(k => k.trim().toLowerCase()).filter(Boolean).forEach(k => {
-        if(t.includes(' ' + k + ' ') || t.includes(' ' + k + 's ')){ if(k.length > bestLen){ best = c; bestLen = k.length; } }
+        if([' ', 's ', 'ing ', 'ed ', 'es '].some(e => t.includes(' ' + k + e))){ if(k.length > bestLen){ best = c; bestLen = k.length; } }
       });
     });
     return best;

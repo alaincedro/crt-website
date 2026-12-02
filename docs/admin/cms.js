@@ -101,10 +101,11 @@
       blank: () => ({page: '/', q: '', a: '', live: true})
     },
     seo: {
-      title: 'Search & sharing', one: 'page', group: 'Pages', icon: 'globe', fixed: true,
-      where: 'How each page looks on Google and when shared on WhatsApp. Changes show at once and are written into the pages at the next upload.', page: it => it && it.path || '/',
-      label: it => pageName(it.path), meta: it => it.title,
-      fields: [['path', 'Page', 'readonly'], ['title', 'Title', 'text', {req: 1, max: 60, soft: 1}], ['desc', 'Description', 'area', {max: 155, soft: 1}], ['image', 'Share picture', 'image', {hint: '1200×630. Shown when the link is shared on WhatsApp, Facebook or LinkedIn.'}], ['__seo']]
+      title: 'Pages', one: 'page', group: 'Pages', icon: 'globe', fixed: true,
+      where: 'Each page’s cover photo, its words, and how it looks on Google and WhatsApp. Pick a page on the left.', page: it => it && it.path || '/',
+      label: it => pageName(it.path), meta: it => (it.cover ? 'Own cover photo · ' : '') + 'crt.rw' + (it.path || '/'),
+      groupOf: it => pageGroup(it.path)[1], sortKey: it => pageGroup(it.path)[0] + String(100 + (Object.keys(PAGE_NAMES).indexOf(it.path) + 1 || 99)) + pageName(it.path).toLowerCase(),
+      fields: [['path', 'Page', 'readonly'], ['cover', 'Cover photo', 'cover'], ['Google and sharing'], ['title', 'Title', 'text', {req: 1, max: 60, soft: 1}], ['desc', 'Description', 'area', {max: 155, soft: 1}], ['image', 'Share picture', 'image', {hint: '1200×630. Shown when the link is shared on WhatsApp, Facebook or LinkedIn.'}], ['__seo']]
     }
   };
   const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];   // questions removed from the website (2026-11-24)
@@ -117,7 +118,24 @@
 
   // ------------------------------------------------------------------ data
   const pageList = () => (defaults.seo || []).map(x => x.path);
+  // Plain names and groups for the Pages list (people think in pages, not in Google titles)
+  const PAGE_NAMES = {'/': 'Home', '/business/': 'For businesses', '/events/': 'Events', '/weddings/': 'Weddings', '/work/': 'Our work', '/offers/': 'Offers', '/print/': 'Print', '/about/': 'About', '/guides/': 'Price guides',
+    '/commercial-photography-video/': 'Commercial photo & video', '/branding-graphic-design/': 'Branding & design', '/social-media-content/': 'Social media content', '/web-digital/': 'Websites & digital',
+    '/business-photo-video-branding-prices-kigali/': 'Business prices', '/event-photography-prices-kigali/': 'Event prices', '/wedding-photography-prices-kigali/': 'Wedding prices',
+    '/book/': 'Book', '/build/': 'Build (goes to Book)', '/contact/': 'Contact (goes to Book)', '/privacy/': 'Privacy', '/terms/': 'Terms'};
+  function pageGroup(p){
+    p = p || '/';
+    if(/^\/work-/.test(p)) return ['4', 'Works'];
+    if(/^\/offer-/.test(p)) return ['5', 'Offer pages'];
+    if(/-prices-kigali\/$|^\/guides\//.test(p)) return ['2', 'Prices'];
+    if(/^\/(commercial-photography-video|branding-graphic-design|social-media-content|web-digital)\//.test(p)) return ['1', 'Services'];
+    if(/^\/(book|build|contact|privacy|terms)\//.test(p)) return ['6', 'Other'];
+    return ['0', 'Main pages'];
+  }
   function pageName(p){
+    if(PAGE_NAMES[p]) return PAGE_NAMES[p];
+    const w = /^\/work-/.test(p) && A && A.works ? A.works().find(x => '/' + x.slug + '/' === p) : null; if(w) return w.title;
+    const o = /^\/offer-/.test(p) ? (current('offers') || []).find(x => (x.link || '').replace(/\/?$/, '/') === p) : null; if(o && o.title) return o.title;
     const s = (published('seo') || defaults.seo || []).find(x => x.path === p);
     if(p === '/') return 'Home';
     const t = s && s.title ? s.title.split(/[|:–—]/)[0].trim() : '';
@@ -250,14 +268,14 @@
   function visibleItems(){
     const q = find.trim().toLowerCase(), sch = C[col];
     return current(col).filter(it => {
-      if(q && JSON.stringify(it).toLowerCase().indexOf(q) < 0) return false;
+      if(q && (JSON.stringify(it) + ' ' + (sch.label ? sch.label(it) : '')).toLowerCase().indexOf(q) < 0) return false;
       if(show === 'all') return true;
       const st = status(it, col)[1];
       return show === 'live' ? st === 'on' : show === 'off' ? st === 'off' : st === 'soon';
     }).filter(it => sch.fields);
   }
   function paintList(){
-    const el = $('#cm-list'); if(!el) return; const sch = C[col], list = visibleItems();
+    const el = $('#cm-list'); if(!el) return; const sch = C[col], list = sch.sortKey ? visibleItems().slice().sort((a, b) => sch.sortKey(a) < sch.sortKey(b) ? -1 : 1) : visibleItems();
     let html = `<div class="cm-tools"><input type="search" id="cm-find" placeholder="Search ${esc(sch.title.toLowerCase())}…" value="${esc(find)}" aria-label="Search">`
       + (sch.fixed ? '' : `<div class="cm-filter" role="group" aria-label="Show">${[['all', 'All'], ['live', 'Live'], ...(sch.dated ? [['soon', 'Scheduled']] : []), ['off', 'Hidden']].map(([k, l]) => `<button type="button" data-show="${k}" class="${show === k ? 'is-on' : ''}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>`)
       + '</div><ul class="cm-rows" id="cm-rows">';
@@ -277,6 +295,21 @@
   const src = u => /^(https?:|data:|blob:)/.test(u || '') ? u : '..' + (String(u || '').startsWith('/') ? '' : '/') + u;
 
   // ------------------------------------------------------------------ editor
+  // ---- Cover photo of a page (2026-12-02): one picture per page, chosen here; works, offers and home keep their own places.
+  let coverOpen = false;
+  const coverOwner = p => p === '/' ? ['the Home hero', 'hero'] : /^\/work-/.test(p) ? ['Case studies (this work’s Cover button)', 'cases'] : /^\/offer-/.test(p) ? ['Offers (the offer’s page picture)', 'offers'] : /^\/(book|build|contact)\//.test(p) ? ['nowhere: this page has no cover', ''] : null;
+  function coverField(it, dis){
+    const own = coverOwner(it.path || '/'), v = it.cover || '';
+    const words = `<button type="button" class="btn secondary small" data-cm="words" data-path="${esc(it.path || '/')}">Edit this page’s words</button>`;
+    if(own) return `<div class="cm-field cm-cover"><label>Cover photo</label><p class="muted small">This page’s cover is set in ${esc(own[0])}.${own[1] && own[1] !== 'cases' ? ` <button type="button" class="link" data-open="${own[1]}">Open it</button>` : ''}</p>${words}</div>`;
+    const works = (A && A.works ? A.works() : []).filter(w => w.photos.length);
+    return `<div class="cm-field cm-cover"><label>Cover photo</label>
+      <div class="cm-cover-box"><span class="cm-cover-pic">${v ? `<img src="${esc(src(v))}" alt="">` : '<em>The page’s own picture</em>'}</span>
+      <div class="cm-cover-acts"><small>The photo on the right of the page’s top section. Landscape works best (4:3).</small>
+      <span>${dis ? '' : `<button type="button" class="btn small" data-cm="cover-open">${coverOpen ? 'Close' : 'Choose from our work'}</button><label class="btn secondary small">Upload<input type="file" accept="image/*" data-up="cover" hidden></label>`}${v && !dis ? `<button type="button" class="link" data-cm="cover-clear">Use the page’s own picture</button>` : ''}${v ? `<button type="button" class="link" data-crop="${esc(v)}">Adjust crop</button>` : ''}</span></div></div>
+      ${coverOpen && !dis ? `<div class="cm-cover-grid">${works.length ? works.map(w => `<div class="cm-cover-work"><b>${esc(w.title)}</b><div>${w.photos.slice(0, 12).map(u => `<button type="button" class="cm-cover-opt${u === v ? ' is-on' : ''}" data-cover="${esc(u)}" title="${esc(w.title)}"><img src="${esc(src(u))}" alt="" loading="lazy"></button>`).join('')}</div></div>`).join('') : '<p class="muted small">No work photos yet.</p>'}</div>` : ''}
+      ${words}</div>`;
+  }
   function paintEdit(){
     const el = $('#cm-edit'); if(!el) return; const sch = C[col], it = current(col).find(x => x.id === sel);
     if(!it){ el.innerHTML = `<div class="cm-empty"><span class="cm-ico">${icon(sch.icon)}</span><p>Choose ${esc(sch.one === 'offer' ? 'an offer' : 'a ' + sch.one)} to edit it${sch.fixed || ro ? '' : ', or add a new one'}.</p></div>`; return; }
@@ -300,6 +333,7 @@
       else if(type === 'list') input = `<textarea id="${id}" data-f="${k}" data-list rows="4"${dis}>${esc((v || []).join('\n'))}</textarea>`;
       else if(type === 'options') input = `<textarea id="${id}" data-f="${k}" data-opts rows="4"${dis}>${esc((v || []).map(g => g.name + ': ' + (g.values || []).join(', ')).join('\n'))}</textarea>`;
       else if(type === 'readonly') input = `<p class="cm-ro"><a href="..${esc(v)}" target="_blank" rel="noopener">crt.rw${esc(v)} ↗</a></p>`;
+      else if(type === 'cover'){ html += coverField(it, dis); return; }
       else if(type === 'image') input = `<div class="cm-img">${v ? `<img src="${esc(src(v))}" alt="">` : '<span class="cm-img-none">No picture</span>'}<div><input id="${id}" data-f="${k}" value="${esc(v || '')}" placeholder="/assets/… or https://…"${dis}><label class="btn secondary small">Upload<input type="file" accept="image/*" data-up="${k}" hidden${dis}></label>${v && label !== 'Share picture' ? `<button type="button" class="btn secondary small" data-crop="${esc(v)}">Adjust crop</button>` : ''}</div></div>`;
       html += `<div class="cm-field${type === 'date' ? ' is-half' : ''}"><label for="${id}">${esc(label)}${count}</label>${input}${hint}</div>`;
     });
@@ -399,6 +433,10 @@
   }
   function onClick(e){
     const t = e.target.closest('button,a,[data-pick]'); if(!t) return;
+    if(t.dataset.cover){ setField('cover', t.dataset.cover); coverOpen = false; paintEdit(); schedulePush(); A.toast('Cover chosen. Publish to put it live.'); return; }
+    if(t.dataset.cm === 'cover-open'){ coverOpen = !coverOpen; paintEdit(); return; }
+    if(t.dataset.cm === 'cover-clear'){ setField('cover', ''); paintEdit(); schedulePush(); return; }
+    if(t.dataset.cm === 'words'){ if(window.CRT_CONTENT_GO) window.CRT_CONTENT_GO('page:' + t.dataset.path); return; }
     if(t.dataset.crop){ if(window.CRT_FOCUS) window.CRT_FOCUS.open(src(t.dataset.crop), {readOnly: !A.isAdmin()}); return; }
     if(t.dataset.pick){ sel = t.dataset.pick; $$('.cm-row').forEach(r => r.classList.toggle('is-on', r.dataset.id === sel)); paintEdit(); if(preview) loadPreview(); return; }
     if(t.dataset.open){ if(window.CRT_CONTENT_GO) window.CRT_CONTENT_GO('cms:' + t.dataset.open); else open(t.dataset.open); return; }

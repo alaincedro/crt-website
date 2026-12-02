@@ -24,10 +24,12 @@
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 // Deploy with "Verify JWT" switched OFF (Meta cannot send a Supabase login).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+// New Supabase secret/publishable keys first (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS); the old JWT keys as fallback.
+const crtKey = (kind: "secret" | "publishable"): string => { try { const m = JSON.parse(Deno.env.get(kind === "secret" ? "SUPABASE_SECRET_KEYS" : "SUPABASE_PUBLISHABLE_KEYS") || "{}"); const v = m.default || Object.values(m)[0]; if (v) return v as string; } catch (_) {} return Deno.env.get(kind === "secret" ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_ANON_KEY") || ""; };
 
 let SECRETS = {};
 const env = (k) => Deno.env.get(k) || SECRETS[k] || "";
-const sb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const sb = createClient(Deno.env.get("SUPABASE_URL"), crtKey("secret"), { auth: { persistSession: false } });
 const FIN_KEYS = ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "FIN_CRON_SECRET"];
 async function loadSecrets() {
   const { data } = await sb.from("app_secrets").select("name,value").in("name", FIN_KEYS);
@@ -46,8 +48,8 @@ const parse = (() => {
     ['bank', /\b(bank|bk|equity|i&m|im bank|access bank|ecobank|cogebanque|bpr|kcb|ncba|visa)\b/i],
     ['cash', /\b(cash|hand|in hand)\b/i],
   ];
-  const INCOME = /^\s*\+|\b(received|receive|got|income|deposit from|payment from|paid by|client paid|sold|invoice paid|advance from|deposit for)\b/i;
-  const EXPENSE = /^\s*-|\b(paid|pay|spent|spend|bought|buy|expense|cost|costs|purchase|purchased|gave|sent to|salary)\b/i;
+  const INCOME = /^\s*\+|\b(nakiriye|twakiriye|twishyuwe|nishyuwe|bishyuye|j'ai reçu|reçu|received|receive|got|income|deposit from|payment from|paid by|client paid|sold|invoice paid|advance from|deposit for)\b/i;
+  const EXPENSE = /^\s*-|\b(nishyuye|twishyuye|naishyuye|naguze|twaguze|natanze|twatanze|ndishyura|j'ai payé|payé|acheté|dépensé|paid|pay|spent|spend|bought|buy|expense|cost|costs|purchase|purchased|gave|sent to|salary)\b/i;
   const TRANSFER = /\b(moved|move|transfer|transferred|withdraw|withdrew|withdrawal|topped up|top up)\b/i;
 
   const iso = d => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10);
@@ -88,7 +90,7 @@ const parse = (() => {
     (categories || []).forEach(c => {
       if(type && c.type !== type) return;
       String(c.keywords || '').split(',').map(k => k.trim().toLowerCase()).filter(Boolean).forEach(k => {
-        if(t.includes(' ' + k + ' ') || t.includes(' ' + k + 's ')){ if(k.length > bestLen){ best = c; bestLen = k.length; } }
+        if([' ', 's ', 'ing ', 'ed ', 'es '].some(e => t.includes(' ' + k + e))){ if(k.length > bestLen){ best = c; bestLen = k.length; } }
       });
     });
     return best;
@@ -317,13 +319,15 @@ const NEW_RECORD_START = /^\s*(\+|-|paid|pay|spent|bought|received|got|moved|tra
 const IN_WORDS = /^\+|\b(in|came in|money in|income|incoming|received|receive|we got|got|they paid( us)?|paid us|deposit|ninjiye|byinjiye|yinjiye|entr[ée]e|reçu)\b/i;
 const OUT_WORDS = /^-|\b(out|went out|money out|expense|outgoing|we paid|i paid|paid|spent|cost|bought|yasohotse|byasohotse|sortie|dépense)\b/i;
 
+// Kinyarwanda and French words for the usual categories (added to each category's own keywords)
+const LOCAL_WORDS = { transport: "lisansi,essence,carburant,itike,tike,ticket,ingendo,voyage,taxi-moto", food: "ifunguro,ibiryo,amafunguro,repas,déjeuner,dejeuner,diner,dîner,boissons,amazi", crew: "umukozi,abakozi,umushahara,salaire,photographe,cameraman,monteur", equipment: "kamera,camera,objectif,batterie,bateri,carte", internet: "interineti,inite,units,forfait,recharge", rent: "ubukode,inzu,loyer,umuriro,amashanyarazi,électricité,electricite", tax: "umusoro,imisoro,impôt,impot,taxe", printing: "gucapa,impression,imprimer,affiche", fees: "frais,commission", software: "abonnement", marketing: "publicité,publicite,kwamamaza" };
 function categoryLoose(text, type, categories) {
   const strip = String(text || "").toLowerCase().replace(/\b(spen[dt]|spending|paid|pay|paying|payments?|received|receive|got|earned|income|costs?|expenses?|money|salary|how|much|did|we|us|our)\b/g, " ");
   const byKw = (categories || []).filter((x) => !type || x.type === type);
   let best = null, bestLen = 0;
   const t = " " + strip.replace(/[^a-z0-9&' ]+/g, " ") + " ";
   for (const cat of byKw) {
-    const words = String(cat.keywords || "").split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)
+    const words = (String(cat.keywords || "") + "," + (LOCAL_WORDS[cat.id] || "")).split(",").map((k) => k.trim().toLowerCase()).filter(Boolean)
       .concat(String(cat.name || "").toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && !/^(other|and|media|content)$/.test(w)));
     for (const k of words) if ((t.includes(" " + k + " ") || t.includes(" " + k + "s ") || (k.length > 4 && t.includes(" " + k.slice(0, -1)))) && k.length > bestLen) { best = cat; bestLen = k.length; }
   }
@@ -375,9 +379,19 @@ function queryOf(t, ctx, strict = false) {
     party, account_id: accountLoose(t), periodGiven: /\b(today|yesterday|week|month|year|days|ever|all time|so far|ytd|ejo|leo|icyumweru|ukwezi)\b/i.test(t) || MONTH_RE.test(" " + k + " ") };
 }
 
+// A forwarded MTN MoMo / Airtel SMS: the account is certainly MoMo, and its fee / balance lines say nothing about the category
+const MOMO_SMS = /\by'?ello\b|your new balance|you have (transferred|received|paid)|fee was\s+[\d,]+|txid|financial transaction id|transaction id:/i;
 function recordOf(t, ctx) {
-  const p = parse(t, { categories: ctx.categories, defaultAccount: ctx.accounts[0]?.id, now: todayKigali() });
-  const accountGiven = accountsGiven(t);
+  const sms = MOMO_SMS.test(t);
+  if (sms) t = t.replace(/\.?\s*fee was[^.]*\.?/ig, ". ").replace(/\.?\s*your new balance[^.]*\.?/ig, ". ").replace(/\s+\./g, ".");
+  const p = parse(t, { categories: ctx.categories.map((c) => LOCAL_WORDS[c.id] ? { ...c, keywords: (c.keywords || "") + "," + LOCAL_WORDS[c.id] } : c), defaultAccount: ctx.accounts[0]?.id, now: todayKigali() });
+  const accountGiven = sms || accountsGiven(t);
+  if (sms) {
+    p.account_id = "momo";
+    const dir = /\byou have (transferred|paid|sent)\b|\bpayment of\b|\bwithdrawn\b/i.test(t) ? "expense" : /\byou have received\b|\breceived\s+[\d,]+\s*rwf\s+from\b/i.test(t) ? "income" : null;
+    if (dir && p.type !== dir) { p.type = dir; p.missing = p.missing.filter((m) => m !== "type"); if (!p.category_id || /^other-/.test(p.category_id) || !ctx.categories.some((c) => c.id === p.category_id && c.type === dir)) p.category_id = dir === "income" ? "other-income" : "other-expense"; }
+    if (dir && !p.party) { const m = t.match(dir === "income" ? /\bfrom\s+([A-Za-z][A-Za-z .'-]{1,60}?)(?=\s*\(|\s+on\b|\.|$)/i : /\bto\s+([A-Za-z][A-Za-z .'-]{1,60}?)(?=\s*\(|\s+on\b|\.|$)/i); if (m) p.party = m[1].trim(); }
+  }
   // several numbers ("printed 2 frames 300 rwf", "paid 3 crew 90k"): the one with a unit is the amount, else the largest
   const all = amountsIn(t);
   if (all.length > 1) {
@@ -567,8 +581,8 @@ async function record(from, sender, ctx, draft) {
   let invoice = null;
   const payer = d.type === "income" ? (d.party || ((d.raw || "").match(/^(.+?)\s+(?:paid|has paid|yishyuye)\b/i) || [])[1] || "").trim() : "";
   if (payer.length >= 3 && !/^(i|we|me|us|our|my|nous|je|nti|twe|njye|client)$/i.test(payer)) {
-    const { data: inv } = await sb.from("fin_invoices").select("id,number,client,amount_rwf").eq("status", "sent").ilike("client", `${payer}%`).order("due_on").limit(1).maybeSingle();
-    if (inv) { invoice = inv; d.party = inv.client; }
+    const { data: inv } = await sb.from("fin_invoices").select("id,number,client,amount_rwf,description").eq("status", "sent").ilike("client", `${payer}%`).order("due_on").limit(1).maybeSingle();
+    if (inv) { invoice = inv; d.party = inv.client; if (/^other-/.test(d.category_id || "") && inv.description) { const c = categoryLoose(inv.description, "income", ctx.categories); if (c) d.category_id = c.id; } }
   }
   const row = { type: d.type, amount_rwf: d.amount_rwf, happened_on: d.happened_on || dayIso(U(...kigaliYMD())), account_id: d.account_id, to_account_id: d.type === "transfer" ? d.to_account_id : null,
     category_id: d.type === "transfer" ? null : d.category_id, party: d.party || null, note: (d.raw || "").slice(0, 500), raw_message: (d.raw || "").slice(0, 1000),

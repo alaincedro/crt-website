@@ -9,8 +9,8 @@
     // id, name, preview shapes [ratio, label]  (measured on crt.rw at computer and phone width)
     // updated 2026-12-02 after the 4:5 cards, the gradient service covers and the photo tour (keep in step with site.js CRT_PLACES)
     ['hero', 'Page banners', [[1.84, 'Computer'], [0.74, 'Phone']]],
-    ['cover', 'Work page cover', [[1.78, 'Computer'], [1.33, 'Phone']]],
-    ['svcover', 'Service page cover', [[2, 'Computer'], [1.33, 'Phone']]],
+    ['cover', 'Work page cover', [[1.33, '']]],
+    ['svcover', 'Page covers (every page but home)', [[1.33, '']]],
     ['cards', 'Work, service and guide cards', [[0.8, '']]],
     ['carousel', 'Home work showcase', [[0.8, '']]],
     ['tiles', 'Home audience tiles', [[0.8, '']]],

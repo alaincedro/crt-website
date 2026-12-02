@@ -2317,7 +2317,7 @@
  "work-thesis-defense-portraits": {
   "v": 2,
   "title": "Thesis defense portraits",
-  "category": "events",
+  "category": "photoshoots",
   "discipline": "events",
   "kicker": "Graduation portraits",
   "headline": "The day you defend, remembered properly.",
@@ -2452,7 +2452,7 @@
    "education"
   ],
   "videos": [],
-  "copy_rev": 1
+  "copy_rev": 2
  },
  "work-eloge-alice": {
   "v": 2,

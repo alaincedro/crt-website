@@ -33,7 +33,7 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function api_(path) {
   var p = props_();
   var res = UrlFetchApp.fetch(p.getProperty('SUPABASE_URL').replace(/\/$/, '') + '/rest/v1/' + path, {
-    headers: {apikey: p.getProperty('SUPABASE_SERVICE_KEY'), Authorization: 'Bearer ' + p.getProperty('SUPABASE_SERVICE_KEY')},
+    headers: /^sb_/.test(p.getProperty('SUPABASE_SERVICE_KEY') || '') ? {apikey: p.getProperty('SUPABASE_SERVICE_KEY')} : {apikey: p.getProperty('SUPABASE_SERVICE_KEY'), Authorization: 'Bearer ' + p.getProperty('SUPABASE_SERVICE_KEY')},
     muteHttpExceptions: true
   });
   if (res.getResponseCode() >= 300) throw new Error('Supabase ' + res.getResponseCode() + ': ' + res.getContentText());

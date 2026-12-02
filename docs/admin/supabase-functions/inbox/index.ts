@@ -11,6 +11,8 @@
 //   {action:"list", limit?:number, start?:number}   → recent inbox messages
 //   {action:"read", folderId, messageId}            → one message's HTML content
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+// New Supabase secret/publishable keys first (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS); the old JWT keys as fallback.
+const crtKey = (kind: "secret" | "publishable"): string => { try { const m = JSON.parse(Deno.env.get(kind === "secret" ? "SUPABASE_SECRET_KEYS" : "SUPABASE_PUBLISHABLE_KEYS") || "{}"); const v = m.default || Object.values(m)[0]; if (v) return v as string; } catch (_) {} return Deno.env.get(kind === "secret" ? "SUPABASE_SERVICE_ROLE_KEY" : "SUPABASE_ANON_KEY") || ""; };
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +25,7 @@ const json = (body: unknown, status = 200) =>
 let SECRETS: Record<string, string> = {};
 const sec = (k: string) => Deno.env.get(k) || SECRETS[k] || "";
 async function loadSecrets() {
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, crtKey("secret"), { auth: { persistSession: false } });
   const { data } = await admin.from("app_secrets").select("name,value").like("name", "ZOHO_%");
   SECRETS = Object.fromEntries((data || []).map((r: { name: string; value: string }) => [r.name, r.value]));
 }
@@ -78,7 +80,7 @@ Deno.serve(async (req) => {
 
   // Only signed-in members of the CRT team may read mail.
   const auth = req.headers.get("Authorization") ?? "";
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, crtKey("publishable"), {
     global: { headers: { Authorization: auth } },
   });
   const { data: { user } } = await sb.auth.getUser();
