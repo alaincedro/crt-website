@@ -1281,20 +1281,27 @@ document.addEventListener('click', e => {
       if(vm) return {kind: 'vm', src: `https://player.vimeo.com/video/${vm[1]}?autoplay=1${vm[2] ? '&h=' + vm[2] : ''}`};
       return null;
     }
-    const caseVideos = c => (Array.isArray(c.videos) ? c.videos : (c.video && c.video.url ? [c.video] : [])).filter(v => v && safeUrl(v.url)).slice(0, 12);
+    // Videos play only as files, in the browser's own player (Alain 2026-12-02): no Instagram / Drive / YouTube / Vimeo
+    // player, link or logo anywhere. A link from the dashboard plays only once a copy is hosted with the site
+    // (data/video-files.json, made by tools/host_videos.py); until then it is left out, like any empty field.
+    let videoMap = null, videoMapP = null;
+    const loadVideoMap = () => videoMapP || (videoMapP = fetch(u('/data/video-files.json'), {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => (videoMap = m || {})));
+    const platformKey = url => { const e = videoSrc(url || ''); if(!e) return ''; const id = (e.src.match(/(?:reel\/|file\/d\/|embed\/|video\/)([\w-]+)/) || [])[1]; return id ? e.kind + ':' + id : ''; };
+    const isFileUrl = (v, url) => v.type === 'file' || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
+    const caseVideos = c => (Array.isArray(c.videos) ? c.videos : (c.video && c.video.url ? [c.video] : [])).map(v => {
+      const url = v && safeUrl(v.url); if(!url) return null;
+      if(isFileUrl(v, url)) return Object.assign({}, v, {type: 'file', url});
+      const h = videoMap && videoMap[platformKey(url)];
+      return h && h.url ? {type: 'file', url: h.url, poster: h.poster || '', w: h.w, h: h.h, title: v.title} : null;
+    }).filter(Boolean);
     function videoHTML(v, i){
       const url = safeUrl(v.url), title = T(v.title, 80), name = title || (i ? 'Video ' + (i + 1) : 'Highlight video');
-      const file = v.type === 'file' || /\.(mp4|webm|mov)(\?|$)/i.test(url), e = file ? null : videoSrc(url);
-      const poster = (v.poster && safeUrl(v.poster)) || (e && e.poster) || '';
-      const vertical = e ? e.vertical : (v.w && v.h && v.h > v.w * 1.1);
-      let inner;
-      if(file) inner = `<video src="${esc(url)}" controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${esc(poster)}"` : ''} title="${esc(name)}"></video>`;
-      else if(e && e.kind === 'ig') inner = `<iframe class="film-ig" src="${esc(e.src)}" title="${esc(name)}" loading="lazy" scrolling="no" allow="autoplay; encrypted-media; picture-in-picture"></iframe>`;
-      else if(e) inner = `<button type="button" class="vf" data-vf="${esc(e.src)}" data-vf-title="${esc(name)}" aria-label="Play ${esc(name)}">${poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async">` : ''}<span class="vf-play" aria-hidden="true"></span>${title ? `<span class="vf-name">${esc(title)}</span>` : ''}</button>`;
-      else inner = `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Watch ${esc(name.toLowerCase())} ↗</a>`;
-      const ar = v.w && v.h && !e ? +(v.w / v.h).toFixed(4) : vertical ? 0.5625 : 1.7778;
-      return `<figure class="vf-item pt-m" data-a="${ar}"><div class="cs-film-frame${vertical ? ' is-vertical' : ''}">${inner}</div>${title && (file || !e || e.kind === 'ig') ? `<figcaption>${esc(title)}</figcaption>` : ''}</figure>`;
+      const poster = (v.poster && safeUrl(v.poster)) || '';
+      const vertical = v.w && v.h && v.h > v.w * 1.1;
+      const ar = v.w && v.h ? +(v.w / v.h).toFixed(4) : 1.7778;
+      return `<figure class="vf-item pt-m" data-a="${ar}"><div class="cs-film-frame${vertical ? ' is-vertical' : ''}"><video src="${esc(url)}" controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${esc(poster)}"` : ''} controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback title="${esc(name)}"></video></div></figure>`;
     }
+    document.addEventListener('contextmenu', ev => { if(ev.target.closest && ev.target.closest('.cs3-gallery video')) ev.preventDefault(); });
     function videosHTML(list){
       if(!list.length) return '';
       return `<div class="pt-just pt-vids">${list.map((v, i) => videoHTML(v, i)).join('')}</div>`;
@@ -1550,11 +1557,12 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
         }catch(e){}
       }
       const own = live && live[slug];
-      if(embedded && embedded.case && !own){ if(!live) return; render(embedded.case, indexFrom(embedded.index, live)); return; }
+      if(embedded && embedded.case && !own){ await loadVideoMap(); if(!live && !Object.keys(videoMap).length) return; render(embedded.case, indexFrom(embedded.index, live)); return; }
       const all = embedded ? null : await loadSeedAll();
       const seed = embedded && embedded.case ? embedded.case : (all && all[slug]) || null;
       const idx = indexFrom(embedded ? embedded.index : seedIndex(all), live);
       if(own && own.deleted){ render(null, idx); return; }
+      await loadVideoMap();
       render(withCopy(normalise(seed, own), await loadCopy(), own), idx);
     })();
   })();

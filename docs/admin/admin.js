@@ -939,7 +939,15 @@
     if(/instagram\.com\//.test(url)) return {kind: 'Instagram', vertical: true};
     return {kind: 'Link'};
   }
+  // The site plays only video files, in its own clean player. A link shows on the site only once CRT hosts a copy
+  // (../data/video-files.json); otherwise it is marked here as not shown.
+  let hostedVideos = null;
+  const platformKeyA = url => { const m = String(url || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/([\w-]+)/); if(m) return 'ig:' + m[1];
+    const g = String(url || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); if(g) return 'gd:' + g[1];
+    const y = String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); if(y) return 'yt:' + y[1];
+    const v = String(url || '').match(/vimeo\.com\/(?:video\/)?(\d+)/); return v ? 'vm:' + v[1] : ''; };
   function renderVideos(ro, entry){
+    if(!hostedVideos){ hostedVideos = {}; fetch('../data/video-files.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).then(m => { hostedVideos = m || {}; if(caseSlug) renderVideos(!isAdmin(), caseEntry()); }).catch(() => {}); }
     const list = caseVideos(entry);
     $('#film-url').disabled = ro;
     $$('[data-action="save-film-url"],#film-drop .upload-btn').forEach(el => el.hidden = ro);
@@ -951,7 +959,7 @@
       const thumb = th ? `<img src="${esc(th)}" alt="" loading="lazy">` : v.type === 'file' ? `<video src="${esc(v.url)}" preload="metadata" muted playsinline></video>` : `<span class="film-kind">${esc(info.kind)}</span>`;
       return `<div class="film-item" data-vi="${i}"><div class="film-thumb">${thumb}<span class="film-play" aria-hidden="true">▶</span></div>
         <div class="film-meta"><input type="text" class="film-title" data-vi="${i}" value="${esc(v.title || '')}" maxlength="80" placeholder="${i ? 'Title, e.g. Behind the scenes' : 'Title, e.g. Highlight video'}" aria-label="Title of video ${i + 1}"${ro ? ' disabled' : ''}>
-        <span class="muted small">${i === 0 ? '<span class="badge ok">Main video</span> ' : ''}${esc(info.kind)} · <a href="${esc(v.url)}" target="_blank" rel="noopener">open ↗</a></span></div>
+        <span class="muted small">${v.type === 'file' || (hostedVideos && hostedVideos[platformKeyA(v.url)]) ? '<span class="badge ok">Shown on the site</span> ' : '<span class="badge warn">Not shown on the site: upload the video file</span> '}${esc(info.kind)} · <a href="${esc(v.url)}" target="_blank" rel="noopener">open ↗</a></span></div>
         ${ro ? '' : `<div class="film-tools"><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="-1" aria-label="Move video ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="1" aria-label="Move video ${i + 1} down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="link danger" data-action="remove-film" data-i="${i}">Remove</button></div>`}</div>`;
     }).join('') : '<p class="muted small">No videos yet. The video section stays hidden on the site until you add one.</p>';
   }
@@ -979,7 +987,7 @@
     files = [].concat(files).filter(f => /^video\//.test(f.type));
     if(!files.length){ toast('Drop a video file here'); return; }
     const big = files.filter(f => f.size > MAX_VIDEO_MB * 1024 * 1024);
-    if(big.length){ toast((big.length === 1 ? 'That video is' : big.length + ' videos are') + ' over ' + MAX_VIDEO_MB + ' MB. Put long videos on YouTube (unlisted is fine) or Google Drive and paste the link instead.'); files = files.filter(f => !big.includes(f)); if(!files.length) return; }
+    if(big.length){ toast((big.length === 1 ? 'That video is' : big.length + ' videos are') + ' over ' + MAX_VIDEO_MB + ' MB. Export it at 720p (or shorter) and upload it again: the site only plays uploaded files.'); files = files.filter(f => !big.includes(f)); if(!files.length) return; }
     if(busy) return; busy = true;
     const slug = caseSlug;
     try{
