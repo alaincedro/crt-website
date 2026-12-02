@@ -935,6 +935,8 @@
   // The site plays only video files, in its own clean player. A link shows on the site only once CRT hosts a copy
   // (../data/video-files.json); otherwise it is marked here as not shown.
   let hostedVideos = null;
+  let filmThumbOpen = -1;   // which video's "choose a thumbnail from the photos" strip is open
+  const sitePath = u => /^(https?:|blob:|data:)/.test(u || '') ? u : '/' + String(u || '').replace(/^(\.\.\/)+/, '').replace(/^\//, '');
   const platformKeyA = url => { const m = String(url || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p|tv)\/([\w-]+)/); if(m) return 'ig:' + m[1];
     const g = String(url || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); if(g) return 'gd:' + g[1];
     const y = String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/); if(y) return 'yt:' + y[1];
@@ -952,7 +954,9 @@
       const thumb = th ? `<img src="${esc(th)}" alt="" loading="lazy">` : v.type === 'file' ? `<video src="${esc(v.url)}" preload="metadata" muted playsinline></video>` : `<span class="film-kind">${esc(info.kind)}</span>`;
       return `<div class="film-item" data-vi="${i}"><div class="film-thumb">${thumb}<span class="film-play" aria-hidden="true">▶</span></div>
         <div class="film-meta"><input type="text" class="film-title" data-vi="${i}" value="${esc(v.title || '')}" maxlength="80" placeholder="${i ? 'Title, e.g. Behind the scenes' : 'Title, e.g. Highlight video'}" aria-label="Title of video ${i + 1}"${ro ? ' disabled' : ''}>
-        <span class="muted small">${v.type === 'file' || (hostedVideos && hostedVideos[platformKeyA(v.url)]) ? '<span class="badge ok">Shown on the site</span> ' : '<span class="badge warn">Not shown on the site: upload the video file</span> '}${esc(info.kind)} · <a href="${esc(v.url)}" target="_blank" rel="noopener">open ↗</a></span></div>
+        <span class="muted small">${v.type === 'file' || (hostedVideos && hostedVideos[platformKeyA(v.url)]) ? '<span class="badge ok">Shown on the site</span> ' : (videoInfo(v.url).kind ? '<span class="badge ok">Shown on the site</span> ' : '<span class="badge warn">Not shown on the site: this link isn’t a video</span> ')}${esc(info.kind)} · <a href="${esc(v.url)}" target="_blank" rel="noopener">open ↗</a></span></div>
+        ${ro || !(entry.photos || []).length ? '' : `<div class="film-thumb-pick"><button type="button" class="link small" data-action="film-thumb" data-i="${i}">${filmThumbOpen === i ? 'Close' : 'Choose a thumbnail from the photos'}</button>${v.poster_gallery ? `<button type="button" class="link small" data-action="film-thumb-reset" data-i="${i}">Use the video’s own picture</button>` : ''}</div>`
+          + (filmThumbOpen === i ? `<div class="film-thumb-strip">${(entry.photos || []).map(ph => { const u = sitePath(ph.sm || ph.url); return `<button type="button" class="film-thumb-opt${v.poster === u ? ' is-on' : ''}" data-action="film-thumb-set" data-i="${i}" data-src="${esc(u)}" aria-label="Use this photo as the thumbnail"><img src="${esc(ph.sm || ph.url)}" alt="" loading="lazy"></button>`; }).join('')}</div>` : '')}
         ${ro ? '' : `<div class="film-tools"><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="-1" aria-label="Move video ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="1" aria-label="Move video ${i + 1} down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="link danger" data-action="remove-film" data-i="${i}">Remove</button></div>`}</div>`;
     }).join('') : '<p class="muted small">No videos yet. The video section stays hidden on the site until you add one.</p>';
   }
@@ -1745,8 +1749,16 @@
     else if(a === 'remove-film'){
       const entry = caseEntry(), list = caseVideos(entry), i = +t.dataset.i, v = list[i]; if(!v) return;
       if(!confirm('Remove this video from the work?')) return;
-      if(v.type === 'file'){ api.removeFile(v.url).catch(()=>{}); if(v.poster) api.removeFile(v.poster).catch(()=>{}); }
+      if(v.type === 'file'){ api.removeFile(v.url).catch(()=>{}); const own = v.poster_gallery ? v.poster_own : v.poster; if(own) api.removeFile(own).catch(()=>{}); }
       list.splice(i, 1); setVideos(entry, list); renderCases(); saveCases('Video removed.');
+    }
+    else if(a === 'film-thumb'){ const i = +t.dataset.i; filmThumbOpen = filmThumbOpen === i ? -1 : i; renderVideos(false, caseEntry()); }
+    else if(a === 'film-thumb-set' || a === 'film-thumb-reset'){
+      // a photo from this work's gallery as the video's thumbnail; the video's own picture is kept to come back to
+      const entry = caseEntry(), list = caseVideos(entry), v = list[+t.dataset.i]; if(!v) return;
+      if(a === 'film-thumb-set'){ if(!v.poster_gallery){ v.poster_own = v.poster || ''; v.poster_gallery = 1; } v.poster = t.dataset.src; filmThumbOpen = -1; }
+      else { v.poster = v.poster_own || ''; if(!v.poster) delete v.poster; delete v.poster_own; delete v.poster_gallery; }
+      setVideos(entry, list); renderVideos(false, entry); saveCases(a === 'film-thumb-set' ? 'Video thumbnail saved. Live on the website.' : 'The video uses its own picture again.');
     }
     else if(a === 'film-move'){
       const entry = caseEntry(), list = caseVideos(entry), i = +t.dataset.i, j = i + +t.dataset.d;

@@ -920,3 +920,10 @@ body.has-savebar .toast{bottom:92px}
 .pick-acts{display:flex;flex-wrap:wrap;gap:6px 14px}
 .pick-up{cursor:pointer}
 .pick-how{grid-column:1/-1;margin:2px 0 0}
+/* Video thumbnail from the work's photos (2026-12-02) */
+.film-thumb-pick{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.film-thumb-strip{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:260px;overflow:auto;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.film-thumb-opt{padding:0;border:2px solid transparent;border-radius:9px;overflow:hidden;aspect-ratio:16/9;background:var(--surface);cursor:pointer}
+.film-thumb-opt img{width:100%;height:100%;object-fit:cover;display:block}
+.film-thumb-opt:hover{border-color:var(--line)}.film-thumb-opt.is-on{border-color:var(--magenta)}
+.film-thumb-opt:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}

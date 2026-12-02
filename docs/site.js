@@ -109,7 +109,8 @@ window.crtCMS = (function(){
       const price = o => `<span>${esc(o.price_label || 'From')}</span><strong>${o.was ? `<s>${fmt(o.was)}</s> ` : ''}${o.price ? fmt(o.price) + (o.per ? ' / ' + esc(o.per) : '') : 'Price on request'}</strong>${o.price_note ? `<small>${esc(o.price_note)}</small>` : ''}`;
       const proof = (o, cls) => o.proof_link && o.proof_text ? `<a class="${cls}" href="${esc(url(o.proof_link))}" data-track="deal_proof">${o.proof_img ? `<img src="${esc(url(o.proof_img))}" alt="" width="80" height="100" loading="lazy" decoding="async">` : ''}<span>${esc(o.proof_text)} <i aria-hidden="true">→</i></span></a>` : '';
       const incl = (o, cls) => (o.incl || []).filter(Boolean).length ? `<ul class="${cls}">${o.incl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
-      const spot = show.find(o => o.spotlight), rest = show.filter(o => o !== spot);
+      // v52 one card for every offer (Airbnb): the featured offer is simply the first card, with its badge on the picture
+      const spot = null, rest = show.slice().sort((a, b) => (b.spotlight ? 1 : 0) - (a.spotlight ? 1 : 0));
       const catName = {business: 'Business', events: 'Events', weddings: 'Weddings'};
       let html = '';
       if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}" alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
@@ -1399,14 +1400,29 @@ document.addEventListener('click', e => {
       const url = v && safeUrl(v.url); if(!url) return null;
       if(isFileUrl(v, url)) return Object.assign({}, v, {type: 'file', url});
       const h = videoMap && videoMap[platformKey(url)];
-      return h && h.url ? {type: 'file', url: h.url, poster: h.poster || '', w: h.w, h: h.h, title: v.title} : null;
+      if(h && h.url) return {type: 'file', url: h.url, poster: h.poster || '', w: h.w, h: h.h, title: v.title};
+      // Linked videos (Drive, YouTube, Vimeo, Instagram), 2026-12-02: shown like an uploaded video (same frame, poster
+      // and play button); the platform's player loads only on play, with its own links and buttons covered.
+      const e = videoSrc(url); if(!e) return null;
+      // (Drive refuses to serve its files to a <video> on another site, 403, so Drive stays an embed, cropped to the picture.)
+
+      return {type: 'embed', kind: e.kind, url: e.src, poster: (v.poster && safeUrl(v.poster)) || e.poster || '', vertical: !!e.vertical || e.kind === 'ig', title: v.title};
     }).filter(Boolean);
+    // Gallery videos (2026-12-02, Alain): a still from the video itself with the play icon; a tap opens the video in the
+    // pop-up, like the photos. Uploaded: its own poster (or its first frame). Drive / YouTube: the platform's still of
+    // the video. Instagram: the reel's own embed, cropped to the picture (Instagram images can't be shown on other sites).
     function videoHTML(v, i){
-      const url = safeUrl(v.url), title = T(v.title, 80), name = title || (i ? 'Video ' + (i + 1) : 'Highlight video');
+      const nm = T(v.title, 80) || (i ? 'Video ' + (i + 1) : 'Highlight video');
+      const kind = v.type === 'embed' ? v.kind : 'file', url = v.type === 'embed' ? v.url : safeUrl(v.url);
       const poster = (v.poster && safeUrl(v.poster)) || '';
-      const vertical = v.w && v.h && v.h > v.w * 1.1;
-      const ar = v.w && v.h ? +(v.w / v.h).toFixed(4) : 1.7778;
-      return `<figure class="vf-item pt-m" data-a="${ar}"><div class="cs-film-frame${vertical ? ' is-vertical' : ''}"><video src="${esc(url)}" controls playsinline preload="${poster ? 'none' : 'metadata'}"${poster ? ` poster="${esc(poster)}"` : ''} controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback title="${esc(name)}"></video></div></figure>`;
+      const vertical = v.type === 'embed' ? !!v.vertical : !!(v.w && v.h && v.h > v.w * 1.1);
+      const ar = v.type === 'embed' ? (vertical ? 0.5625 : 1.7778) : (v.w && v.h ? +(v.w / v.h).toFixed(4) : 1.7778);
+      const still = poster ? `<img src="${esc(poster)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+        : kind === 'file' ? `<video class="vf-still" src="${esc(url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>`
+        : kind === 'ig' ? `<iframe class="vf-frame film-ig vf-still" src="${esc(url)}" loading="lazy" tabindex="-1" aria-hidden="true" scrolling="no" referrerpolicy="no-referrer" title=""></iframe>` : '';
+      return `<figure class="vf-item pt-m" data-a="${ar}"><div class="cs-film-frame vf-embed is-${esc(kind)}${vertical ? ' is-vertical' : ''}">${kind === 'ig' && !poster ? still : ''}`
+        + `<button type="button" class="vf${kind === 'ig' && !poster ? ' vf-over' : ''}" data-vf="${esc(url)}" data-vf-kind="${esc(kind)}" data-vf-title="${esc(nm)}" data-vf-poster="${esc(poster)}" data-vf-a="${ar}" aria-label="Play ${esc(nm)}">`
+        + `${kind === 'ig' && !poster ? '' : still}<span class="vf-play" aria-hidden="true"></span></button></div></figure>`;
     }
     document.addEventListener('contextmenu', ev => { if(ev.target.closest && ev.target.closest('.cs3-gallery video')) ev.preventDefault(); });
     function videosHTML(list){
@@ -1415,10 +1431,8 @@ document.addEventListener('click', e => {
     }
     // play: swap the poster for the player (only now does YouTube / Vimeo / Drive load anything)
     main.addEventListener('click', ev => {
-      const b = ev.target.closest && ev.target.closest('button.vf'); if(!b) return;
-      const f = document.createElement('iframe');
-      f.src = b.dataset.vf; f.title = b.dataset.vfTitle || 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
-      b.replaceWith(f); f.focus();
+      const b = ev.target.closest && ev.target.closest('button.vf'); if(!b || !window.crtVideoPop) return;
+      ev.preventDefault(); window.crtVideoPop.open(b);
     });
     // Gallery rows: two portraits side by side, a landscape across, or a portrait next to a landscape (same as before).
     // Photo tour (2026-12-02), as on an Airbnb listing's "Show all photos": a row of labelled thumbnails, one per
@@ -2599,6 +2613,8 @@ window.crtCMS.after(function(){
       if(n){ n.hidden = false; n.textContent = !s ? 'Choose a service and a package first.' : (s === 'print' ? 'Add a print product first.' : s === 'custom' ? 'Tell us about your project first.' : (svcs().length > 1 ? 'Choose a package for ' + nm + ' first.' : 'Choose a package first.')); }
     };
     form.addEventListener('submit', guard, true);
+    // the button itself checks first, so "choose a package" comes before the browser's "fill in this field"
+    const go = form.querySelector('button[type="submit"]'); if(go) go.addEventListener('click', guard, true);
     const wa = form.querySelector('[data-send-whatsapp]'); if(wa) wa.addEventListener('click', guard, true);
     const sum = root.querySelector('.bk-total'); if(sum) sum.insertAdjacentHTML('afterend', '<p class="bk-need" role="alert" hidden></p>');
   }
@@ -2968,3 +2984,160 @@ document.addEventListener('click', e => {
   const fig = [...document.querySelectorAll('.cs3-gallery .cs-tile[data-lb] img')].find(i => (i.getAttribute('src') || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, '') === want);
   if(fig) fig.closest('.cs-tile').click(); else { const g = document.getElementById('cs3-gallery'); if(g) g.scrollIntoView({behavior: 'smooth'}); }
 });
+
+// v51 Home "Recent work" row: arrows scroll by one card and grey out at the ends (Airbnb rows)
+(function(){
+  const row = document.querySelector('[data-hw-row]'), nav = document.querySelector('[data-hw-nav]'); if(!row || !nav) return;
+  const [prev, next] = nav.querySelectorAll('[data-hw-step]');
+  const state = () => { prev.disabled = row.scrollLeft < 4; next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4; nav.hidden = row.scrollWidth - row.clientWidth < 4; };
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-hw-step]'); if(!b) return; const c = row.querySelector('.hw-card'), w = c ? (c.offsetWidth + 24) * 2 : row.clientWidth;
+    row.scrollBy({left: +b.dataset.hwStep * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
+  row.addEventListener('scroll', () => requestAnimationFrame(state), {passive: true}); window.addEventListener('resize', state); state();
+})();
+
+// v56 Book, guided (2026-12-02, Alain: "more user friendly"): one step open at a time, like Airbnb's and Apple's
+// checkouts. A finished step folds into one line ("Weddings · Standard, 2,000,000 RWF · Change"); Continue opens the next.
+// Only the layout changes: the choices, the estimate and what is sent stay with the Book script above.
+(function(){
+  const root = document.querySelector('main.bk3[data-book]'); if(!root) return;
+  const S = [root.querySelector('.bk-step-s'), root.querySelector('.bk3-pk'), root.querySelector('.bk3-you')];
+  if(S.some(x => !x)) return;
+  let open = 1, reached = 1;
+  const fmt = n => Number(n).toLocaleString('en-US') + ' RWF';
+  const svcs = () => [...root.querySelectorAll('input[name="bk-s"]:checked')];
+  const nameOf = i => (i.closest('label').querySelector('.bk3-tile-n,.bk3-chip-n') || i.closest('label')).textContent.trim();
+  const printCount = () => { try{ return (JSON.parse(localStorage.getItem('crt-print-request') || '[]') || []).length; }catch(e){ return 0; } };
+  const partOk = s => s === 'print' ? printCount() > 0 : s === 'custom' ? ((root.querySelector('[data-bk-brief]') || {}).value || '').trim().length >= 10 : !!root.querySelector('input[name="bk-p-' + s + '"]:checked');
+  const allOk = () => svcs().length > 0 && svcs().every(i => partOk(i.value));
+  // the folded lines
+  function line1(){ return svcs().map(nameOf).join(', '); }
+  function line2(){
+    return svcs().map(i => { const s = i.value;
+      if(s === 'print') return 'Print · ' + printCount() + ' item' + (printCount() === 1 ? '' : 's');
+      if(s === 'custom') return 'Something else · your brief';
+      const p = root.querySelector('input[name="bk-p-' + s + '"]:checked'); if(!p) return nameOf(i) + ' · no package yet';
+      const x = root.querySelectorAll('input[name="bk-x-' + s + '"]:checked').length;
+      return p.dataset.name + (p.dataset.price ? ', ' + fmt(+p.dataset.price) + (p.dataset.per || '') : '') + (x ? ' + ' + x + ' extra' + (x > 1 ? 's' : '') : '');
+    }).join(' · ');
+  }
+  // each step: a folded summary in its heading, and a Continue button at its end
+  S.forEach((st, k) => {
+    const h = st.querySelector(':scope > h2');
+    h.insertAdjacentHTML('beforeend', `<span class="bk3-sum" hidden></span><button type="button" class="bk3-edit" data-bk3-open="${k + 1}" hidden>Change</button>`);
+    if(k < 2) st.insertAdjacentHTML('beforeend', `<div class="bk3-next"><button type="button" class="btn" data-bk3-next="${k + 2}">Continue</button><span class="bk3-next-hint"></span></div>`);
+  });
+  function paint(scroll){
+    const ok1 = svcs().length > 0, ok2 = allOk();
+    if(open === 2 && !ok1) open = 1;
+    if(open === 3 && !ok2) open = ok1 ? 2 : 1;
+    reached = Math.max(reached, open);
+    const okStep = n => n === 1 ? ok1 : n === 2 ? ok2 : false;
+    S.forEach((st, k) => {
+      const n = k + 1, isOpen = n === open;
+      // steps before the open one are done; a later step stays folded as done if it was reached and is still complete
+      const done = !isOpen && (n < open || (n <= reached && okStep(n))), locked = !isOpen && !done;
+      st.classList.toggle('is-open', isOpen); st.classList.toggle('is-done', done); st.classList.toggle('is-locked', locked);
+      const sum = st.querySelector('.bk3-sum'), ed = st.querySelector('.bk3-edit');
+      sum.hidden = !done; ed.hidden = !done;
+      if(done) sum.textContent = n === 1 ? line1() : n === 2 ? line2() : '';
+    });
+    const b1 = S[0].querySelector('[data-bk3-next]'), b2 = S[1].querySelector('[data-bk3-next]');
+    b1.disabled = !ok1; S[0].querySelector('.bk3-next-hint').textContent = ok1 ? '' : 'Pick one or more to continue.';
+    b2.disabled = !ok2; S[1].querySelector('.bk3-next-hint').textContent = ok2 ? 'Extras are optional.' : 'Choose a package for each service to continue.';
+    const bar = root.querySelector('[data-bk-continue]'); if(bar) bar.textContent = open < 3 ? 'Continue' : 'Review';
+    if(scroll){ const t = S[open - 1]; const y = t.getBoundingClientRect().top + window.scrollY - 84; window.scrollTo({top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+  }
+  root.addEventListener('click', e => {
+    const nx = e.target.closest('[data-bk3-next]'), ed = e.target.closest('[data-bk3-open]');
+    if(nx && !nx.disabled){ let to = +nx.dataset.bk3Next; if(to === 2 && allOk() && reached >= 3) to = 3; open = to; paint(true); const f = open === 3 && root.querySelector('.bk3-you input:not([type=hidden])'); if(f && window.innerWidth > 960) setTimeout(() => f.focus({preventScroll: true}), 350); }
+    if(ed){ open = +ed.dataset.bk3Open; paint(true); }
+  });
+  // phone bar: Continue moves on a step; on the last step it shows the booking card
+  const barBtn = root.querySelector('[data-bk-continue]');
+  if(barBtn) barBtn.addEventListener('click', e => { if(open < 3){ e.preventDefault(); const b = S[open - 1].querySelector('[data-bk3-next]'); if(b && !b.disabled) b.click(); else paint(true); } });
+  // "Request booking" too early: open the step that still needs a choice (runs before the Book script's own check)
+  document.addEventListener('click', e => { if(!e.target.closest('.bk3-go')) return; if(!allOk()){ open = svcs().length ? 2 : 1; paint(true); } }, true);
+  root.addEventListener('change', () => paint(false));
+  const brief = root.querySelector('[data-bk-brief]'); if(brief) brief.addEventListener('input', () => paint(false));
+  // arriving from a link: open the first step that still needs something
+  const start = () => { open = allOk() ? 3 : svcs().length ? 2 : 1; reached = open; paint(false); root.classList.add('bk3-guided'); };
+  if(window.crtCMS && window.crtCMS.after) window.crtCMS.after(() => setTimeout(start, 0)); else start();
+})();
+
+// v61 Video pop-up (2026-12-02, Alain: "videos must open in a pop up as other gallery content do"): the photos' viewer,
+// for videos. Uploaded videos play in the browser's own player; linked ones in their player, cropped to the picture
+// and with their links covered. Previous / next, arrow keys, swipe, Esc; closing stops the video.
+window.crtVideoPop = (function(){
+  let box, stage, countEl, list = [], idx = 0, last = null, warmed = null;
+  function build(){
+    box = document.createElement('div'); box.className = 'lightbox vlb'; box.hidden = true;
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Video player');
+    box.innerHTML = '<button class="lb-close" type="button" aria-label="Close">×</button><button class="lb-nav lb-prev" type="button" aria-label="Previous video">‹</button>'
+      + '<div class="vlb-stage"></div><button class="lb-nav lb-next" type="button" aria-label="Next video">›</button><div class="lb-count" aria-live="polite"></div>';
+    document.body.appendChild(box);
+    stage = box.querySelector('.vlb-stage'); countEl = box.querySelector('.lb-count');
+    box.querySelector('.lb-close').addEventListener('click', close);
+    box.querySelector('.lb-prev').addEventListener('click', e => { e.stopPropagation(); go(-1); });
+    box.querySelector('.lb-next').addEventListener('click', e => { e.stopPropagation(); go(1); });
+    box.addEventListener('click', e => { if(e.target === box || e.target === stage) close(); });
+    let x0 = null, y0 = null;
+    box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive: true});
+    box.addEventListener('touchend', e => { if(x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); else if(dy > 90 && Math.abs(dy) > Math.abs(dx)) close(); });
+    document.addEventListener('keydown', e => { if(!box || box.hidden) return;
+      if(e.key === 'Escape') close(); else if(e.key === 'ArrowRight') go(1); else if(e.key === 'ArrowLeft') go(-1); });
+  }
+  function render(){
+    const b = list[idx], kind = b.dataset.vfKind || 'file', src = b.dataset.vf, a = +b.dataset.vfA || 1.7778;
+    stage.innerHTML = '';
+    const fr = document.createElement('div');
+    fr.className = 'vlb-frame cs-film-frame vf-embed is-' + kind + (a < 1 ? ' is-vertical' : '');
+    fr.style.setProperty('--a', a);
+    if(kind === 'file'){
+      const v = document.createElement('video');
+      v.src = src; v.controls = true; v.autoplay = true; v.playsInline = true; v.disablePictureInPicture = true;
+      v.setAttribute('controlslist', 'nodownload noplaybackrate noremoteplayback'); v.setAttribute('disableremoteplayback', '');
+      if(b.dataset.vfPoster) v.poster = b.dataset.vfPoster;
+      v.addEventListener('loadedmetadata', () => { if(v.videoWidth && v.videoHeight){ fr.style.setProperty('--a', v.videoWidth / v.videoHeight); fr.classList.toggle('is-vertical', v.videoHeight > v.videoWidth); } });
+      fr.appendChild(v);
+    } else {
+      const f = document.createElement('iframe');
+      f.src = src; f.title = b.dataset.vfTitle || 'Video'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+      f.className = 'vf-frame' + (kind === 'ig' ? ' film-ig' : kind === 'gd' ? ' film-gd' : ''); f.setAttribute('referrerpolicy', 'no-referrer');
+      fr.appendChild(f);
+      if(kind === 'yt' || kind === 'vm'){ const sh = document.createElement('span'); sh.className = 'vf-shield is-' + kind; fr.appendChild(sh); }
+    }
+    stage.appendChild(fr);
+    countEl.textContent = (idx + 1) + ' / ' + list.length;
+    box.querySelectorAll('.lb-nav').forEach(n => n.hidden = list.length < 2);
+  }
+  function go(d){ if(list.length < 2) return; idx = (idx + d + list.length) % list.length; warmed = null; render(); }
+  const collect = b => { const scope = b.closest('.pt-vids, .pt-sec, .cs3-gallery') || document; list = [...scope.querySelectorAll('button.vf[data-vf]')]; idx = Math.max(0, list.indexOf(b)); };
+  // no wait after the tap: a linked video starts loading in the (still hidden) pop-up as soon as the pointer reaches its tile
+  function warm(b){
+    if(!b || !/^(gd|ig)$/.test(b.dataset.vfKind || '') || warmed === b || (box && !box.hidden)) return;   // never YouTube/Vimeo (they autoplay) or files
+    if(!box) build(); collect(b); render(); warmed = b;
+  }
+  function open(b){
+    if(!box) build();
+    if(warmed !== b){ collect(b); render(); }
+    warmed = null;
+    last = document.activeElement;
+    box.hidden = false; document.documentElement.classList.add('lb-open');
+    requestAnimationFrame(() => box.classList.add('is-open'));
+    box.querySelector('.lb-close').focus();
+  }
+  function close(){
+    box.classList.remove('is-open'); document.documentElement.classList.remove('lb-open'); warmed = null;
+    setTimeout(() => { box.hidden = true; stage.innerHTML = ''; }, 200);
+    if(last && last.focus) last.focus();
+  }
+  ['pointerover', 'touchstart', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const b = e.target.closest && e.target.closest('button.vf[data-vf]'); if(b) warm(b); }, {passive: true, capture: true}));
+  return {open, warm};
+})();
+
+// v61.1 a gallery video whose file can't be loaded (deleted or never uploaded) leaves the gallery instead of showing an empty tile
+document.addEventListener('error', e => {
+  const v = e.target; if(!v || v.tagName !== 'VIDEO' || !v.classList.contains('vf-still')) return;
+  const fig = v.closest('.vf-item'); if(fig){ const sec = fig.closest('.pt-vids'); fig.remove(); if(sec && !sec.querySelector('.vf-item')) (sec.closest('.pt-sec') || sec).hidden = true; }
+}, true);

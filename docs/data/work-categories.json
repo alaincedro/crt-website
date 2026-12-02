@@ -3,100 +3,110 @@
   {
    "id": "photography",
    "say": "photography",
-   "name": "Photography",
-   "menu": true
+   "menu": true,
+   "name": "Photography"
   },
   {
    "id": "film",
    "say": "video",
-   "name": "Video",
-   "menu": true
+   "menu": true,
+   "name": "Video"
   },
   {
    "id": "branding",
    "say": "branding",
-   "name": "Branding",
-   "menu": true
+   "menu": true,
+   "name": "Branding"
   },
   {
    "id": "graphic-design",
    "say": "graphic design",
-   "name": "Graphic design",
-   "menu": false
+   "menu": false,
+   "name": "Graphic design"
   },
   {
    "id": "social",
    "say": "social media content",
-   "name": "Social media content",
-   "menu": false
+   "menu": true,
+   "name": "Social media content"
   },
   {
    "id": "web",
    "say": "websites",
-   "name": "Websites",
-   "menu": true
+   "menu": true,
+   "name": "Websites"
   }
  ],
  "industries": [
   {
    "id": "corporate-events",
    "say": "corporate events",
-   "name": "Corporate events",
-   "menu": true
+   "menu": true,
+   "name": "Corporate events"
   },
   {
    "id": "food-drink",
    "say": "food & drink brands",
-   "name": "Food & drink",
-   "menu": true
+   "menu": true,
+   "name": "Food & drink"
   },
   {
    "id": "hospitality",
    "say": "hotels & hospitality",
-   "name": "Hotels & hospitality",
-   "menu": true
+   "menu": true,
+   "name": "Hotels & hospitality"
   },
   {
    "id": "energy-mining",
    "say": "energy & mining",
-   "name": "Energy & mining",
-   "menu": false
+   "menu": false,
+   "name": "Energy & mining"
   },
   {
    "id": "finance",
    "say": "finance & insurance",
-   "name": "Finance & insurance",
-   "menu": false
+   "menu": false,
+   "name": "Finance & insurance"
   },
   {
    "id": "automotive",
    "say": "car dealers",
-   "name": "Automotive",
-   "menu": false
+   "menu": false,
+   "name": "Automotive"
   },
   {
    "id": "tech",
    "say": "tech brands",
-   "name": "Tech",
-   "menu": false
+   "menu": false,
+   "name": "Tech"
   },
   {
    "id": "beauty-wellness",
    "say": "beauty, sport & wellness",
-   "name": "Beauty, sport & wellness",
-   "menu": false
+   "menu": false,
+   "name": "Beauty, sport & wellness"
   },
   {
    "id": "education",
    "say": "schools & students",
-   "name": "Education",
-   "menu": false
+   "menu": false,
+   "name": "Education"
   },
   {
    "id": "weddings",
    "say": "couples & brides",
-   "name": "Weddings",
-   "menu": true
+   "menu": true,
+   "name": "Weddings"
+  },
+  {
+   "id": "graduation-photoshoot",
+   "say": "graduation photoshoot",
+   "name": "Graduation Photoshoot"
+  },
+  {
+   "id": "event-management",
+   "say": "event management",
+   "name": "Event Management"
   }
  ]
 }
