@@ -229,7 +229,9 @@
   }
 
   const SLOT_HINTS = ['The full room during a session','Speakers on stage','Attendees in conversation between sessions','Both brands’ logos on stage','Q&A with the audience','Speakers and organisers group photo','Details: badges, notes, coffee break','Behind the scenes: the crew at work','A candid moment worth remembering'];
-  const MAX_PHOTOS = 40, MAX_VIDEO_MB = 50;
+  // No cap on how many photos or videos a work holds (Alain 2026-12-02). Only a single video file stays under 50 MB:
+  // that is the free storage plan's per-file limit; longer videos go in as YouTube / Drive / Instagram links.
+  const MAX_VIDEO_MB = 50;
   // Every case study's content (text, fact sheet, story, outcomes, gallery photos, review) is stored here as the
   // admin's own entry, so all of it can be edited or removed. The first time the dashboard opens, the content the
   // site already shows (../data/case-studies.json, made by tools/export_cases.py) is copied in once and saved.
@@ -689,8 +691,8 @@
   function renderPhotos(ro, entry){
     seedWeddingDays(entry);
     const photos = entry.photos || [], mine = pendingPhotos.filter(j => j.slug === caseSlug);
-    const full = photos.length + mine.length >= MAX_PHOTOS;
-    $('#photo-count').textContent = photos.length + ' of ' + MAX_PHOTOS + (mine.length ? ' · uploading ' + mine.filter(j => !j.done).length : '');
+    const full = false;
+    $('#photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos') + (mine.length ? ' · uploading ' + mine.filter(j => !j.done).length : '');
     let html = photos.map((p, i) => `<figure class="ph-item" draggable="${ro ? 'false' : 'true'}" data-pi="${i}">
       <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: use as cover or thumbnail" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
       ${ro ? '' : `<div class="ph-tools"><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="-1" aria-label="Move photo ${i + 1} earlier"${i ? '' : ' disabled'}>←</button><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="1" aria-label="Move photo ${i + 1} later"${i < photos.length - 1 ? '' : ' disabled'}>→</button><button class="ph-btn danger" data-action="remove-photo" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`}</div>
@@ -851,9 +853,6 @@
     const slug = caseSlug, entry = caseEntry(); entry.photos = entry.photos || [];
     files = files.filter(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name));
     if(!files.length){ toast('Those aren\'t photos'); return; }
-    const room = MAX_PHOTOS - entry.photos.length - pendingPhotos.filter(j => j.slug === slug && !j.done).length;
-    if(room <= 0){ toast('This case study is full (' + MAX_PHOTOS + ' photos). Remove one first.'); return; }
-    if(files.length > room){ toast('Only ' + room + ' more fit. Adding the first ' + room + '.'); files = files.slice(0, room); }
     const jobs = files.map((f, k) => ({slug, name: f.name, file: f, preview: URL.createObjectURL(f), key: Date.now().toString(36) + k}));
     pendingPhotos.push(...jobs); renderPhotos(false, entry);
     let next = 0;
@@ -887,7 +886,6 @@
   // Stored as entry.videos = [{type, url, title, poster, w, h}]; entry.video keeps the first one for older readers.
   const caseVideos = e => Array.isArray(e.videos) ? e.videos.filter(v => v && v.url) : (e.video && e.video.url ? [e.video] : []);
   function setVideos(e, list){ e.videos = list; e.video = list[0] || null; }
-  const MAX_VIDEOS = 12;
   function videoInfo(url){
     const yt = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/);
     if(yt) return {kind: 'YouTube', thumb: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`, vertical: /\/shorts\//.test(url)};
@@ -901,8 +899,8 @@
     const list = caseVideos(entry);
     $('#film-url').disabled = ro;
     $$('[data-action="save-film-url"],#film-drop .upload-btn').forEach(el => el.hidden = ro);
-    $('#film-drop').hidden = ro || list.length >= MAX_VIDEOS;
-    $('#film-count').textContent = list.length ? list.length + ' of ' + MAX_VIDEOS : '';
+    $('#film-drop').hidden = ro;
+    $('#film-count').textContent = list.length ? list.length + (list.length === 1 ? ' video' : ' videos') : '';
     $('#film-preview').innerHTML = list.length ? list.map((v, i) => {
       const info = v.type === 'file' ? {kind: 'Uploaded video'} : videoInfo(v.url);
       const th = v.poster || info.thumb;
@@ -943,7 +941,6 @@
     try{
       for(const [n, file] of files.entries()){
         const entry = content.case_studies[slug], list = caseVideos(entry);
-        if(list.length >= MAX_VIDEOS){ toast('This work already has ' + MAX_VIDEOS + ' videos.'); break; }
         toast('Uploading video' + (files.length > 1 ? ' ' + (n + 1) + ' of ' + files.length : '') + '… keep this page open');
         const ext = (file.name.split('.').pop() || 'mp4').toLowerCase(), key = Date.now().toString(36);
         const still = await videoPoster(file);
@@ -1693,7 +1690,6 @@
       if(!ok){ toast('Paste a full https:// link from YouTube, Vimeo, Google Drive or Instagram'); return; }
       const entry = caseEntry(), list = caseVideos(entry);
       if(list.some(v => v.url === raw)){ toast('That video is already on this work.'); return; }
-      if(list.length >= MAX_VIDEOS){ toast('This work already has ' + MAX_VIDEOS + ' videos.'); return; }
       const info = videoInfo(raw);
       setVideos(entry, list.concat({type: 'link', url: raw, title: ''}));
       $('#film-url').value = '';
