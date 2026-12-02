@@ -3141,3 +3141,52 @@ document.addEventListener('error', e => {
   const v = e.target; if(!v || v.tagName !== 'VIDEO' || !v.classList.contains('vf-still')) return;
   const fig = v.closest('.vf-item'); if(fig){ const sec = fig.closest('.pt-vids'); fig.remove(); if(sec && !sec.querySelector('.vf-item')) (sec.closest('.pt-sec') || sec).hidden = true; }
 }, true);
+
+// v64 Book as a listing (2026-12-02, Alain: "too complex ... everything in one place"): one service at a time, the
+// package as a dropdown, and the left side showing what is being booked. The choices underneath are the same inputs
+// the Book script reads, so the estimate and what is sent don't change.
+(function(){
+  const root = document.querySelector('main.bk4[data-book]'); if(!root) return;
+  const sel = root.querySelector('[data-bk4-select]'), pkRow = root.querySelector('.bk4-pk'), desc = root.querySelector('[data-bk4-desc]');
+  const L = {svc: root.querySelector('[data-bk4-svc]'), pk: root.querySelector('[data-bk4-pk]'), line: root.querySelector('[data-bk4-line]')};
+  const svcIn = () => root.querySelector('input[name="bk-s"]:checked');
+  const nameOf = i => i ? i.closest('label').textContent.trim() : '';
+  const fmt = n => Number(n).toLocaleString('en-US') + ' RWF';
+  // one service at a time: a new choice clears the others before the Book script reacts
+  root.addEventListener('change', e => {
+    if(e.target.name !== 'bk-s' || !e.target.checked) return;
+    root.querySelectorAll('input[name="bk-s"]').forEach(i => { if(i !== e.target) i.checked = false; });
+  }, true);
+  const radios = s => [...root.querySelectorAll('input[name="bk-p-' + s + '"]')];
+  function sync(){
+    const i = svcIn(), s = i ? i.value : '', rs = s ? radios(s) : [];
+    pkRow.hidden = !rs.length;
+    if(rs.length){
+      const cur = rs.find(r => r.checked);
+      const opts = '<option value="">Choose a package</option>' + rs.map(r => { const pr = r.dataset.price; return `<option value="${r.value}">${r.dataset.name} · ${pr ? fmt(+pr) + (r.dataset.per || '') : 'priced on request'}</option>`; }).join('');
+      if(sel.dataset.sig !== s + rs.map(r => r.value + r.dataset.price).join()){ sel.innerHTML = opts; sel.dataset.sig = s + rs.map(r => r.value + r.dataset.price).join(); }
+      sel.value = cur ? cur.value : '';
+      const sm = cur && cur.closest('label').querySelector('small');
+      desc.textContent = sm ? sm.textContent : ''; desc.hidden = !desc.textContent;
+    }
+    // the listing on the left
+    const cur = s && rs.find(r => r.checked);
+    L.svc.textContent = s ? nameOf(i) : 'What would you like to book?';
+    L.pk.textContent = cur ? cur.dataset.name + (cur.dataset.price ? ' · ' + fmt(+cur.dataset.price) + (cur.dataset.per || '') : '') : s === 'custom' ? 'A custom project' : s === 'print' ? 'Your print list' : s ? 'Choose a package' : 'Choose a service and a package';
+    const sm2 = cur && cur.closest('label').querySelector('small');
+    L.line.textContent = sm2 ? sm2.textContent : s === 'custom' ? 'Tell us what you need in the card, and we reply with a price in writing.' : s === 'print' ? 'The products you picked on the Print page.' : s ? (i.dataset.line || '') : 'Your package and what it includes show here.';
+  }
+  sel.addEventListener('change', () => {
+    const i = svcIn(); if(!i) return;
+    const r = radios(i.value).find(x => x.value === sel.value);
+    if(r){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); }
+    else { radios(i.value).forEach(x => x.checked = false); root.dispatchEvent(new Event('change', {bubbles: true})); }
+  });
+  root.addEventListener('change', () => setTimeout(sync, 0));
+  new MutationObserver(() => sync()).observe(root.querySelector('.bk4-groups'), {childList: true, subtree: true});
+  // a link with two services (older ?s=a,b): keep the first
+  const on = [...root.querySelectorAll('input[name="bk-s"]:checked')]; on.slice(1).forEach(i => i.checked = false);
+  if(on.length > 1) root.dispatchEvent(new Event('change', {bubbles: true}));
+  if(window.crtCMS && window.crtCMS.after) window.crtCMS.after(() => setTimeout(sync, 0)); else sync();
+  sync();
+})();
