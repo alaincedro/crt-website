@@ -56,3 +56,7 @@
   .fx-foot{padding:10px 14px}
   #fx-reset{font-size:12px}
 }
+/* 2026-12-02: Suggest focus, Revert, note under the previews */
+.fx-tools{flex-wrap:wrap}
+.fx-note{margin:12px 0 0}
+.fx-photo{cursor:crosshair}

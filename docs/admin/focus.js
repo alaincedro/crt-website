@@ -7,15 +7,18 @@
 (function(){
   const PLACES = [
     // id, name, preview shapes [ratio, label]  (measured on crt.rw at computer and phone width)
-    ['hero', 'Page banner', [[2.08, 'Computer'], [0.78, 'Phone']]],
-    ['carousel', 'Home work showcase', [[1.33, '']]],
-    ['tiles', 'Home tiles', [[1.36, '']]],
-    ['cards', 'Work page cards', [[0.8, '']]],
-    ['cover', 'Work cover', [[1.78, '']]],
-    ['more', '“More work” cards', [[1.6, '']]],
-    ['offers', 'Offer cards', [[1.6, '']]],
-    ['menu', 'Menu pictures', [[1.6, '']]],
-    ['team', 'Team photos', [[1, '']]]];
+    // updated 2026-12-02 after the 4:5 cards, the gradient service covers and the photo tour (keep in step with site.js CRT_PLACES)
+    ['hero', 'Page banners', [[1.84, 'Computer'], [0.74, 'Phone']]],
+    ['cover', 'Work page cover', [[1.78, 'Computer'], [1.33, 'Phone']]],
+    ['svcover', 'Service page cover', [[2, 'Computer'], [1.33, 'Phone']]],
+    ['cards', 'Work, service and guide cards', [[0.8, '']]],
+    ['carousel', 'Home work showcase', [[0.8, '']]],
+    ['tiles', 'Home audience tiles', [[0.8, '']]],
+    ['more', '“More work like this”', [[0.8, '']]],
+    ['offers', 'Offer cards', [[0.8, '']]],
+    ['team', 'Team photos', [[0.8, '']]],
+    ['tour', 'Photo tour thumbnails', [[1.33, '']]],
+    ['menu', 'Menu pictures', [[1.6, '']]]];
   const NAME = Object.fromEntries(PLACES.map(p => [p[0], p[1]]));
   const SITE = new URL('../', location.href).href;
   const key = src => { let u = String(src || ''); try{ u = new URL(u, location.href).href; }catch(e){}
@@ -52,13 +55,14 @@
           <div class="fx-stage"><div class="fx-photo" id="fx-photo"><img alt="" id="fx-img" draggable="false"><span class="fx-shade" id="fx-shade" hidden></span><span class="fx-frame" id="fx-frame" hidden></span><button type="button" class="fx-dot" id="fx-dot" role="slider" aria-label="Focus point. Arrow keys move it." aria-valuetext=""></button></div></div>
           <div class="fx-tools">
             <label class="fx-zoom"><span>Zoom</span><input type="range" min="1" max="2.5" step="0.05" id="fx-z"><output id="fx-zv">1×</output></label>
+            <button type="button" class="btn secondary small" data-fx="suggest" id="fx-suggest" title="Puts the point on the most detailed part of the photo, like a face or a product">Suggest focus</button>
             <button type="button" class="link small" data-fx="centre">Centre</button>
           </div>
           <p class="fx-hint muted small" id="fx-hint"></p>
         </div>
-        <div class="fx-right"><p class="fx-ptitle">How it looks on the website</p><div class="fx-grid" id="fx-grid"></div></div>
+        <div class="fx-right"><p class="fx-ptitle">How it looks on the website</p><div class="fx-grid" id="fx-grid"></div><p class="muted small fx-note">Click a place to give it its own crop. Photos inside a work’s gallery always show whole, so they are never cropped.</p></div>
       </div>
-      <footer class="fx-foot"><button type="button" class="link small" data-fx="reset" id="fx-reset">Undo all crops for this photo</button><span class="fx-sp"></span><button type="button" class="btn secondary small" data-fx="close">Cancel</button><button type="button" class="btn small" data-fx="save" id="fx-save">Save</button></footer>
+      <footer class="fx-foot"><button type="button" class="link small" data-fx="revert" id="fx-revert" hidden>Revert to saved</button><button type="button" class="link small" data-fx="reset" id="fx-reset">Remove all crops for this photo</button><span class="fx-sp"></span><button type="button" class="btn secondary small" data-fx="close">Cancel</button><button type="button" class="btn small" data-fx="save" id="fx-save">Save</button></footer>
     </form>`;
     document.body.appendChild(dlg);
     dlg.addEventListener('click', onClick);
@@ -66,6 +70,7 @@
     const photo = dlg.querySelector('#fx-photo');
     photo.addEventListener('pointerdown', onDown);
     dlg.querySelector('#fx-dot').addEventListener('keydown', onKey);
+    photo.addEventListener('wheel', e => { if(!st || st.ro) return; e.preventDefault(); const v = cur(); v.z = z2(clamp(v.z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0025)), 1, 2.5)); paint(); }, {passive: false});
     dlg.querySelector('#fx-z').addEventListener('input', e => { cur().z = z2(+e.target.value); paint(true); });
     dlg.querySelector('#fx-grid').addEventListener('mouseover', e => { const b = e.target.closest('[data-pv]'); hoverRatio = b ? +b.dataset.r : 0; paintFrame(); });
     dlg.querySelector('#fx-grid').addEventListener('mouseleave', () => { hoverRatio = 0; paintFrame(); });
@@ -112,7 +117,7 @@
       + own.map(id => `<button type="button" role="tab" aria-selected="${st.target === id}" data-fx="tab" data-id="${id}">${esc(NAME[id])}<span class="fx-tx" data-fx="drop" data-id="${id}" role="button" aria-label="Remove the own crop for ${esc(NAME[id])}" title="Use the main crop here again">×</span></button>`).join('');
     dlg.querySelector('#fx-hint').innerHTML = st.target
       ? `Only <b>${esc(NAME[st.target])}</b> changes. Drag the frame or the point.`
-      : 'Drag the point onto what must stay in view, like a face. Every crop keeps it in the picture.';
+      : 'Drag the point onto what must stay in view, like a face, or press “Suggest focus”. Scroll on the photo to zoom. Every crop keeps the point in the picture.';
     const dot = dlg.querySelector('#fx-dot');
     dot.style.left = v.x + '%'; dot.style.top = v.y + '%';
     dot.setAttribute('aria-valuetext', `${r1(v.x)}% across, ${r1(v.y)}% down`);
@@ -132,6 +137,7 @@
         </button></div>`;
     }).join('');
     dlg.querySelector('#fx-reset').hidden = st.ro || (!entry() && st.before === 'null');
+    dlg.querySelector('#fx-revert').hidden = st.ro || JSON.stringify(entry()) === st.before;
     paintFrame(); preview();
   }
   // the frame on the big photo: what the chosen place (or the hovered preview) shows
@@ -185,6 +191,7 @@
   }
   function onKey(e){
     if(!st || st.ro) return;
+    if(e.key === '+' || e.key === '=' || e.key === '-'){ e.preventDefault(); const v0 = cur(); v0.z = z2(clamp(v0.z + (e.key === '-' ? -0.1 : 0.1), 1, 2.5)); return paint(); }
     const d = e.shiftKey ? 10 : 1, v = cur(), m = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];
     if(!m) return; e.preventDefault();
     v.x = clamp(v.x + m[0], 0, 100); v.y = clamp(v.y + m[1], 0, 100); paintLive();
@@ -203,6 +210,11 @@
       st.target = st.at[id] ? id : ''; return paint();
     }
     if(a === 'centre'){ const v = cur(); v.x = 50; v.y = 50; v.z = 1; return paint(); }
+    if(a === 'revert'){ const b = JSON.parse(st.before || 'null'); st.x = b ? +b.x : 50; st.y = b ? +b.y : 50; st.z = b ? +b.z || 1 : 1; st.at = {};
+      if(b && b.at) Object.keys(b.at).forEach(id => { if(NAME[id]) st.at[id] = {x: +b.at[id].x, y: +b.at[id].y, z: +b.at[id].z || 1}; }); if(st.target && !st.at[st.target]) st.target = ''; return paint(); }
+    if(a === 'suggest'){ t.disabled = true; const p0 = await suggest(st.src); t.disabled = false; if(!st) return;
+      if(!p0){ const a2 = A(); if(a2.toast) a2.toast('This photo can’t be analysed here. Drag the point instead.'); return; }
+      const v = cur(); v.x = p0.x; v.y = p0.y; return paint(); }
     if(a === 'reset'){ st.x = 50; st.y = 50; st.z = 1; st.at = {}; st.target = ''; return paint(); }
     if(a === 'save'){
       const b = dlg.querySelector('#fx-save'); b.disabled = true; b.textContent = 'Saving…';
@@ -214,5 +226,36 @@
       finally{ b.disabled = false; b.textContent = 'Save'; }
     }
   }
-  window.CRT_FOCUS = {open, key, load, places: PLACES, get map(){ return MAP; }};
+  // Suggest focus: the most detailed and colourful part of the photo (edges, colour, skin tones), a little biased to
+  // the middle; the point is the centre of the busiest third of the photo. Runs on a 96 px copy, in the browser.
+  function suggest(src){
+    return new Promise(res => {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';
+      im.onerror = () => res(null);
+      im.onload = () => { try{
+        const k = 96 / Math.max(im.naturalWidth, im.naturalHeight), w = Math.max(8, Math.round(im.naturalWidth * k)), h = Math.max(8, Math.round(im.naturalHeight * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(im, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h), W = new Float32Array(w * h);
+        for(let i = 0; i < w * h; i++){ L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; }
+        for(let y = 1; y < h - 1; y++) for(let x = 1; x < w - 1; x++){
+          const i = y * w + x, r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+          const edge = Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + w] - L[i - w]), sat = mx ? (mx - mn) / mx : 0;
+          const skin = r > 95 && gg > 40 && b > 20 && r > gg && r > b && r - Math.min(gg, b) > 15 && Math.abs(r - gg) > 15 ? 1 : 0;
+          const dx = x / w - 0.5, dy = y / h - 0.45, centre = 1 - 0.25 * Math.min(1, Math.sqrt(dx * dx + dy * dy) / 0.7);
+          W[i] = (edge * 0.6 + sat * 40 + skin * 55) * centre;
+        }
+        // the window (about a third of the photo) holding the most weight; its centre is the suggestion
+        const ww = Math.max(3, Math.round(w * 0.32)), wh = Math.max(3, Math.round(h * 0.32)), I = new Float64Array((w + 1) * (h + 1));
+        for(let y = 0; y < h; y++){ let row = 0; for(let x = 0; x < w; x++){ row += W[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+        let best = -1, bx = w / 2, by = h / 2;
+        for(let y = 0; y + wh <= h; y++) for(let x = 0; x + ww <= w; x++){
+          const sum = I[(y + wh) * (w + 1) + x + ww] - I[y * (w + 1) + x + ww] - I[(y + wh) * (w + 1) + x] + I[y * (w + 1) + x];
+          if(sum > best){ best = sum; bx = x + ww / 2; by = y + wh / 2; }
+        }
+        res(best > 0 ? {x: clamp(Math.round(bx / w * 100), 0, 100), y: clamp(Math.round(by / h * 100), 0, 100)} : null);
+      }catch(e){ res(null); } };
+      im.src = src;
+    });
+  }
+  window.CRT_FOCUS = {open, key, load, places: PLACES, suggest, get map(){ return MAP; }};
 })();

@@ -474,13 +474,15 @@ window.crtCMS = (function(){
   // x/y is the point that must stay in view (percent of the photo), z a zoom. One entry covers every size of the
   // file (01.webp, 01-800.webp). "at" holds a different crop for one place where the photo appears.
   const PLACES = window.CRT_PLACES = [
-    ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot,.spot-art'],
+    ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot'],
+    ['svcover', '.sv-hero-img'],
     ['tiles', '.hp-img,.hero-paths'],
     ['carousel', '.hx-img,.sw-img,.sw-row'],
-    ['cards', '.wk-img,.bento-tile,.lp-work-tile,.path-img'],
+    ['cards', '.wk-img,.svc-img,.gd-pic,.bento-tile,.lp-work-tile,.path-img'],
     ['cover', '.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
     ['more', '.cs2-more-img,.cs2-next-img,.lp-case-img'],
-    ['offers', '.offer2-cover,.offer-art,.deal-img,.offer2-proof'],
+    ['offers', '.offer2-cover,.offer-art,.spot-art,.deal-img,.offer2-proof'],
+    ['tour', '.pt-index-img'],
     ['menu', '.mm-thumb,.mm-fimg,.menu-thumb,.mm-panel'],
     ['team', '.team2-photo,.team-photo']];
   const fkey = window.CRT_FKEY = src => rel(String(src || '')).replace(/^https?:\/\/(www\.)?crt\.rw\//, '/').split(/[?#]/)[0].replace(/-\d{2,4}w?(?=\.[a-z0-9]+$)/i, '').replace(/\.[a-z0-9]+$/i, '');
