@@ -68,24 +68,17 @@ D. Talking to it: write the way you'd text a colleague. "paid 50k for fuel", "go
 E. Test: send "hi" to the business number, then "paid 1000 test momo", then "it was cash", then "undo".
    Then try a photo of any receipt.
 
-STEP 3. Google Sheets backup (about 10 minutes)
------------------------------------------------
-1. In the Google Drive folder you want, create a Google Sheet named "CRT Books".
-2. Extensions → Apps Script → delete what's there → paste all of admin/finance-sheet.gs → Save.
-3. Project Settings (gear) → Script properties → add:
-     SECRET                make up a long random text
-     SUPABASE_URL          https://YOUR-PROJECT.supabase.co
-     SUPABASE_SERVICE_KEY  Supabase → Project Settings → API → service_role key
-   Only you (the script owner) can see these.
-4. Back in the editor, choose the function "setup" → Run → allow access. The tabs Summary,
-   Ledger and Invoices appear with everything already recorded.
-5. Deploy → New deployment → type "Web app" → Execute as "Me", Who has access "Anyone" → Deploy.
-   Copy the Web app URL and add  ?key=YOUR_SECRET  at the end.
-6. Supabase → Database → Webhooks → Create a new hook:
-     Name: books-to-sheet · Table: fin_entries · Events: Insert, Update, Delete
-     Type: HTTP Request · Method: POST · URL: the Web app URL with ?key=...
-   Create a second one the same way for the table fin_invoices.
-7. Test: record something in the dashboard; it appears in the Ledger tab within a few seconds.
+STEP 3. Google Sheets backup (about 5 minutes)
+----------------------------------------------
+1. Create a Google Sheet named "CRT Books" (set up 2026-12-02).
+2. Extensions → Apps Script → paste all of admin/finance-sheet.gs → Save.
+3. Project Settings (gear) → Script properties → add
+     SUPABASE_SERVICE_KEY  the secret key (Supabase → Settings → API Keys → Secret keys)
+   Only you (the script owner) can see it.
+4. Back in the editor, choose "setup" → Run → allow access. The tabs Summary, Ledger and Invoices
+   appear with everything recorded, and the copy refreshes itself every 10 minutes.
+5. Optional, for instant updates: deploy as a Web app, add a SECRET property, and add Supabase
+   database webhooks (fin_entries, fin_invoices) to the Web app URL + ?key=SECRET.
 
 If the Sheet ever looks out of date: Apps Script → run "resync".
 

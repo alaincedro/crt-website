@@ -6,17 +6,12 @@
  * Setup (once, about 10 minutes; full steps in admin/FINANCE-SETUP.txt):
  *  1. Create a Google Sheet called "CRT Books" in the Google Drive folder you want.
  *  2. Extensions → Apps Script → paste this whole file → Save.
- *  3. Project Settings → Script properties → add:
- *       SECRET                any long random text (also used in the Supabase webhook URL)
- *       SUPABASE_URL          https://YOUR-PROJECT.supabase.co
- *       SUPABASE_SERVICE_KEY  Supabase → Project Settings → API → service_role key
- *     (Script properties are visible only to you, the owner of the script.)
- *  4. Run the function "setup" once (accept Google's permission screen). It creates the tabs
- *     and copies everything already in the books.
- *  5. Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone → Deploy.
- *     Copy the Web app URL and add ?key=YOUR_SECRET to the end of it.
- *  6. In Supabase → Database → Webhooks, create two webhooks (fin_entries and fin_invoices,
- *     events Insert, Update, Delete, type HTTP Request, method POST) pointing at that URL.
+ *  3. Project Settings → Script properties → add SUPABASE_SERVICE_KEY = the secret key
+ *     (Supabase → Settings → API Keys → Secret keys). Visible only to you, the script owner.
+ *  4. Run the function "setup" once (accept Google's permission screen). It creates the tabs,
+ *     copies everything already in the books and refreshes the copy every 10 minutes by itself.
+ *  (Optional, for instant updates: deploy as a Web app, add a SECRET property and point
+ *   Supabase database webhooks at the Web app URL + ?key=SECRET. doPost below handles them.)
  *
  * The Sheet is a read-only mirror: make changes in the dashboard or on WhatsApp, not here,
  * so the three never disagree. Run "resync" any time to rebuild it from the books.
@@ -29,11 +24,17 @@ var TYPE = {income: 'Money in', expense: 'Money out', transfer: 'Transfer'};
 var SOURCE = {dashboard: 'Dashboard', whatsapp: 'WhatsApp', sheet: 'Sheet', 'import': 'Import'};
 
 function props_() { return PropertiesService.getScriptProperties(); }
+// The project address is public; only the secret key is kept in Script properties.
+var DEFAULT_URL = 'https://xwymonxbaokdjhywqydu.supabase.co';
+// The CRT Books spreadsheet (works whether or not the script is attached to it)
+var DEFAULT_SHEET = '1iQBCP2ZJMBB_ONItpPK8NyEarngyoFytgNkkMljan30';
+function ss_() { return SpreadsheetApp.getActive() || SpreadsheetApp.openById(props_().getProperty('SHEET_ID') || DEFAULT_SHEET); }
+function url_() { return (props_().getProperty('SUPABASE_URL') || DEFAULT_URL).replace(/\/$/, ''); }
 
 function api_(path) {
-  var p = props_();
-  var res = UrlFetchApp.fetch(p.getProperty('SUPABASE_URL').replace(/\/$/, '') + '/rest/v1/' + path, {
-    headers: /^sb_/.test(p.getProperty('SUPABASE_SERVICE_KEY') || '') ? {apikey: p.getProperty('SUPABASE_SERVICE_KEY')} : {apikey: p.getProperty('SUPABASE_SERVICE_KEY'), Authorization: 'Bearer ' + p.getProperty('SUPABASE_SERVICE_KEY')},
+  var k = (props_().getProperty('SUPABASE_SERVICE_KEY') || '').replace(/\s+/g, '');   // a pasted key often carries a stray space or line break
+  var res = UrlFetchApp.fetch(url_() + '/rest/v1/' + path, {
+    headers: /^sb_/.test(k) ? {apikey: k} : {apikey: k, Authorization: 'Bearer ' + k},
     muteHttpExceptions: true
   });
   if (res.getResponseCode() >= 300) throw new Error('Supabase ' + res.getResponseCode() + ': ' + res.getContentText());
@@ -52,7 +53,7 @@ function names_() {
 }
 
 function sheet_(name, head) {
-  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  var ss = ss_(), sh = ss.getSheetByName(name) || ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
     sh.appendRow(head);
     sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#141a2e').setFontColor('#ffffff');
@@ -114,11 +115,12 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 // Run once after pasting the script
 function setup() {
   var p = props_();
-  ['SECRET', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'].forEach(function (k) {
-    if (!p.getProperty(k)) throw new Error('Add the script property ' + k + ' first (Project Settings → Script properties).');
-  });
+  if (!p.getProperty('SUPABASE_SERVICE_KEY')) throw new Error('Add the script property SUPABASE_SERVICE_KEY first (Project Settings → Script properties): the secret key from Supabase → Settings → API Keys.');
   resync();
-  var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(SUMMARY) || ss.insertSheet(SUMMARY, 0);
+  // Keep the Sheet current by itself: a fresh copy of the books every 10 minutes (no public link, no webhook needed)
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'resync') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('resync').timeBased().everyMinutes(10).create();
+  var ss = ss_(), s = ss.getSheetByName(SUMMARY) || ss.insertSheet(SUMMARY, 0);
   s.clear();
   s.getRange('A1').setValue('CRT books: profit by month').setFontWeight('bold').setFontSize(14);
   s.getRange('A2').setValue('Live copy of the dashboard. Edit entries in the dashboard or on WhatsApp, not in this file.').setFontColor('#67625b');
@@ -137,7 +139,7 @@ function setup() {
 // Rebuild both tabs from the books (safe to run any time)
 function resync() {
   CacheService.getScriptCache().remove('names');
-  var n = names_(), ss = SpreadsheetApp.getActive();
+  var n = names_(), ss = ss_();
   var entries = api_('fin_entries?select=*&order=happened_on.desc,id.desc&limit=100000');
   var sh = sheet_(LEDGER, LEDGER_HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
@@ -146,5 +148,6 @@ function resync() {
   var si = sheet_(INVOICES, INV_HEAD);
   if (si.getLastRow() > 1) si.getRange(2, 1, si.getLastRow() - 1, si.getLastColumn()).clearContent();
   if (inv.length) si.getRange(2, 1, inv.length, INV_HEAD.length).setValues(inv.map(invoiceRow_));
-  ss.toast('Synced ' + entries.length + ' entries and ' + inv.length + ' invoices.');
+  try { ss.toast('Synced ' + entries.length + ' entries and ' + inv.length + ' invoices.'); } catch (e) {}
+  if (ss.getSheetByName(SUMMARY)) ss.getSheetByName(SUMMARY).getRange('A3').setValue('Last updated ' + Utilities.formatDate(new Date(), 'Africa/Kigali', 'd MMM yyyy, HH:mm') + ' (every 10 minutes)').setFontColor('#67625b');
 }

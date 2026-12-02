@@ -524,7 +524,7 @@ window.crtCMS = (function(){
     ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot'],
     ['cover', '.cs3-hero .cv-pic,.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
     ['svcover', '.cv-pic,.sv-hero-img,.op-hero'],
-    ['tiles', '.hp-img,.hero-paths'],
+    ['tiles', '.hp-img,.hero-paths,.cat3-img'],
     ['carousel', '.hx-img,.sw-img,.sw-row'],
     ['cards', '.wk-img,.svc-img,.gd-pic,.bento-tile,.lp-work-tile,.path-img'],
     ['more', '.cs2-more-img,.cs2-next-img,.lp-case-img'],
@@ -727,7 +727,7 @@ document.addEventListener('click', e => {
       const dock = ()=>{ root.style.setProperty('--consent-h', bar.offsetHeight + 'px'); };
       const show = ()=>{ if(bar.isConnected || getConsent() !== null) return; document.body.appendChild(bar); root.classList.add('has-consent'); dock(); window.addEventListener('resize', dock); };
       bar.addEventListener('click', e=>{ if(e.target.closest('[data-c]')){ root.classList.remove('has-consent'); root.style.removeProperty('--consent-h'); window.removeEventListener('resize', dock); } });
-      if(document.querySelector('.hero-paths')){
+      if(document.querySelector('.hero-paths,.cat3')){
         const onScroll = ()=>{ if(window.scrollY > 200){ window.removeEventListener('scroll', onScroll); show(); } };
         window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
       } else show();
@@ -873,7 +873,7 @@ document.addEventListener('click', e => {
     // The page cover (first section of main) owns the first screen: the bar waits until it has scrolled away.
     const COVER_Q = 'main > section:first-of-type, main > header:first-child';
     let cover = document.querySelector(COVER_Q);
-    bar.className = 'action-bar' + (cover || document.querySelector('.hero-paths,.wd-hero,.ts-hero') ? ' is-hidden' : '');
+    bar.className = 'action-bar' + (cover || document.querySelector('.hero-paths,.cat3,.wd-hero,.ts-hero') ? ' is-hidden' : '');
     const ask = document.createElement('a');
     ask.className = 'action-ask';
     ask.href = oldWa ? oldWa.href : 'https://wa.me/250796356035';
@@ -915,7 +915,7 @@ document.addEventListener('click', e => {
     document.querySelectorAll('.mobile-booking,.whatsapp-float').forEach(el=>el.remove());
     document.body.classList.add('has-action-bar');
     // Get out of the way when the form, the footer or the home hero tiles are on screen.
-    const targets = [cover, document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
+    const targets = [cover, document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths,.cat3'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
     if('IntersectionObserver' in window && targets.length){
       const seen = new Set();
       const io = new IntersectionObserver(entries=>{
