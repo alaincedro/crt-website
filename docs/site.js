@@ -956,25 +956,25 @@ document.addEventListener('click', e => {
     // Apple's pattern per panel: "Explore" = the lineup (big links), "Shop" = how to buy (quote, help me choose,
     // prices, offers, a call), "More from" = support and proof (questions, what's included, case studies).
     const CALL = '/call/';
+    // 2026-12-02 (Alain): only what each menu needs. One "Explore" list of the pages, one way to book.
+    // Links that repeat another menu (case studies, print, offers) or point inside a page are gone;
+    // the ones still worth having (price comparisons, single wedding days) live in the footer.
     const APPLE = {
       business: [
         ['Explore Business', [['All business services','/business/'],['Photo & video','/commercial-photography-video/'],['Branding & design','/branding-graphic-design/'],['Websites','/web-digital/'],['Social media content','/social-media-content/']]],
-        ['Book for business', [['Book','/book/?s=business'],['Fixed-price offers','/offers/#business'],['Compare & prices','/business-photo-video-branding-prices-kigali/'],['Book a 20-minute call',CALL]]],
-        ['More for business', [['Business case studies','/work/#wk-business'],['Business print','/print/#business']]]
+        ['Book for business', [['Book','/book/?s=business'],['Book a 20-minute call',CALL]]]
       ],
       events: [
-        ['Explore Events', [['Events overview','/events/'],['Event coverage packages','/events/#packages'],['Event + social bundle','/offer-event-social-bundle/'],['Event print & branding','/print/#events']]],
-        ['Book an event', [['Book','/book/?s=events'],['Compare & prices','/event-photography-prices-kigali/'],['Book a 20-minute call',CALL]]],
-        ['More for events', [['What every package includes','/events/#whats-included'],['Recent events','/work/#wk-events']]]
+        ['Explore Events', [['Events overview','/events/'],['Event coverage packages','/events/#packages'],['Event + social bundle','/offer-event-social-bundle/']]],
+        ['Book an event', [['Book','/book/?s=events'],['Book a 20-minute call',CALL]]]
       ],
       weddings: [
-        ['Explore Weddings', [['Weddings overview','/weddings/'],['Wedding packages','/weddings/#packages'],['Book only the days you need','/weddings/#days'],['Albums & prints','/print/#weddings']]],
-        ['Book your wedding', [['Book','/book/?s=weddings'],['Book early, save 30%','/offer-wedding-early-booking/'],['Compare & prices','/wedding-photography-prices-kigali/'],['Book a 20-minute call',CALL]]],
-        ['More for couples', [['Included in every wedding','/weddings/#included'],['Wedding stories','/work/#wk-weddings']]]
+        ['Explore Weddings', [['Weddings overview','/weddings/'],['Wedding packages','/weddings/#packages'],['Book early, save 30%','/offer-wedding-early-booking/']]],
+        ['Book your wedding', [['Book','/book/?s=weddings'],['Book a 20-minute call',CALL]]]
       ],
       work: [
         ['Explore Our Work', [['All work','/work/'],['For businesses','/work/#business'],['Events','/work/#events'],['Weddings','/work/#weddings']]],
-        ['Start your project', [['Book a project','/book/'],['Book a 20-minute call',CALL]]]
+        ['Start your project', [['Book a project','/book/']]]
       ],
       offers: [
         ['Explore Offers', [['All offers','/offers/']]],
@@ -984,8 +984,7 @@ document.addEventListener('click', e => {
       ],
       print: [
         ['Explore Print', [['All print','/print/'],['Business print','/print/#business'],['Event print','/print/#events'],['Wedding print','/print/#weddings'],['Custom print','/print/#custom']]],
-        ['Popular', [['Business cards','/print/#business-cards'],['Roll-up banners','/print/#rollup-banner'],['Lay-flat albums','/print/#layflat-album']]],
-        ['Talk to us', [['Chat about print on WhatsApp','https://wa.me/250796356035?text=Hi%20CRT%2C%20I%27d%20like%20to%20talk%20about%20print.'],['Book a 20-minute call',CALL]]]
+        ['Order print', [['Chat about print on WhatsApp','https://wa.me/250796356035?text=Hi%20CRT%2C%20I%27d%20like%20to%20talk%20about%20print.'],['Book a 20-minute call',CALL]]]
       ]
     };
     const alink = ([n,h,note])=>`<a class="mm-link2" href="${u(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</a>`;
@@ -1012,7 +1011,7 @@ document.addEventListener('click', e => {
     panel.innerHTML = triggers.map(t=>{ const key = t.dataset.key, p = PANELS[key], g = APPLE[key];
       return `<div class="mm-pane" id="mm-${key}" data-key="${key}" role="region" aria-label="${esc(p.label)}" hidden><div class="mm-inner">` + paneHTML(g) + `</div></div>`; }).join('');
     const redraw = ()=>{
-      fromCMS(); fromWork();
+      fromCMS();
       ['offers', 'work'].forEach(k => { const sub = nav.querySelector('#mm-sub-' + k), pane = panel.querySelector('#mm-' + k + ' .mm-inner');
         if(sub) sub.innerHTML = subHTML(APPLE[k]); if(pane) pane.innerHTML = paneHTML(APPLE[k]); });
       if(window.crtCMS) window.crtCMS.sweep();
