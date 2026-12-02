@@ -971,8 +971,7 @@ document.addEventListener('click', e => {
         ['More for couples', [['Included in every wedding','/weddings/#included'],['Wedding stories','/work/#wk-weddings']]]
       ],
       work: [
-        ['Explore Our Work', [['All work','/work/'],['Photography','/work/#photography'],['Video','/work/#film'],['Branding','/work/#branding'],['Websites','/work/#web']]],
-        ['By industry', [['Hotels & hospitality','/work/#for-hospitality'],['Food & drink','/work/#for-food-drink'],['Corporate events','/work/#for-corporate-events'],['Weddings','/work/#for-weddings']]],
+        ['Explore Our Work', [['All work','/work/'],['For businesses','/work/#business'],['Events','/work/#events'],['Weddings','/work/#weddings']]],
         ['Start your project', [['Book a project','/book/'],['Book a 20-minute call',CALL]]]
       ],
       offers: [
@@ -1003,15 +1002,7 @@ document.addEventListener('click', e => {
       APPLE.offers = [['Explore Offers', [['All offers','/offers/']]], ...CATS.map(([k, h, all, none]) => { const l = m.filter(o => cat(o) === k); return [h, l.length ? [[all, '/offers/#' + k], ...l.map(o => [o.title, pg(o)])] : none]; })];
     };
     fromCMS();
-    // Work menu: the service categories ticked "In the menu" in admin → Case studies (until then, the list above)
-    const fromWork = ()=>{
-      const w = window.crtContent && window.crtContent.work_categories; if(!w || !Array.isArray(w.services)) return;
-      const on = list => (Array.isArray(w[list]) ? w[list] : []).filter(c => c && c.menu && !c.hidden && c.id && c.name);
-      const l = on('services'), ind = on('industries');
-      if(l.length) APPLE.work[0] = ['Explore Our Work', [['All work','/work/'], ...l.map(c => [c.name, '/work/#' + c.id])]];
-      if(ind.length) APPLE.work[1] = ['By industry', ind.map(c => [c.name, '/work/#for-' + c.id])];
-    };
-    fromWork();
+    // Work menu (2026-12-02): the Work page only filters by who it was for, so the menu links to those four tabs.
     // Phone menu: the same Explore / Book / More columns as the desktop panels
     const subHTML = g => g.map(([h, items], i)=>`<p class="mm-glabel">${esc(h)}</p>` + items.map(it=>alink(it).replace('class="mm-link2"', 'class="mm-link2 ' + (i ? 'mm-s' : 'mm-b') + '"')).join('')).join('');
     const paneHTML = g => g.map(([h, items], i)=>`<div class="mm-col ${i ? 'mm-small' : 'mm-big'}"><p class="mm-glabel">${esc(h)}</p>${items.map(alink).join('')}</div>`).join('');

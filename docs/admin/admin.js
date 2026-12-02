@@ -274,7 +274,7 @@
   // site_content.work_categories = {services:[{id,name,say,menu,hidden}], industries:[{id,name,say,hidden}]}
   // Until saved once, the lists come from ../data/work-categories.json (made by tools/build_work2.py's data).
   let catSeed = {services: [], industries: []}, catManage = false;
-  const CAT_LISTS = {services: ['Our Work menu · What we made', 'Service category', 'e.g. Drone video'], industries: ['Our Work menu · By industry', 'Industry', 'e.g. Real estate']};
+  const CAT_LISTS = {services: ['What we made', 'Service category', 'e.g. Drone video'], industries: ['Industry', 'Industry', 'e.g. Real estate']};
   // Work page sections: a work can sit in several; the Section under "Title and summary" is the main one (booking + price links)
   const SECTION_LABEL = {business: 'For businesses', events: 'Events', weddings: 'Weddings'};
   function entrySections(entry){
@@ -283,13 +283,12 @@
     if(!l.includes(main)) l = [main].concat(l);
     return entry.sections = [main].concat(l.filter(x => x !== main));
   }
-  // one line that lists every place on the Our Work menu and the Work page where this work shows
+  // one line: the Work page tab(s) this work shows under, and its tags
   function placesHTML(entry){
     const W = wcats(), nm = (list, id) => (W[list].find(c => c.id === id && !c.hidden) || {});
     const sv = entryCats(entry, 'services').map(id => nm('services', id)).filter(c => c.name), ind = entryCats(entry, 'industries').map(id => nm('industries', id)).filter(c => c.name);
-    const menu = sv.concat(ind).filter(c => c.menu).map(c => c.name), filt = sv.concat(ind).filter(c => !c.menu).map(c => c.name);
     const row = (k, v) => `<div><dt>${k}</dt><dd>${v.length ? v.map(esc).join(', ') : '<span class="muted">none</span>'}</dd></div>`;
-    return `<dl class="places">${row('Our Work menu', menu)}${row('Work page sections', entrySections(entry).map(x => SECTION_LABEL[x]))}${row('Work page filters only', filt)}<div><dt>Also</dt><dd>All work, and “More work like this” on similar works</dd></div></dl>`;
+    return `<dl class="places">${row('Work page tab', entrySections(entry).map(x => SECTION_LABEL[x]))}<div><dt>Tags</dt><dd>${sv.concat(ind).length ? sv.concat(ind).map(c => esc(c.name)).join(', ') : '<span class="muted">none</span>'}. They set the page layout (main service) and pick “More work like this”.</dd></div></dl>`;
   }
   const wcats = () => { const w = content.work_categories || JSON.parse(JSON.stringify(catSeed)); w.services = w.services || []; w.industries = w.industries || []; return w; };
   const catId = name => String(name || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
@@ -306,13 +305,12 @@
       const [label, one, eg] = CAT_LISTS[list], on = entryCats(entry, list), cats = W[list].filter(c => !c.hidden || on.includes(c.id));
       const primary = list === 'services' && on.length > 1 ? `<label class="cat-main"><span>Main category</span><select data-cat-main${dis}>${on.map(id => { const c = W.services.find(x => x.id === id); return c ? `<option value="${esc(id)}"${id === on[0] ? ' selected' : ''}>${esc(c.name)}</option>` : ''; }).join('')}</select><small class="muted">Names the work and leads its links.</small></label>` : '';
       const manage = catManage && !ro ? `<div class="cat-manage">${W[list].map((c, i) => `<div class="cat-mrow"><input type="text" value="${esc(c.name)}" maxlength="40" data-cat-rename="${list}:${i}" aria-label="${one} name">`
-          + `<label><input type="checkbox" data-cat-menu="${list}:${i}"${c.menu ? ' checked' : ''}> In the menu</label>`
           + `<label><input type="checkbox" data-cat-hide="${list}:${i}"${c.hidden ? ' checked' : ''}> Hidden</label><span class="muted small">${catUse(list, c.id)} work${catUse(list, c.id) === 1 ? '' : 's'}</span>`
           + (catUse(list, c.id) ? '' : `<button type="button" class="link danger" data-action="cat-delete" data-list="${list}" data-i="${i}">Delete</button>`) + `</div>`).join('')}</div>` : '';
       return `<div class="cat-block"><p class="cat-l"><strong>${label}</strong> <span class="muted small">${on.length} chosen</span></p>
-        <div class="cat-chips" role="group" aria-label="${label}">${cats.map(c => { const sel = on.includes(c.id); return `<button type="button" class="cat-chip${sel ? ' is-on' : ''}${sel && list === 'services' && c.id === on[0] && on.length > 1 ? ' is-main' : ''}${c.menu ? '' : ' is-offmenu'}" data-action="cat-toggle" data-list="${list}" data-id="${esc(c.id)}" aria-pressed="${sel}"${c.menu ? '' : ' title="Not in the menu: shows on the Work page filters only"'}${dis}>${esc(c.name)}</button>`; }).join('')}</div>
+        <div class="cat-chips" role="group" aria-label="${label}">${cats.map(c => { const sel = on.includes(c.id); return `<button type="button" class="cat-chip${sel ? ' is-on' : ''}${sel && list === 'services' && c.id === on[0] && on.length > 1 ? ' is-main' : ''}" data-action="cat-toggle" data-list="${list}" data-id="${esc(c.id)}" aria-pressed="${sel}"${dis}>${esc(c.name)}</button>`; }).join('')}</div>
         ${primary}${ro ? '' : `<div class="cat-new"><input type="text" maxlength="40" placeholder="New ${one.toLowerCase()}, ${eg}" data-cat-new="${list}" aria-label="New ${one.toLowerCase()}"><button type="button" class="btn secondary small" data-action="cat-add" data-list="${list}">+ Add</button></div>`}${manage}</div>`;
-    }).join('') + (ro ? '' : `<button type="button" class="link small" data-action="cat-manage">${catManage ? 'Done editing the lists' : 'Rename, hide, delete or put categories in the menu'}</button>`);
+    }).join('') + (ro ? '' : `<button type="button" class="link small" data-action="cat-manage">${catManage ? 'Done editing the lists' : 'Rename, hide or delete categories'}</button>`);
   }
   function redrawCats(){ const box = $('#cat-pick'); if(box) box.innerHTML = catPickHTML(!isAdmin(), caseEntry()); }
   async function saveCats(msg){ try{ await api.saveContent('work_categories', content.work_categories); toast(msg); }catch(e){ fail(e); } }
@@ -321,7 +319,6 @@
     const W = content.work_categories = wcats();
     if(t.matches('[data-cat-main]')){ const entry = caseEntry(), on = entryCats(entry, 'services'); if(!on.includes(t.value)) return; entry.services = [t.value].concat(on.filter(x => x !== t.value)); redrawCats(); saveCases('Main category saved.'); }
     else if(t.matches('[data-cat-rename]')){ const [l, i] = t.dataset.catRename.split(':'), c = W[l][+i], v = t.value.trim().slice(0, 40); if(!v){ t.value = c.name; return; } c.name = v; c.say = v.toLowerCase(); saveCats('Renamed. Every work using it updates.'); }
-    else if(t.matches('[data-cat-menu]')){ const [l, i] = t.dataset.catMenu.split(':'); W[l][+i].menu = t.checked; redrawCats(); saveCats(t.checked ? 'Added to the Work menu.' : 'Taken out of the Work menu.'); }
     else if(t.matches('[data-cat-hide]')){ const [l, i] = t.dataset.catHide.split(':'); W[l][+i].hidden = t.checked; redrawCats(); saveCats(t.checked ? 'Hidden from the website’s filters and menu.' : 'Shown again.'); }
   });
   document.addEventListener('keydown', e => { if(e.key === 'Enter' && e.target.matches && e.target.matches('[data-cat-new]')){ e.preventDefault(); addCat(e.target.dataset.catNew); } });
@@ -489,7 +486,7 @@
   const DETAIL_GROUPS = [
     ['basics', '', '', [['title','Client or project name','input',120,'e.g. ORYX Energies'],['kicker','Type of work','input',80,'e.g. Product & brand photography'],['headline','Headline','input',160,'One line about the result, e.g. Engine oil, shot like a premium product.'],['summary','Summary','textarea',600,'2–3 sentences: who the client is, what we made, why it mattered.']]],
     ['images', 'Photos heading', 'The title above the photos on the page.', [['gallery_title','Heading','input',120,'The work, up close.']]],
-    ['facts', '', '', [['facts.client','Client','input',120],['facts.type','Type (industry or event)','input',120],['facts.location','Location','input',80,'e.g. Kigali'],['facts.date','Date','input',40,'e.g. June 2026'],['facts.services','Services','input',160,'e.g. Photography, video']]],
+    ['facts', '', '', [['facts.client','Client','input',120],['facts.location','Location','input',80,'e.g. Kigali'],['facts.date','Date','input',40,'e.g. June 2026'],['facts.services','Services','input',160,'e.g. Photography, video']]],
     ['story', '', '', [['brief','The brief (what the client needed)','textarea',600],['approach','What we did','textarea',600],['results.0','What we delivered · 1','input',140],['results.1','What we delivered · 2','input',140],['results.2','What we delivered · 3','input',140],['results.3','What we delivered · 4 (optional)','input',140]]],
     ['where', '', '', [['category','Main section','category'],['cats','','cats']]]
   ];
@@ -749,7 +746,7 @@
     $('#photo-grid').innerHTML = html;
     renderSortBar(ro, entry);
     const gridEl = $('#photo-grid'); if(gridEl && !gridEl._selWired){ gridEl._selWired = true; gridEl.addEventListener('change', e => { const c = e.target.closest('input[data-sel]'); if(!c) return; if(c.checked) sortSel.add(c.dataset.sel); else sortSel.delete(c.dataset.sel); renderSortBar(false, caseEntry()); }); }
-    const dayBox = isWedding(entry) ? `<div class="wd-days"><b>Wedding days covered</b><span class="muted small">Tick the days you covered. They become the menu on this wedding’s page; then pick each photo’s day under it.</span><div class="wd-day-list">${WEDDING_DAYS.map(([d, n]) => { const on = daysOf(entry).includes(d), k = (entry.photos || []).filter(p => p.day === d).length; return `<label class="chip-check${on ? ' is-on' : ''}"><input type="checkbox" data-wday="${d}"${on ? ' checked' : ''}${ro ? ' disabled' : ''}> ${n}${on ? ` <em>${k} photo${k === 1 ? '' : 's'}</em>` : ''}</label>`; }).join('')}</div></div>` : '';
+    const dayBox = isWedding(entry) ? `<div class="wd-days"><b>Wedding days covered</b><span class="muted small">Tick the days you covered. The wedding’s page groups its photos by these days, in this order.</span><div class="wd-day-list">${WEDDING_DAYS.map(([d, n]) => { const on = daysOf(entry).includes(d), k = (entry.photos || []).filter(p => p.day === d).length; return `<label class="chip-check${on ? ' is-on' : ''}"><input type="checkbox" data-wday="${d}"${on ? ' checked' : ''}${ro ? ' disabled' : ''}> ${n}${on ? ` <em>${k} photo${k === 1 ? '' : 's'}</em>` : ''}</label>`; }).join('')}</div></div>` : '';
     const kd = kindOfEntry(entry);
     $('#photo-note').innerHTML = `<div class="kind-note"><b>Page layout: ${KIND_NAME[kd]}</b> <span class="muted small">${KIND_NOTE[kd]} Set by this work’s Section and its main service (the first one ticked under “Where it appears”).</span></div>` + dayBox + 'These are the photos on this work page, in this order. '
       + 'Drop several at once: they\'re resized and compressed for you. Drag to reorder. A short caption helps Google and blind visitors. '
