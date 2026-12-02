@@ -688,13 +688,56 @@
     const byUrl = {}; (sd.photos || []).forEach(p => { if(p && p.day) byUrl[p.url] = p.day; });
     (entry.photos || []).forEach(p => { if(p && p.day === undefined && byUrl[p.url]) p.day = byUrl[p.url]; });
   }
+  // Sorting many photos at once (2026-12-02): pick where new uploads go, or tick several photos and move them in one step.
+  // Destinations follow the page layout: wedding days, Design file / In use (branding), Photo / Graphic (social).
+  const sortSel = new Set(); let sortSlug = ''; const uploadDest = {};
+  function sortDests(entry){
+    const k = kindOfEntry(entry);
+    if(isWedding(entry)){ const ticked = daysOf(entry); return {key: 'day', list: WEDDING_DAYS.filter(([d]) => !ticked.length || ticked.includes(d)), all: WEDDING_DAYS}; }
+    if(k === 'brand') return {key: 'group', list: [['design', 'Design file'], ['print', 'In use']]};
+    if(k === 'social') return {key: 'group', list: [['photo', 'Photo'], ['design', 'Graphic (post, flyer, poster)']]};
+    return null;
+  }
+  function placeLabel(entry){ const d = sortDests(entry); return d && d.key === 'day' ? 'day' : 'group'; }
+  function renderSortBar(ro, entry){
+    let bar = $('#ph-sort'); const grid = $('#photo-grid'); if(!grid) return;
+    if(!bar){ bar = document.createElement('div'); bar.id = 'ph-sort'; bar.className = 'ph-sort'; grid.parentNode.insertBefore(bar, grid); }
+    const d = sortDests(entry), photos = entry.photos || [];
+    if(sortSlug !== caseSlug){ sortSel.clear(); sortSlug = caseSlug; }
+    [...sortSel].forEach(u => { if(!photos.some(p => p.url === u)) sortSel.delete(u); });
+    if(ro || !d){ bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    const opts = (cur, none) => `<option value="">${none}</option>` + (d.all || d.list).map(([v, n]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const unsorted = photos.filter(p => !p[d.key]).length, n = sortSel.size, word = d.key === 'day' ? 'day' : 'group';
+    bar.innerHTML = `<div class="ph-sort-row"><label><span>New uploads go to</span><select data-sort="upload">${opts(uploadDest[caseSlug] || '', 'No ' + word + ' yet')}</select></label></div>`
+      + (photos.length ? `<div class="ph-sort-row"><span class="ph-sort-n">${n ? n + ' selected' : 'Tick photos to move several at once'}</span>`
+        + `<button type="button" class="pill" data-sort="all">Select all</button>${unsorted ? `<button type="button" class="pill" data-sort="unsorted">Select the ${unsorted} without a ${word}</button>` : ''}${n ? `<button type="button" class="pill" data-sort="none">Clear</button>` : ''}`
+        + `<label class="ph-sort-to"><span>Move to</span><select data-sort="to"${n ? '' : ' disabled'}>${opts('', 'Choose a ' + word + '…')}</select></label><button type="button" class="btn small" data-sort="apply"${n ? '' : ' disabled'}>Move ${n || ''}</button></div>` : '');
+    if(!bar._wired){ bar._wired = true;
+      bar.addEventListener('change', e => { const t = e.target; if(t.dataset.sort === 'upload') uploadDest[caseSlug] = t.value; });
+      bar.addEventListener('click', e => {
+        const b = e.target.closest('button[data-sort]'); if(!b) return;
+        const en = caseEntry(), dd = sortDests(en), ph = en.photos || [];
+        if(b.dataset.sort === 'all') ph.forEach(p => sortSel.add(p.url));
+        else if(b.dataset.sort === 'unsorted') ph.filter(p => !p[dd.key]).forEach(p => sortSel.add(p.url));
+        else if(b.dataset.sort === 'none') sortSel.clear();
+        else if(b.dataset.sort === 'apply'){
+          const v = bar.querySelector('select[data-sort="to"]').value; if(!v){ toast('Choose where they go first.'); return; }
+          let k = 0; ph.forEach(p => { if(sortSel.has(p.url)){ p[dd.key] = v; k++; } });
+          if(dd.key === 'day'){ en.days = Array.isArray(en.days) ? en.days : []; if(!en.days.includes(v)) en.days.push(v); }
+          sortSel.clear(); renderPhotos(false, en); saveCases(k + (k === 1 ? ' photo' : ' photos') + ' moved.'); return;
+        }
+        renderPhotos(false, en);
+      });
+    }
+  }
   function renderPhotos(ro, entry){
     seedWeddingDays(entry);
     const photos = entry.photos || [], mine = pendingPhotos.filter(j => j.slug === caseSlug);
     const full = false;
     $('#photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos') + (mine.length ? ' · uploading ' + mine.filter(j => !j.done).length : '');
     let html = photos.map((p, i) => `<figure class="ph-item" draggable="${ro ? 'false' : 'true'}" data-pi="${i}">
-      <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: use as cover or thumbnail" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
+      <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${!ro && sortDests(entry) ? `<label class="ph-check" title="Select"><input type="checkbox" data-sel="${esc(p.url)}"${sortSel.has(p.url) ? ' checked' : ''} aria-label="Select photo ${i + 1}"></label>` : ''}${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: use as cover or thumbnail" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
       ${ro ? '' : `<div class="ph-tools"><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="-1" aria-label="Move photo ${i + 1} earlier"${i ? '' : ' disabled'}>←</button><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="1" aria-label="Move photo ${i + 1} later"${i < photos.length - 1 ? '' : ' disabled'}>→</button><button class="ph-btn danger" data-action="remove-photo" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`}</div>
       <input type="text" class="slot-caption" data-i="${i}" value="${esc(p.caption || '')}" placeholder="Describe this photo" maxlength="160" ${ro ? 'disabled' : ''} aria-label="Caption for photo ${i + 1}">
       ${isWedding(entry)
@@ -704,6 +747,8 @@
     if(!ro && !full) html += `<label class="ph-add"><input type="file" accept="image/*" multiple data-photo hidden><span class="ph-plus">+</span><strong>Add photos</strong><small>or drop them here</small></label>`;
     if(ro && !photos.length) html = '<p class="muted small">No uploaded photos.</p>';
     $('#photo-grid').innerHTML = html;
+    renderSortBar(ro, entry);
+    const gridEl = $('#photo-grid'); if(gridEl && !gridEl._selWired){ gridEl._selWired = true; gridEl.addEventListener('change', e => { const c = e.target.closest('input[data-sel]'); if(!c) return; if(c.checked) sortSel.add(c.dataset.sel); else sortSel.delete(c.dataset.sel); renderSortBar(false, caseEntry()); }); }
     const dayBox = isWedding(entry) ? `<div class="wd-days"><b>Wedding days covered</b><span class="muted small">Tick the days you covered. They become the menu on this wedding’s page; then pick each photo’s day under it.</span><div class="wd-day-list">${WEDDING_DAYS.map(([d, n]) => { const on = daysOf(entry).includes(d), k = (entry.photos || []).filter(p => p.day === d).length; return `<label class="chip-check${on ? ' is-on' : ''}"><input type="checkbox" data-wday="${d}"${on ? ' checked' : ''}${ro ? ' disabled' : ''}> ${n}${on ? ` <em>${k} photo${k === 1 ? '' : 's'}</em>` : ''}</label>`; }).join('')}</div></div>` : '';
     const kd = kindOfEntry(entry);
     $('#photo-note').innerHTML = `<div class="kind-note"><b>Page layout: ${KIND_NAME[kd]}</b> <span class="muted small">${KIND_NOTE[kd]} Set by this work’s Section and its main service (the first one ticked under “Where it appears”).</span></div>` + dayBox + 'These are the photos on this work page, in this order. '
@@ -868,7 +913,9 @@
       }
     };
     await Promise.all([worker(), worker(), worker()]);
-    jobs.forEach(j => { if(j.result) entry.photos.push(j.result); });
+    const dest = uploadDest[slug], dd = sortDests(entry);
+    jobs.forEach(j => { if(j.result){ if(dest && dd) j.result[dd.key] = dest; entry.photos.push(j.result); } });
+    if(dest && dd && dd.key === 'day'){ entry.days = Array.isArray(entry.days) ? entry.days : []; if(!entry.days.includes(dest)) entry.days.push(dest); }
     const ok = jobs.filter(j => j.result).length, bad = jobs.length - ok;
     setTimeout(() => { jobs.forEach(j => URL.revokeObjectURL(j.preview)); pendingPhotos = pendingPhotos.filter(j => !jobs.includes(j) || j.error); if(caseSlug === slug) renderPhotos(false, caseEntry()); }, bad ? 8000 : 0);
     pendingPhotos = pendingPhotos.filter(j => !jobs.includes(j) || j.error);

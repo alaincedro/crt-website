@@ -884,3 +884,19 @@ body.has-savebar .toast{bottom:92px}
 /* Work editor: which page layout this work gets (2026-12-02) */
 .kind-note{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 14px;border:1px solid #ddd;border-radius:12px;background:#f7f7f7}
 .kind-note b{font-size:14px;color:#222}
+
+/* Photos step: sort many photos at once (2026-12-02) */
+.ph-sort{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ph-sort[hidden]{display:none}
+.ph-sort-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.ph-sort label{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.ph-sort select{min-height:34px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-weight:500}
+.ph-sort-n{font-size:13px;color:var(--muted,#6a6a6a);margin-right:4px}
+.ph-sort-to{margin-left:auto}
+.ph-sort .btn[disabled],.ph-sort select[disabled]{opacity:.45;cursor:default}
+.ph-check{position:absolute;left:38px;top:8px;z-index:3;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(0,0,0,.25);cursor:pointer}
+.ph-check input{width:16px;height:16px;margin:0;accent-color:var(--magenta);cursor:pointer}
+.ph-item:has(.ph-check input:checked){outline:2px solid var(--magenta);outline-offset:-2px}
+@media(max-width:640px){.ph-sort-to{margin-left:0}}
+.ph-sort label span,.ph-sort-n{white-space:nowrap}
+.ph-sort .pill{white-space:nowrap}
