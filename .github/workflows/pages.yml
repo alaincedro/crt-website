@@ -57,6 +57,8 @@ jobs:
           fi
           # Logo case studies show as presentations: patch/deck.js is added to every work page.
           if [ -d patch ]; then mkdir -p _site/patch && cp -R patch/. _site/patch/; for f in _site/work-*/index.html _site/case/index.html; do if [ -f "$f" ]; then sed -i "s#</body>#<script src=\"../patch/deck.js?v=${GITHUB_SHA::7}\" defer></script></body>#" "$f"; fi; done; fi
+          # Cache-busting: stamp this commit into the CSS/JS links so browsers load new versions at once.
+          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
           touch _site/.nojekyll
           test -f _site/index.html
 
