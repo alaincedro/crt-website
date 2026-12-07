@@ -47,3 +47,49 @@ html body .site-header .header-book:focus-visible{outline:2px solid #0066cc;outl
 }
 /* Product view media centred on phones (2026-12-07) */
 @media(max-width:760px){html body .sp-qv-in{grid-template-columns:minmax(0,1fr)!important}html body .sp-qv-stage{aspect-ratio:auto!important;height:min(76vw,320px);min-width:0;overflow:hidden;padding:24px!important}html body .sp-qv-stage .sp-m{max-width:100%;max-height:100%}html body .sp-qv-stage .sp-frame,html body .sp-qv-stage .sp-rollup,html body .sp-qv-stage .sp-flush{width:auto!important;height:100%}}
+/* Offer pages: one price line in the hero, a clear usual-vs-offer comparison in the card, calmer colours (2026-12-07) */
+html body main .op-hero .op-hp{display:block!important;margin:22px 0 0!important;padding:0!important;border:0!important;list-style:none}
+html body main .op-hero .op-hp p{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0}
+html body main .op-hero .op-hp small{flex-basis:100%;font-size:14px;color:rgba(226,231,245,.7)}
+html body main .op-hero .op-hp strong{font-size:clamp(26px,2.6vw,34px);font-weight:700;letter-spacing:-.025em;line-height:1.1;color:#fff}
+html body main .op-hero .op-hp s{font-size:17px;color:rgba(226,231,245,.62);text-decoration-thickness:1.5px}
+html body main .op-hero .op-hp em{align-self:center;padding:4px 10px;border-radius:999px;background:rgba(212,25,90,.22);color:#ffd3e1;font-style:normal;font-size:13px;font-weight:600;letter-spacing:0}
+html body main .op-deal{background:#f5f5f7}
+html body main .op-deal .op-h2.op-h2.op-h2{margin:0 0 20px!important}
+html body main .op-list .op-n{color:#86868b;font-variant-numeric:tabular-nums}
+html body main .op-list>li{border-bottom:1px solid #e3e3e8!important;padding:18px 0!important}
+html body main .op-list>li:last-child{border-bottom:0!important}
+html body main .op-list p{color:#6e6e73}
+html body main .op-deal .op-card.op-card.op-card{gap:14px;padding:32px;border:0!important;border-radius:22px!important;background:#fff!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px rgba(0,0,0,.07)!important}
+html body main .op-card-name{font-size:17px;font-weight:600;color:#6e6e73}
+html body main .op-cmp{display:grid;gap:14px;margin:2px 0 0}
+html body main .op-cmp-cap{margin:0;font-size:13px;color:#86868b}
+html body main .op-cmp-row{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 12px}
+html body main .op-cmp-row>span{font-size:14px;color:#6e6e73}
+html body main .op-cmp-row s{font-size:17px;color:#86868b;text-decoration-thickness:1.5px}
+html body main .op-cmp-row strong{font-size:clamp(30px,3vw,38px);font-weight:700;letter-spacing:-.03em;line-height:1;color:#1d1d1f}
+html body main .op-cmp-row i{grid-column:1/-1;display:block;height:6px;border-radius:99px;background:#ececf0;overflow:hidden}
+html body main .op-cmp-row i b{display:block;height:100%;border-radius:inherit;background:#c7c7cc}
+html body main .op-cmp-row.is-now i b{background:#d4195a}
+html body main .op-save{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 0;padding:12px 14px;border-radius:14px;background:#fdf0f4;color:#1d1d1f;font-size:15px}
+html body main .op-save b{font-weight:700}
+html body main .op-save em{flex:none;padding:3px 10px;border-radius:999px;background:#d4195a;color:#fff;font-style:normal;font-size:13px;font-weight:600}
+html body main .op-card .op-price{margin:0}
+html body main .op-card .op-price small{font-size:13px;color:#86868b}
+html body main .op-card .op-price strong{color:#1d1d1f}
+html body main .op-note{margin:0;font-size:14px;line-height:1.45;color:#6e6e73}
+html body main .op-ends{display:flex;align-items:center;gap:8px;margin:0;font-size:15px;font-weight:600;color:#1d1d1f}
+html body main .op-ends svg{width:18px;height:18px;flex:none;fill:none;stroke:#d4195a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body main .op-card .btn{min-height:48px}
+html body main .op-card .op-safe{margin:4px 0 0!important;padding:16px 0 0!important;border-top:1px solid #ececf0!important;gap:6px}
+html body main .op-card .op-safe li{padding-left:24px;font-size:14px;color:#6e6e73}
+html body main .op-card .op-safe li:before{color:#1d1d1f;font-weight:600}
+html body main .op-card .op-more{margin:2px 0 0;align-self:center;font-size:14px;font-weight:400;color:#0066cc;text-decoration:none}
+html body main .op-card .op-more:hover{text-decoration:underline}
+html body main .offer2-price .op-was-line{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:14px}
+html body main .offer2-price .op-was-line s{color:#86868b}
+html body main .offer2-price .op-was-line em{padding:2px 8px;border-radius:999px;background:#fdf0f4;color:#b8144c;font-style:normal;font-size:12px;font-weight:600}
+@media(max-width:760px){html body main .op-deal .op-card.op-card.op-card{padding:24px}html body main .op-hero .op-hp{margin-top:18px!important}}
+@media(min-width:761px){html body main .op-deal .op-card.op-card.op-card{top:calc(var(--hdr,58px) + 24px)}}
+html body main .offer2-price .op-was-line{flex-wrap:wrap;gap:4px 8px}
+html body main .offer2-price .op-was-line s,html body main .offer2-price .op-was-line em{white-space:nowrap}

@@ -237,3 +237,11 @@
 .cm-cover-opt:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
 .cm-cover>.btn{margin-top:10px}
 @media (max-width:640px){.cm-cover .cm-cover-box{grid-template-columns:1fr}}
+/* Offer price preview (2026-12-07) */
+.cm-sv{padding:12px 14px;border-radius:12px;background:#f5f5f7}
+.cm-sv-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:0}
+.cm-sv-row b{font-size:20px;font-weight:700;color:#1d1d1f}
+.cm-sv-row s{color:#86868b}
+.cm-sv-row em{padding:2px 9px;border-radius:999px;background:#d4195a;color:#fff;font-style:normal;font-size:12px;font-weight:600}
+.cm-sv-msg{margin:6px 0 0;font-size:13px;color:#6e6e73}
+.cm-sv-msg.is-warn{color:#b3261e;font-weight:600}

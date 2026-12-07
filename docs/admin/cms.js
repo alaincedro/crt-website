@@ -35,9 +35,11 @@
         ['label', 'Small label above the name', 'text', {hint: 'For example “Business bundle”. Empty shows the category.'}],
         ['badge', 'Badge', 'text', {hint: 'Optional, for example “Best value” or “New”.', max: 20}],
         ['hook', 'One line that sells it', 'area', {max: 140}], ['incl', 'What’s included', 'list', {hint: 'One per line. Three reads best.'}],
-        ['Price'], ['price_label', 'Before the price', 'text', {hint: 'For example “From”, “Bundle” or “Kit from”.'}], ['price', 'Price', 'money'],
+        ['Price'], ['was', 'Original price', 'money', {hint: 'What it normally costs. Leave empty if the offer has no discount.'}],
+        ['price', 'Offer price', 'money', {hint: 'What the client pays with this offer. Empty shows “Price on request”.'}],
+        ['__saving', 'What clients see', 'saving'],
         ['per', 'Charged', 'select', {opts: [['', 'Once'], ['month', 'Every month']]}],
-        ['was', 'Old price, crossed out', 'money', {hint: 'Optional. Shows the saving next to the price.'}], ['price_note', 'Note under the price', 'text'],
+        ['price_label', 'Small word above the price', 'text', {hint: 'Optional, for example “From”, “Bundle” or “Packages from”.'}], ['price_note', 'Note under the price', 'text'],
         ['Look and links'], ['cover', 'Cover picture', 'image', {hint: 'On the Offers page card.'}],
         ['cta', 'Button words', 'text', {max: 28}],
         ['The offer’s page'], ['hero', 'Page photo', 'image', {hint: 'The big photo at the top of the offer’s page. Empty uses the category’s photo.'}],
@@ -318,6 +320,7 @@
     sch.fields.forEach(f => {
       const [k, label, type, x = {}] = f;
       if(k === '__seo'){ html += seoPreview(it); return; }
+      if(k === '__saving'){ html += savingPreview(it); return; }
       if(!label){ html += `<p class="cm-sec">${esc(k)}</p>`; return; }
       if(x.when && !x.when(it)) return;
       const id = 'cmf-' + k, v = it[k], hint = x.hint ? `<small>${esc(x.hint)}</small>` : '';
@@ -338,6 +341,16 @@
       html += `<div class="cm-field${type === 'date' ? ' is-half' : ''}"><label for="${id}">${esc(label)}${count}</label>${input}${hint}</div>`;
     });
     el.innerHTML = html;
+  }
+  // the price as clients will see it: the original crossed out, the offer price and the saving, worked out for you
+  function savingPreview(it){
+    const was = +it.was || 0, now = +it.price || 0, per = it.per ? ' / ' + it.per : '';
+    let body;
+    if(!now) body = '<p class="cm-sv-msg">Add an offer price to show it.</p>';
+    else if(!was) body = `<p class="cm-sv-row"><b>${esc(rwf(now) + per)}</b></p><p class="cm-sv-msg">No discount shown. Add the original price to show the saving.</p>`;
+    else if(was <= now) body = `<p class="cm-sv-row"><b>${esc(rwf(now) + per)}</b></p><p class="cm-sv-msg is-warn">The original price must be higher than the offer price, or no saving is shown.</p>`;
+    else { const pct = Math.round((was - now) / was * 100); body = `<p class="cm-sv-row"><b>${esc(rwf(now) + per)}</b><s>${esc(rwf(was) + per)}</s><em>Save ${pct}%</em></p><p class="cm-sv-msg">Clients save ${esc(rwf(was - now) + per)}.</p>`; }
+    return `<div class="cm-field" id="cm-saving"><label>What clients see</label><div class="cm-sv">${body}</div></div>`;
   }
   function seoPreview(it){
     const t = it.title || '', d = it.desc || '', img = it.image || '/assets/og/crt-og.jpg', url = 'crt.rw' + (it.path || '/');
@@ -419,6 +432,7 @@
     setField(k, v);
     const c = $(`[data-count="${k}"]`), max = c && +c.textContent.split('/')[1]; if(c){ c.textContent = t.value.length + '/' + max; c.classList.toggle('is-over', t.value.length > max); }
     if(col === 'seo'){ const p = $('#cm-seo-prev'); if(p) p.outerHTML = seoPreview(selected()); }
+    if(col === 'offers' && (k === 'price' || k === 'was')){ const p = $('#cm-saving'); if(p) p.outerHTML = savingPreview(selected()); }
   }
   function onChange(e){
     const t = e.target;
@@ -426,7 +440,7 @@
     if(t.dataset.up){ upload(t.files[0], t.dataset.up); return; }
     const k = t.dataset.f; if(!k) return;
     if(t.type === 'checkbox') setField(k, t.checked);
-    else if(t.tagName === 'SELECT' || t.type === 'date') setField(k, t.value);
+    else if(t.tagName === 'SELECT' || t.type === 'date'){ setField(k, t.value); if(col === 'offers' && k === 'per'){ const p = $('#cm-saving'); if(p) p.outerHTML = savingPreview(selected()); } }
     else if(t.hasAttribute('data-num')){ const v = selected() && selected()[k]; t.value = v == null ? '' : Number(v).toLocaleString('en-US'); }
     else if(k === 'cover' || k === 'image' || k === 'proof_img' || k === 'hero'){ paintEdit(); }
     if(['kind', 'service', 'cat', 'live', 'start', 'end', 'spotlight', 'main', 'page', 'bar', 'menu'].includes(k)){ paintList(); paintEdit(); if(preview) loadPreview(); }

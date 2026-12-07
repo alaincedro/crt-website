@@ -114,7 +114,7 @@ window.crtCMS = (function(){
     const root = document.querySelector('[data-offer-filter] .container');
     if(root){
       const show = list.filter(on), wa = t => 'https://wa.me/250796356035?text=' + encodeURIComponent('Hi CRT, I’m interested in the “' + t + '” offer.');
-      const price = o => `<span>${esc(o.price_label || 'From')}</span><strong>${o.was ? `<s>${fmt(o.was)}</s> ` : ''}${o.price ? fmt(o.price) + (o.per ? ' / ' + esc(o.per) : '') : 'Price on request'}</strong>${o.price_note ? `<small>${esc(o.price_note)}</small>` : ''}`;
+      const price = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return `<span>${esc(o.price_label || 'From')}</span><strong>${o.price ? fmt(o.price) + (o.per ? ' / ' + esc(o.per) : '') : 'Price on request'}</strong>${off ? `<span class="op-was-line"><s><span class="sr-only">Usual price </span>${fmt(o.was)}</s><em>Save ${off}%</em></span>` : ''}${o.price_note ? `<small>${esc(o.price_note)}</small>` : ''}`; };
       const proof = (o, cls) => o.proof_link && o.proof_text ? `<a class="${cls}" href="${esc(url(o.proof_link))}" data-track="deal_proof">${o.proof_img ? `<img src="${esc(url(o.proof_img))}" alt="" width="80" height="100" loading="lazy" decoding="async">` : ''}<span>${esc(o.proof_text)} <i aria-hidden="true">→</i></span></a>` : '';
       const incl = (o, cls) => (o.incl || []).filter(Boolean).length ? `<ul class="${cls}">${o.incl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
       // v52 one card for every offer (Airbnb): the featured offer is simply the first card, with its badge on the picture
@@ -168,32 +168,24 @@ window.crtCMS = (function(){
     const save = o.was && o.price && o.was > o.price ? o.was - o.price : 0;
     // the hero's three numbers (tesla.com): the price, the saving or how much is included, and the deadline or reply time
     const pct = save ? Math.round(save / o.was * 100) : 0;
-    const facts = [[priceTxt, save ? 'Instead of ' + fmt(o.was) : (o.label || CATN[cat])]];
-    if(save) facts.push(['Save ' + pct + '%', 'You keep ' + fmt(save)]);
-    else if(inc.length > 1) facts.push([String(inc.length), 'Things included']);
-    facts.push(o.end ? [shortDate(o.end), 'Last day to book'] : ['2 hours', 'Usual reply time']);
+    const per = o.per ? ' / ' + o.per : '', wasTxt = save ? fmt(o.was) + per : '';
     const big = /\.(webp|jpe?g|png)$/i.test(hero) ? hero.replace(/-800(\.\w+)$/, '$1') : hero, small = big.replace(/(\.\w+)$/, '-800$1');
     const B = esc(url(book)), A = `href="${wa}" target="_blank" rel="noopener"`;
-    const lead = save ? `The usual price is ${fmt(o.was)}. With this offer it’s ${priceTxt}, so you keep ${fmt(save)}.` : (o.price_note || 'Everything below is in the price. Nothing is added later.');
-    const statement = save ? `Save ${fmt(save)}.<br>Nothing left out.` : (inc.length > 1 && inc.length < WORD.length ? `${WORD[inc.length]} things.<br>One price.` : 'One price.<br>Everything included.');
-    const barTxt = priceTxt + (o.end ? ' · Book by ' + shortDate(o.end) : '');
-    // good to know (apple.com "Why buy"): four short cards with icons
-    const ICO = {where: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/>', when: '<rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
-      pay: '<rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M3.5 10h17M7.5 14.5h3"/>', yes: '<path d="M12 3.5l7 3v5c0 4.4-3 7.9-7 9-4-1.1-7-4.6-7-9v-5z"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>'};
-    const know = [['where', 'Where', WHERE[cat]], ['when', 'When', (o.end ? 'Book by ' + longDate(o.end) + '. ' : '') + 'Your dates, confirmed in writing before we start.'],
-      ['pay', 'How you pay', 'Mobile money or bank transfer.'], ['yes', 'After you book', 'We confirm your price and dates in writing. Nothing is booked until you say yes.']];
+    // the price, said once in the hero (the offer price, the usual price crossed out, the saving) and in full in the card
+    const heroPrice = `<div class="ts-facts op-hp"><p>${!save && o.price && o.price_label ? `<small>${esc(o.price_label)}</small>` : ''}<strong>${esc(priceTxt)}</strong>${save ? `<s><span class="sr-only">Usual price </span>${esc(wasTxt)}</s><em>Save ${pct}%</em>` : ''}</p></div>`;
+    const cmp = save ? `<div class="op-cmp" role="group" aria-label="Price comparison">${o.price_label ? `<p class="op-cmp-cap">${esc(o.price_label)}</p>` : ''}` +
+      `<div class="op-cmp-row is-was"><span>Usual price</span><s>${esc(wasTxt)}</s><i aria-hidden="true"><b style="width:100%"></b></i></div>` +
+      `<div class="op-cmp-row is-now"><span>Offer price</span><strong>${esc(priceTxt)}</strong><i aria-hidden="true"><b style="width:${100 - pct}%"></b></i></div>` +
+      `<p class="op-save"><span>You save <b>${esc(fmt(save) + per)}</b></span><em>${pct}% off</em></p></div>`
+      : `<p class="op-price">${o.price && o.price_label ? `<small>${esc(o.price_label)}</small>` : ''}<strong>${esc(priceTxt)}</strong></p>`;
+    const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
     main.innerHTML =
-      // 1 · hero (tesla.com): the photo full-bleed, the name on top, the key numbers and the two buttons at the bottom
-      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom"><ul class="ts-facts">${facts.map(([a, b]) => `<li><strong>${esc(a)}</strong><span>${esc(b)}</span></li>`).join('')}</ul><div class="ts-cta"><a class="btn" href="${B}" data-track="lp_primary_cta">Book now</a><a class="ts-ghost" ${A} data-track="lp_whatsapp">Ask on WhatsApp</a></div></div></section>` +
-      // 2 · buy bar (apple.com product pages): name, price and Book stay in view while you read
-      `<div class="op-bar"><div class="op-bar-in"><p><strong>${esc(o.title)}</strong><span>${esc(barTxt)}</span></p><a class="btn" href="${B}" data-track="bar_book">Book</a></div></div>` +
-      // 3 · one statement
-      `<section class="op-statement"><p class="op-eyebrow">${esc(o.label || CATN[cat])}</p><h2>${statement}</h2><p class="op-lead">${esc(lead)}</p></section>` +
-      // 4 · the deal (tesla.com order page): everything included on the left, the price card on the right, in view while you read
-      `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><p class="op-eyebrow">Included</p><h2 class="op-h2">What you get.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
-      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p><p class="op-price">${o.price ? `<small>${esc(o.price_label || 'From')}</small>` : ''}<strong>${esc(priceTxt)}</strong>${save ? `<span class="op-was"><s>${fmt(o.was)}</s> <em>Save ${fmt(save)}</em></span>` : ''}</p>${o.end ? `<p class="op-ends">Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" href="${B}" data-track="end_book">Book now</a><a class="btn secondary" ${A} data-track="end_whatsapp">Ask on WhatsApp</a><ul class="op-safe"><li>Price agreed in writing</li><li>Nothing booked until you confirm</li><li>We usually reply within 2 hours</li></ul></aside></div></section>` +
-      // 5 · good to know
-      `<section class="op-know"><div class="op-wrap"><h2 class="op-h2">Good to know.</h2><ul class="op-cards">${know.map(([k, h, v]) => `<li><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><h3>${h}</h3><p>${esc(v)}</p></li>`).join('')}</ul><p class="op-more"><a href="/offers/">Not quite right? See all offers ›</a></p></div></section>`;
+      // 1 · hero (the site's cover): name, one line, the price, the two buttons, the photo
+      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" href="${B}" data-track="lp_primary_cta">Book now</a><a class="ts-ghost" ${A} data-track="lp_whatsapp">Ask on WhatsApp</a></div></div></section>` +
+      // 2 · the deal: everything included on the left, the price card on the right, in view while you read
+      `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
+      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" href="${B}" data-track="end_book">Book now</a><a class="btn secondary" ${A} data-track="end_whatsapp">Ask on WhatsApp</a><ul class="op-safe"><li>Price agreed in writing</li><li>Nothing booked until you confirm</li><li>Reply within 2 hours</li></ul><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
+    document.querySelectorAll('.site-header .header-book').forEach(a => { a.href = url(book); });
     const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
     document.querySelectorAll('.mobile-booking').forEach(el => { el.hidden = false; const a = el.querySelector('a'); if(a) a.href = url(book); });
     document.querySelectorAll('.whatsapp-float').forEach(a => a.href = wa);
