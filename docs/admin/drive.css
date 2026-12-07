@@ -1,0 +1,171 @@
+/* =====================================================================
+   CRT DASHBOARD v3 (2026-12-07): Google Drive style.
+   The page, sidebar and top bar share one quiet background; the work sits on a white rounded sheet.
+   Pill navigation with a light-blue active item, one big search bar, a "New" button, flat panels.
+   Loaded last: it only restyles. drive.js adds the New menu, the account menu and the sidebar toggle.
+   ===================================================================== */
+:root{
+  --bg:#f8fafd;--surface:#fff;--surface-2:#f0f4f9;--ink:#1f1f1f;--ink-2:#444746;--muted:#5f6368;--line:#dadce0;--line-2:#eceff3;
+  --magenta:#0b57d0;--magenta-hover:#0842a0;--navy:#0b57d0;--navy-2:#0b57d0;
+  --pick:#c2e7ff;--pick-ink:#001d35;--hover:rgba(68,71,70,.08);--search:#e9eef6;--on-primary:#fff;
+  --radius:12px;--radius-lg:16px;--shadow:none;--shadow-lg:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);
+  --raise:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15);
+  --font:"Google Sans Text","Google Sans",Roboto,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --display:"Google Sans",Roboto,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --side:256px;
+}
+:root[data-theme="dark"]{
+  --bg:#1b1c1d;--surface:#131314;--surface-2:#282a2c;--ink:#e3e3e3;--ink-2:#c4c7c5;--muted:#9aa0a6;--line:#3c4043;--line-2:#2d2f31;
+  --magenta:#a8c7fa;--magenta-hover:#d3e3fd;--navy:#a8c7fa;--navy-2:#a8c7fa;
+  --pick:#004a77;--pick-ink:#c2e7ff;--hover:rgba(227,227,227,.08);--search:#282a2c;--on-primary:#062e6f;
+  --shadow:none;--raise:0 1px 3px 1px rgba(0,0,0,.4),0 1px 2px rgba(0,0,0,.6);
+}
+html body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:.01em}
+html h1,html h2,html h3{font-family:var(--display);letter-spacing:0}
+html :focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
+
+/* Buttons: pill, flat, Drive blue */
+html .btn{border-radius:999px;box-shadow:none;font-weight:500;letter-spacing:.01em;background:var(--magenta);border-color:var(--magenta);color:var(--on-primary)}
+html .btn:hover{background:var(--magenta-hover);border-color:var(--magenta-hover);box-shadow:var(--raise)}
+html .btn.small{border-radius:999px}
+html .btn.secondary{background:transparent;color:var(--magenta);border:1px solid var(--line);box-shadow:none}
+html .btn.secondary:hover{background:var(--hover);border-color:var(--line);box-shadow:none}
+html .btn kbd{display:none}
+html .seg{background:transparent;border:1px solid var(--line);box-shadow:none;border-radius:999px;padding:0;overflow:hidden}
+html .seg-btn{border-radius:0;padding:8px 16px;font-weight:500}
+html .seg-btn+.seg-btn{border-left:1px solid var(--line)}
+html .seg-btn.is-active{background:var(--pick);color:var(--pick-ink)}
+html kbd{background:transparent;border-color:var(--line)}
+
+/* Panels: flat sheets with a hairline, no shadows */
+html .panel,html .kpi{box-shadow:none;border-color:var(--line-2);border-radius:var(--radius-lg)}
+html .kpi:before{display:none}
+html .kpi span{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
+html .kpi strong{font-family:var(--display);font-weight:500}
+html input,html select,html textarea{border-radius:8px}
+
+/* ---------- Shell ---------- */
+html .sidebar{background:var(--bg);color:var(--ink);border-right:0;padding:8px 12px 12px;gap:2px;width:var(--side)}
+html .sidebar .brand{border-bottom:0;margin:0;padding:10px 12px 10px 14px;min-height:56px}
+html .sidebar .brand img{height:28px}
+html .sidebar .tabs{gap:1px}
+html .sidebar .tab{height:36px;padding:0 12px 0 16px;border-radius:999px;color:var(--ink-2);font:500 14px/1 var(--font);gap:16px}
+html .sidebar .tab svg{width:20px;height:20px;stroke-width:1.7}
+html .sidebar .tab:hover{background:var(--hover);color:var(--ink)}
+html .sidebar .tab.is-active{background:var(--pick);color:var(--pick-ink);box-shadow:none;font-weight:600}
+html .sidebar .tab-count{background:none;color:inherit;font-weight:600;font-size:12px;padding:0;min-width:0;height:auto}
+html .sidebar .side-foot{display:none}
+html .app-main{margin-left:var(--side);transition:margin-left .2s}
+html .sidebar{transition:width .2s}
+
+html .appbar{background:var(--bg);border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:8px 16px 8px 8px;min-height:64px;gap:8px}
+html .cmd{flex:1;max-width:720px;height:48px;padding:0 20px 0 16px;border:0;border-radius:999px;background:var(--search);box-shadow:none;color:var(--ink-2);font:400 16px/1 var(--font);gap:14px;transition:background-color .15s,box-shadow .15s}
+html .cmd:hover{background:var(--surface);box-shadow:var(--raise);border:0}
+html .cmd kbd{border:0;background:var(--surface);color:var(--muted)}
+html .appbar-actions{display:none}
+.drv-icon{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink-2);cursor:pointer;text-decoration:none}
+.drv-icon:hover{background:var(--hover)}
+.drv-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drv-right{margin-left:auto;display:flex;align-items:center;gap:4px}
+.drv-me{width:40px;height:40px;padding:4px;border:0;border-radius:50%;background:none;cursor:pointer}
+.drv-me:hover{background:var(--hover)}
+.drv-me .avatar{width:32px;height:32px;font-size:13px;background:#0b57d0}
+:root[data-theme="dark"] .drv-me .avatar{background:#a8c7fa;color:#062e6f}
+
+/* the work sits on a white rounded sheet */
+html .wrap{background:var(--surface);border-radius:16px;margin:0 16px 16px 0;max-width:none;min-height:calc(100vh - 80px);padding:20px 28px 48px}
+html .page-head{margin-bottom:18px;align-items:center}
+html .page-head h1{font-size:22px;font-weight:400;font-family:var(--display)}
+
+/* ---------- New button + menus ---------- */
+.drv-new{display:inline-flex;align-items:center;gap:12px;height:56px;margin:4px 0 14px;padding:0 20px 0 16px;border:0;border-radius:16px;background:var(--surface);color:var(--ink);font:500 14px/1 var(--display);box-shadow:var(--raise);cursor:pointer;align-self:flex-start;transition:box-shadow .15s,background-color .15s}
+.drv-new:hover{background:var(--surface-2);box-shadow:var(--shadow-lg)}
+.drv-new svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+:root[data-theme="dark"] .drv-new{background:#37393b}
+.drv-menu{position:fixed;z-index:200;min-width:240px;padding:8px 0;border-radius:8px;background:var(--surface);box-shadow:var(--shadow-lg);display:flex;flex-direction:column}
+:root[data-theme="dark"] .drv-menu{background:#2d2f31}
+.drv-menu button,.drv-menu a{display:flex;align-items:center;gap:16px;width:100%;height:40px;padding:0 20px 0 16px;border:0;background:none;color:var(--ink);font:400 14px/1 var(--font);text-align:left;text-decoration:none;cursor:pointer}
+.drv-menu button:hover,.drv-menu a:hover,.drv-menu button:focus-visible{background:var(--hover);outline:0}
+.drv-menu svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ink-2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.drv-menu hr{width:100%;margin:8px 0;border:0;border-top:1px solid var(--line-2)}
+.drv-acct{align-items:center;text-align:center;padding:20px 0 8px;min-width:300px}
+.drv-acct .avatar{width:64px;height:64px;font-size:24px;margin:0 auto 10px;background:#0b57d0}
+.drv-acct b{display:block;font:400 18px/1.3 var(--display);color:var(--ink)}
+.drv-acct small{display:block;margin-bottom:12px;color:var(--muted)}
+
+/* ---------- Collapsed sidebar (the menu button), and tablets ---------- */
+html.drv-mini{--side:76px}
+html.drv-mini .sidebar .tab span,html.drv-mini .drv-new span{display:none}
+html.drv-mini .sidebar .tab{justify-content:center;padding:0;width:48px;margin:0 auto}
+html.drv-mini .sidebar .tab-count{position:absolute;top:2px;right:2px;font-size:10px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--magenta);color:var(--on-primary);display:grid;place-items:center}
+html.drv-mini .sidebar .tab{position:relative}
+html.drv-mini .drv-new{padding:0;width:56px;justify-content:center;align-self:center}
+html.drv-mini .sidebar .brand{justify-content:center;padding:10px 0}
+html.drv-mini .sidebar .brand img{height:20px}
+@media(max-width:1100px){
+  :root{--side:76px}
+  html .sidebar .tab span,html .drv-new span{display:none}
+  html .sidebar .tab{justify-content:center;padding:0;width:48px;margin:0 auto;position:relative}
+  html .sidebar .tab-count{position:absolute;top:2px;right:2px;font-size:10px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--magenta);color:var(--on-primary);display:grid;place-items:center}
+  html .drv-new{padding:0;width:56px;justify-content:center;align-self:center}
+  html .sidebar .brand{justify-content:center;padding:10px 0}
+  html .sidebar .brand img{height:20px}
+  .drv-burger{display:none}
+}
+
+/* ---------- Phone: bottom navigation bar, floating New button ---------- */
+@media(max-width:760px){
+  :root{--side:0px}
+  html .sidebar{top:auto;width:auto;height:auto;padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--surface-2);border-top:0}
+  html .sidebar .tab{flex-direction:column;gap:4px;height:auto;width:auto;padding:0;background:none!important;color:var(--ink-2);font-size:11px;font-weight:500}
+  html .sidebar .tab span{display:block}
+  html .sidebar .tab svg{box-sizing:content-box;padding:4px 20px;border-radius:999px}
+  html .sidebar .tab.is-active{color:var(--ink);box-shadow:none}
+  html .sidebar .tab.is-active svg{background:var(--pick);color:var(--pick-ink)}
+  html .sidebar .tab-count{right:calc(50% - 26px)}
+  html .drv-new{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;margin:0;width:56px;padding:0;justify-content:center;background:var(--pick);color:var(--pick-ink)}
+  html .app-main{margin-left:0}
+  html .appbar{padding:8px 8px 8px 12px}
+  html .cmd{height:44px;font-size:15px}
+  html .cmd kbd{display:none}
+  html .wrap{margin:0;border-radius:16px 16px 0 0;padding:16px 14px 96px}
+  .drv-right .drv-hide-sm{display:none}
+}
+
+/* ---------- Search you type into (top bar), Drive chips, quiet tables ---------- */
+html .cmd.drv-q{cursor:text}
+.drv-q input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;color:var(--ink);font:400 16px/1 var(--font);padding:0}
+.drv-q input::placeholder{color:var(--ink-2)}
+.drv-q input::-webkit-search-cancel-button{cursor:pointer}
+html .cmd.drv-q:focus-within{background:var(--surface);box-shadow:var(--raise)}
+html .lt-tools #search,html #case-search{display:none}
+html .pills{background:none;border:0;padding:0;gap:8px}
+html .pill{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink-2);font-weight:500;font-size:14px}
+html .pill:hover{background:var(--hover)}
+html .pill em{background:none;padding:0;font-size:12px;color:var(--muted)}
+html .pill.is-active{background:var(--pick);color:var(--pick-ink);border-color:transparent}
+html .pill.is-active em{background:none;color:inherit}
+html .lt-tools select{height:32px;border-radius:8px;border-color:var(--line);background:transparent;color:var(--ink-2);font-weight:500;font-size:14px;padding:0 8px}
+html .leads-table th{background:var(--surface);text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--ink-2);border-bottom:1px solid var(--line-2)}
+html .leads-table td{border-bottom:1px solid var(--line-2)}
+html .leads-table tbody tr:hover{background:var(--surface-2)}
+html .leads-table tr.is-picked{background:var(--pick)}
+html .panel.flush{border:0;border-radius:0}
+html .lf-card{border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2);box-shadow:none}
+html .lf-card:hover{box-shadow:none;background:var(--hover)}
+html .lf-card span{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px}
+html .lf-card strong{font-family:var(--display);font-weight:400;font-size:28px}
+html .lf-card.is-ok,html .lf-card.is-warn,html .lf-card.is-bad{border-left-width:1px}
+html .lf-card.is-ok strong{color:#146c2e}html .lf-card.is-warn strong{color:#b06000}html .lf-card.is-bad strong{color:#b3261e}
+:root[data-theme="dark"] .lf-card.is-ok strong{color:#6dd58c}:root[data-theme="dark"] .lf-card.is-warn strong{color:#fcc934}:root[data-theme="dark"] .lf-card.is-bad strong{color:#f2b8b5}
+html .lf-card.is-bad small{color:#b3261e}
+:root[data-theme="dark"] .lf-card.is-bad small{color:#f2b8b5}
+html .lf-card.is-on{border-color:var(--magenta);box-shadow:0 0 0 1px var(--magenta);background:var(--pick)}
+html .lt-bulk{background:var(--pick);color:var(--pick-ink);border-radius:999px}
+html .lt-bulk .btn.secondary{border-color:currentColor;color:inherit}
+html .lt-keys{opacity:.8}
+/* one top bar everywhere (Content, Mail and Settings used to hide it) */
+html body.on-content .appbar,html body.on-settings .appbar,html body.on-mail .appbar{display:flex}
+html .lf-card.is-ok,html .lf-card.is-warn,html .lf-card.is-bad{border-left-color:var(--line-2)}
+html #tab-inbox .gm-search{display:none}
+html #tab-inbox .gm-top{justify-content:flex-end}
