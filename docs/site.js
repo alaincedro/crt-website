@@ -1,3 +1,11 @@
+// Image fallback: if a resized variant (e.g. -800) is missing, drop srcset so the full image loads.
+(function(){
+  function fix(img){ if(img && img.tagName === 'IMG' && img.getAttribute('srcset') && !img.dataset.srcsetFallback){ img.dataset.srcsetFallback = '1'; img.removeAttribute('srcset'); img.removeAttribute('sizes'); } }
+  document.addEventListener('error', e => fix(e.target), true);
+  function scan(){ document.querySelectorAll('img[srcset]').forEach(i => { if(i.complete && i.naturalWidth === 0) fix(i); }); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
+  window.addEventListener('load', scan);
+})();
 // Supabase headers: the new publishable keys (sb_publishable_…) go on apikey only; the old JWT keys also on Authorization.
 function crtSbH(k){ return /^sb_/.test(k || '') ? {'apikey': k} : {'apikey': k, 'Authorization': 'Bearer ' + k}; }
 // WhatsApp links: phones open the app via wa.me; computers go straight to WhatsApp Web in a new tab,

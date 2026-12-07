@@ -45,6 +45,7 @@
     if(top && svc){ const e = document.createElement('span'); e.className = 'rvx-eyebrow'; e.textContent = svc; top.appendChild(e); }
     const foot = card.querySelector('.rv3-foot'), who = card.querySelector('.rv3-who strong');
     if(foot && who){
+      foot.querySelectorAll('.rv3-av').forEach(e => e.remove());
       const av = document.createElement('span'); av.className = 'rvx-av'; av.setAttribute('aria-hidden', 'true'); av.textContent = initials(who.textContent);
       foot.prepend(av);
     }
