@@ -728,7 +728,7 @@ document.addEventListener('click', e => {
       const dock = ()=>{ root.style.setProperty('--consent-h', bar.offsetHeight + 'px'); };
       const show = ()=>{ if(bar.isConnected || getConsent() !== null) return; document.body.appendChild(bar); root.classList.add('has-consent'); dock(); window.addEventListener('resize', dock); };
       bar.addEventListener('click', e=>{ if(e.target.closest('[data-c]')){ root.classList.remove('has-consent'); root.style.removeProperty('--consent-h'); window.removeEventListener('resize', dock); } });
-      if(document.querySelector('.hero-paths,.cat3')){
+      if(document.querySelector('.hero-paths,.cat3,.hsv')){
         const onScroll = ()=>{ if(window.scrollY > 200){ window.removeEventListener('scroll', onScroll); show(); } };
         window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
       } else show();
@@ -874,7 +874,7 @@ document.addEventListener('click', e => {
     // The page cover (first section of main) owns the first screen: the bar waits until it has scrolled away.
     const COVER_Q = 'main > section:first-of-type, main > header:first-child';
     let cover = document.querySelector(COVER_Q);
-    bar.className = 'action-bar' + (cover || document.querySelector('.hero-paths,.cat3,.wd-hero,.ts-hero') ? ' is-hidden' : '');
+    bar.className = 'action-bar' + (cover || document.querySelector('.hero-paths,.cat3,.hsv,.wd-hero,.ts-hero') ? ' is-hidden' : '');
     const ask = document.createElement('a');
     ask.className = 'action-ask';
     ask.href = oldWa ? oldWa.href : 'https://wa.me/250796356035';
@@ -916,7 +916,7 @@ document.addEventListener('click', e => {
     document.querySelectorAll('.mobile-booking,.whatsapp-float').forEach(el=>el.remove());
     document.body.classList.add('has-action-bar');
     // Get out of the way when the form, the footer or the home hero tiles are on screen.
-    const targets = [cover, document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths,.cat3'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
+    const targets = [cover, document.getElementById('inquiry'), document.querySelector('footer'), document.querySelector('.hero-paths,.cat3,.hsv'), document.querySelector('.wd-hero .cta-row'), document.querySelector('.ts-hero .ts-cta')].filter(Boolean);
     if('IntersectionObserver' in window && targets.length){
       const seen = new Set();
       const io = new IntersectionObserver(entries=>{
@@ -2986,14 +2986,15 @@ document.addEventListener('click', e => {
 });
 
 // v51 Home "Recent work" row: arrows scroll by one card and grey out at the ends (Airbnb rows)
-(function(){
-  const row = document.querySelector('[data-hw-row]'), nav = document.querySelector('[data-hw-nav]'); if(!row || !nav) return;
+// (2026-12-07) every row on the page: Our services and Recent work
+document.querySelectorAll('[data-hw-nav]').forEach(nav => {
+  const box = nav.closest('.container') || nav.parentElement.parentElement, row = box && box.querySelector('[data-hw-row]'); if(!row) return;
   const [prev, next] = nav.querySelectorAll('[data-hw-step]');
   const state = () => { prev.disabled = row.scrollLeft < 4; next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4; nav.hidden = row.scrollWidth - row.clientWidth < 4; };
   nav.addEventListener('click', e => { const b = e.target.closest('[data-hw-step]'); if(!b) return; const c = row.querySelector('.hw-card'), w = c ? (c.offsetWidth + 24) * 2 : row.clientWidth;
     row.scrollBy({left: +b.dataset.hwStep * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
   row.addEventListener('scroll', () => requestAnimationFrame(state), {passive: true}); window.addEventListener('resize', state); state();
-})();
+});
 
 // v56 Book, guided (2026-12-02, Alain: "more user friendly"): one step open at a time, like Airbnb's and Apple's
 // checkouts. A finished step folds into one line ("Weddings · Standard, 2,000,000 RWF · Change"); Continue opens the next.
