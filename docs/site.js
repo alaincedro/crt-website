@@ -264,7 +264,7 @@ window.crtCMS = (function(){
     const el = old || document.createElement('div');
     el.className = 'offer-bar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Offer');
     el.innerHTML = `<p>${name ? `<strong>${esc(name)}</strong>` : ''}${text ? `<span>${esc(text)}</span>` : ''}${link ? `<a href="${esc(href)}" data-track="${track}">${esc(link)}<i aria-hidden="true"> ›</i></a>` : ''}</p>`;
-    if(!old) header.after(el);
+    if(el.nextElementSibling !== header) header.before(el);
   }
 
   // Book page, one screen (2026-12-02, Alain: "way simpler … the booking can be done without scrolling"):
