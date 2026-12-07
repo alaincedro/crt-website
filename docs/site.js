@@ -2267,7 +2267,7 @@ window.workTypes = function(services, industries, group, kicker){
         <button class="btn sp-add" type="submit">Add to request list</button>
         ${p.c === 'weddings' && /album/.test(p.n.toLowerCase()) ? '<p class="sp-qv-note">Booked your wedding with us? Ask us about adding an album when you send your request.</p>' : ''}
         <p class="sp-qv-small">Made to order. We confirm the price and delivery with you first.</p></div></form>`;
-    qv.showModal();
+    qv.showModal(); qv.scrollTop = 0;
   }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(bag));
     localStorage.setItem('crt-print-request', JSON.stringify(bag.map(it => ({name: D[it.id].n, opts: Object.entries(it.o).map(([k, v]) => k + ': ' + v), qty: units(it.id, it.q), q: it.q, price: D[it.id].p || null}))));   // read by /book/?s=print

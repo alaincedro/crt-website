@@ -45,3 +45,5 @@ html body .site-header .header-book:focus-visible{outline:2px solid #0066cc;outl
   html body .site-header .nav-toggle{order:3;margin:0!important}
   html body .site-header #main-nav.nav-links{order:4}
 }
+/* Product view media centred on phones (2026-12-07) */
+@media(max-width:760px){html body .sp-qv-in{grid-template-columns:minmax(0,1fr)!important}html body .sp-qv-stage{aspect-ratio:auto!important;height:min(76vw,320px);min-width:0;overflow:hidden;padding:24px!important}html body .sp-qv-stage .sp-m{max-width:100%;max-height:100%}html body .sp-qv-stage .sp-frame,html body .sp-qv-stage .sp-rollup,html body .sp-qv-stage .sp-flush{width:auto!important;height:100%}}
