@@ -3245,7 +3245,7 @@ document.addEventListener('error', e => {
   if(book && !document.querySelector('.site-header .header-wa')){
     const a = document.createElement('a');
     a.className = 'header-wa'; a.href = wa; a.target = '_blank'; a.rel = 'noopener'; a.dataset.track = 'header_whatsapp';
-    a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span>WhatsApp';
+    a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span><span class="hw-long">Chat on WhatsApp</span><span class="hw-short">WhatsApp</span>';
     const g = document.createElement('span'); g.className = 'header-acts';
     book.parentNode.insertBefore(g, book); g.append(a, book);
   }

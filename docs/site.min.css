@@ -388,7 +388,11 @@ html.look-new .site-header .header-wa:hover{background:var(--navy)}
 html.look-new .site-header .header-wa .hw-dot{width:7px;height:7px;border-radius:50%;background:#fff}
 html.look-new body .site-header .header-book{background:transparent!important;color:var(--navy)!important;border:1px solid var(--navy-24)!important;height:38px!important;font-size:14px!important}
 html.look-new body .site-header .header-book:hover{background:transparent!important;border-color:var(--navy)!important;color:var(--navy)!important}
-@media (max-width:900px){html.look-new .site-header .header-wa{display:none}}
+/* the header has one button: Chat on WhatsApp (Book stays in the page, the menu and the phone bar) */
+html.look-new body .site-header .header-book{display:none!important}
+html.look-new .site-header .hw-short{display:none}
+@media (max-width:900px){html.look-new .site-header .header-wa{order:2;height:36px;padding:0 14px;font-size:13.5px}}
+@media (max-width:420px){html.look-new .site-header .hw-long{display:none}html.look-new .site-header .hw-short{display:inline}}
 
 /* ---------- home hero: navy glow, words on the left, a stack of project photos on the right ---------- */
 html.look-new .hero-home.hero-mosaic{background:var(--glow)!important;border-radius:0!important;margin:0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important}
