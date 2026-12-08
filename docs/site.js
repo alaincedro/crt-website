@@ -233,7 +233,7 @@ window.crtCMS = (function(){
   function barOffer(l, sec){
     if(sec === 'none') return null;
     const flagged = l.filter(o => o.bar);
-    if(!sec) return flagged[0] || null;
+    if(!sec) return flagged.find(o => o.cat !== 'weddings') || null;   // weddings offers stay in the weddings section
     return flagged.find(o => o.cat === sec) || l.find(o => o.cat === sec) || null;
   }
   function bar(){
@@ -246,9 +246,9 @@ window.crtCMS = (function(){
       if(o){
         name = o.title || ''; text = o.bar_text && o.bar_text !== o.title ? o.bar_text : ''; href = url(pageOf(o));
         link = o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : String(o.cta || 'See the offer').replace(/\s*[→›]\s*$/, '');
-      } else if(!sec && A && A.on !== false && String(A.text || '').trim()){
+      } else if(!sec && A && A.on !== false && String(A.text || '').trim() && !/wedding|bridal/i.test(String(A.text) + ' ' + String(A.href || ''))){   // wedding news stays in the weddings section
         text = String(A.text).trim().slice(0, 120); track = 'bar_announcement';
-        href = String(A.href || '').trim(); if(href && !/^(https?:\/\/|\/)/i.test(href)) href = '/' + href.replace(/^\.?\//, '');
+        href = String(A.href || '').trim().replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, ''); if(href && !/^(https?:\/\/|\/)/i.test(href)) href = '/' + href.replace(/^\.?\//, '');
         link = href ? String(A.link || 'See more').trim().slice(0, 40) : '';
       }
     }
@@ -349,7 +349,8 @@ window.crtCMS = (function(){
   const HERO_MAIN_MS = 8000, HERO_MS = 5000;   // the dashboard allows one main campaign
   function hero(){
     const list = items('hero'), sec = document.querySelector('.hero-home'); if(!list || !sec) return;
-    const live = list.filter(on).sort((a, b) => !!b.main - !!a.main); if(!live.length) return;
+    const rank = c => /business|brand|event|compan/i.test((c.title || '') + ' ' + (c.title_sub || '')) ? 0 : (c.main ? 1 : 2);   // business first (2026-12-08 audit)
+    const live = list.filter(on).sort((a, b) => rank(a) - rank(b)); if(!live.length) return;
     const h1 = sec.querySelector('h1'), lead = sec.querySelector('.lead'), btn = sec.querySelector('.hm-copy .btn'), img = sec.querySelector('.hm-bg'), copy = sec.querySelector('.hm-copy');
     const S = sec._cmsHero || (sec._cmsHero = {i: 0, timer: 0, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, hold: false});
     clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
