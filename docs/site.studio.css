@@ -422,3 +422,9 @@ html.look-new footer.ft .ft-h{font-size:12.5px!important;font-weight:600!importa
 html.look-new footer.ft .ft-contact a{color:#fff!important;font-weight:600}
 
 
+
+/* no darkening layer over the hero (it only covered the inner column) */
+html.look-new .hero-single .hm-grid::after,html.look-new .hero-single .hm-grid:after{content:none!important;display:none!important;background:none!important}
+
+/* selected work: titles only */
+html.look-new .feat-card .feat-k,html.look-new .feat-card .feat-facts{display:none!important}
