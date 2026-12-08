@@ -832,7 +832,7 @@ document.addEventListener('click', e => {
         .then(l => {
           if(!l) throw new Error('not sent');
           const name = (data.get('name') || '').toString().split(' ')[0];
-          show('ok', '<strong>Thank you' + (name ? ', ' + name.replace(/[<>&]/g,'') : '') + '!</strong> Your enquiry has reached us. We usually reply within 2 hours.');
+          show('ok', '<strong>Thank you' + (name ? ', ' + name.replace(/[<>&]/g,'') : '') + '!</strong> Your enquiry has reached us.');
           form.reset();
           const sf = form.querySelector('[name="service"]'), of = form.querySelector('[name="offer"]');
           if(sf) sf.value = info.service; if(of) of.value = info.offer;
@@ -2236,7 +2236,7 @@ window.workTypes = function(services, industries, group, kicker){
   const D = window.__CRT_SHOP = window.crtPrices ? window.crtPrices.patchData(JSON.parse(document.getElementById('shop-data').textContent)) : JSON.parse(document.getElementById('shop-data').textContent);
   const KEY = 'crt-shop-bag';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const price = p => p ? Number(p).toLocaleString('en-US') + ' RWF' : 'Priced for your order, in writing';
+  const price = p => p ? Number(p).toLocaleString('en-US') + ' RWF' : 'Priced for your order';
   let bag = []; try{ bag = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => D[x.id]); }catch(e){}
   const qv = root.querySelector('[data-shop-qv]'), drawer = root.querySelector('[data-shop-drawer]'), scrim = root.querySelector('[data-shop-scrim]');
   const units = (id, q) => q + ' ' + (q === 1 ? D[id].u[0] : D[id].u[1]);
@@ -2676,7 +2676,7 @@ window.crtCMS.after(function(){
   function needDone(){ const n = root.querySelector('.bk-need'); if(n && complete) n.hidden = true; }
   // Tesla-style: the big photo follows the chosen service; the bottom bar mirrors the estimate
   const VIS = {weddings:['wedding-sandra-mathias/cover','Weddings: all four days, in photos and video.'], events:['old-mutual/08','Events: the room, the speeches, the people.'],
-    business:['phizer-wines/08','Business: products, brands and content that sells.'], print:['rwanda-mining-week/site-presswall','Print: made to order, by the team that shot and designed it.'], custom:['oryx-energies/03','Something else: tell us, and we price it in writing.']};
+    business:['phizer-wines/08','Business: products, brands and content that sells.'], print:['rwanda-mining-week/site-presswall','Print: made to order, by the team that shot and designed it.'], custom:['oryx-energies/03','Something else: tell us, and we price it.']};
   const vImg = root.querySelector('[data-bk-img]'), vCap = root.querySelector('[data-bk-cap]'), barT = root.querySelector('[data-bk-bar-total]');
   function visual(){
     const v = VIS[svc()]; if(vImg && v){ const src = '../assets/work/cases/' + v[0] + '.webp'; if(!vImg.src.endsWith(src.slice(2))){ vImg.classList.add('is-swap'); setTimeout(() => { vImg.onload = vImg.onerror = () => vImg.classList.remove('is-swap'); vImg.src = src; setTimeout(() => vImg.classList.remove('is-swap'), 1500); }, 160); } if(vCap) vCap.textContent = v[1]; }
@@ -3175,7 +3175,7 @@ document.addEventListener('error', e => {
     L.svc.textContent = s ? nameOf(i) : 'What would you like to book?';
     L.pk.textContent = cur ? cur.dataset.name + (cur.dataset.price ? ' · ' + fmt(+cur.dataset.price) + (cur.dataset.per || '') : '') : s === 'custom' ? 'A custom project' : s === 'print' ? 'Your print list' : s ? 'Choose a package' : 'Choose a service and a package';
     const sm2 = cur && cur.closest('label').querySelector('small');
-    L.line.textContent = sm2 ? sm2.textContent : s === 'custom' ? 'Tell us what you need in the card, and we reply with a price in writing.' : s === 'print' ? 'The products you picked on the Print page.' : s ? (i.dataset.line || '') : 'Your package and what it includes show here.';
+    L.line.textContent = sm2 ? sm2.textContent : s === 'custom' ? 'Tell us what you need, and we reply with a price.' : s === 'print' ? 'The products you picked on the Print page.' : s ? (i.dataset.line || '') : 'Your package and what it includes show here.';
   }
   sel.addEventListener('change', () => {
     const i = svcIn(); if(!i) return;

@@ -201,3 +201,9 @@ html body #services .hw-card-ask .hw-ph svg{background:rgba(255,255,255,.92)}
 ::selection{background:rgba(212,25,90,.16);color:var(--crt-ink)}
 html body{color:var(--crt-ink)}
 html body :focus-visible{outline-color:var(--crt-navy)}
+
+/* For Businesses (2026-12-08): service cards sit on white, no grey grid band behind the text */
+html body .svc-grid.svc-grid{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;gap:24px!important}
+html body .svc-grid.svc-grid>li{background:none!important}
+html body .svc-grid .svc-body{padding:12px 2px 0!important;background:none!important}
+@media (max-width:760px){html body .svc-grid.svc-grid{gap:16px 12px!important}}
