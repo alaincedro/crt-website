@@ -1580,7 +1580,7 @@ document.addEventListener('click', e => {
       const href = s => s.page ? u('/' + s.slug + '/') : u('/case/') + '?s=' + encodeURIComponent(s.slug);
       // what a visitor who likes this work would book, and its published starting price
       const OFFER = {weddings: ['Wedding packages', 'From 1,200,000 RWF', 'weddings', ''], events: ['Event coverage', 'From 200,000 RWF', 'events', ''],
-        photography: ['Content session', 'From 400,000 RWF', 'business', 'content-session'], film: ['Content session', 'From 400,000 RWF', 'business', 'content-session'],
+        photography: ['Photo and video shoot', '', 'custom', ''], film: ['Photo and video shoot', '', 'custom', ''],
         branding: ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'], 'graphic-design': ['Brand starter kit', 'From 250,000 RWF', 'business', 'brand-kit'],
         social: ['Social media', 'From 500,000 RWF / month', 'business', 'social-starter'], web: ['Website launch', 'From 600,000 RWF', 'business', 'website']};
       const off = c.category === 'photoshoots' ? ['Book a photoshoot', '', 'custom', ''] : c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
