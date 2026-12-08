@@ -9,8 +9,11 @@ Minimal design with one continuous page flow, only useful pages, more bookings, 
 - [x] Plan approved (2026-12-08).
 - [x] Phase 1 (PR, branch `claude/phase1-cleanup`): 5 pages retired with redirects, 2 work URLs renamed, sitemap, WhatsApp-first buttons, stats removed, schema, old look deleted, deploy file simplified. **Waiting for merge.**
 - [x] Phase 2 (PR, branch `claude/phase2-templates-speed`): one template per post category (work, offers, services) built from /admin at deploy + daily; CSS 66 → 58 KB gzip with identical rendering. **Waiting for merge.**
-- [ ] Phase 2 leftovers: minify site.js at deploy (84 → 54 KB gzip, tested; needs Alain's OK to change the deploy file); work-page gallery images (2000 px originals); admin 'Services' section (needs admin work, approval).
-- [ ] Phase 3: minimal continuous redesign, page by page, on a preview branch.
+- [x] Phase 2 live (2026-12-08).
+- [x] Phase 2b: automatic at every deploy: site.js minified (84 → 54 KB gzip), admin photos get 800/1400 px copies (work page on a phone 7.7 → 3.3 MB).
+- [ ] Monthly content plan: Alain wants changes before switching it on.
+- [ ] Admin 'Services' section (not decided).
+- [ ] Phase 3 (chosen next): minimal continuous redesign, corporate first, page by page.
 
 ## Decisions
 - 2026-12-08: Keep the hand-written static setup (no generator/framework): it works with the admin's runtime overlay, costs nothing to host, and a migration would break `page_edits`.

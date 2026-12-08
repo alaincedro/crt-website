@@ -1368,7 +1368,9 @@ document.addEventListener('click', e => {
       if(live.v === 2){
         // wedding days picked in the data file stay until the work's days are edited in the dashboard
         const seedDays = c.days, seedDay = {}; (c.photos || []).forEach(p => { if(p && p.day) seedDay[p.url] = p.day; });
+        const sized = {}; (c.photos || []).concat(c.cover ? [c.cover] : []).forEach(p => { if(p && p.url && (p.sm || p.md)) sized[p.url] = p; });   // phone/laptop copies made at deploy
         Object.assign(c, JSON.parse(JSON.stringify(live)));
+        (c.photos || []).concat(c.cover ? [c.cover] : []).forEach(p => { const z = p && sized[p.url]; if(z){ if(!p.sm && z.sm) p.sm = z.sm; if(!p.md && z.md) p.md = z.md; } });
         if(!Array.isArray(live.days) && Array.isArray(seedDays)) c.days = seedDays;
         (c.photos || []).forEach(p => { if(p && p.day === undefined && seedDay[p.url]) p.day = seedDay[p.url]; });
         return c;
@@ -1485,7 +1487,7 @@ document.addEventListener('click', e => {
     // 3 units of width per unit of height (≈ 2 landscapes or 4 portraits) on wide screens, fewer on phones.
     function tourGrid(photos){
       return `<div class="cs-gallery pt-just">${photos.map(p => { const big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160), a = p.w && p.h ? +(p.w / p.h).toFixed(4) : 0.8;
-        return `<figure class="cs-tile pt-t pt-m" data-a="${a}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) 100vw, 50vw"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; }).join('')}</div>`;
+        return `<figure class="cs-tile pt-t pt-m" data-a="${a}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${p.md && safeUrl(p.md) ? esc(safeUrl(p.md)) + ' 1400w, ' : ''}${esc(big)} ${+p.w > 1400 ? +p.w : 1600}w" sizes="(max-width: 760px) 100vw, 50vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; }).join('')}</div>`;
     }
     // social media: designed posts, flyers and posters ("graphics") apart from the photos; a dashboard group of "design" or a file named post/flyer/poster marks one
     const isGraphic = p => p.group === 'design' || p.group !== 'photo' && /(^|[\/_-])(post|flyer|poster|graphic|story|design)[^\/]*$/i.test(String(p.url || '').split('?')[0]);
@@ -1536,7 +1538,7 @@ document.addEventListener('click', e => {
       }
       return rows.map(r => r.map(([t, k]) => {
         const big = safeUrl(t.p.url), sm = t.p.sm && safeUrl(t.p.sm), cap = T(t.p.caption, 160);
-        return `<figure class="cs-tile cs2-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${esc(big)} 1600w" sizes="(max-width: 760px) 100vw, 50vw"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${t.p.w ? ` width="${+t.p.w}" height="${+t.p.h}"` : ''}>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+        return `<figure class="cs-tile cs2-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${t.p.md && safeUrl(t.p.md) ? esc(safeUrl(t.p.md)) + ' 1400w, ' : ''}${esc(big)} ${+t.p.w > 1400 ? +t.p.w : 1600}w" sizes="(max-width: 760px) 100vw, 50vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${t.p.w ? ` width="${+t.p.w}" height="${+t.p.h}"` : ''}>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
       }).join('')).join('');
     }
     // v20 Branding work: photos of the printed pieces in use and the design files sit in two groups.
@@ -1569,7 +1571,7 @@ document.addEventListener('click', e => {
       const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (() => { const b = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''); return (c.photos || []).some(p => p && safeUrl(p.url) && (!cover || b(p.url) !== b(cover.url))); })() ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
-      const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${esc(safeUrl(cover.url))} 1600w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
+      const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${cover.md && safeUrl(cover.md) ? esc(safeUrl(cover.md)) + ' 1400w, ' : ''}${esc(safeUrl(cover.url))} 2000w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
       const facts = [[K.facts[0], T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], [K.facts[1], f.location], [K.facts[2], kind === 'wedding' || kind === 'event' ? f.date : (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], [K.facts[3], f.services]].filter(([, v]) => T(v));
       const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
       const base = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''), seen = new Set(cover ? [base(cover.url)] : []);
@@ -1801,7 +1803,7 @@ document.querySelectorAll('[data-year]').forEach(el=>{ el.textContent = new Date
   const big = img => {
     const ss = img.getAttribute('srcset');
     if(ss){ const best = ss.split(',').map(s=>s.trim().split(/\s+/)).sort((a,b)=>parseInt(b[1])-parseInt(a[1]))[0]; if(best) return new URL(best[0], location.href).href; }
-    return (img.currentSrc || img.src).replace(/-800(\.\w+)$/, '$1');
+    return img.dataset.full || (img.currentSrc || img.src).replace(/-800(\.\w+)$/, '$1');
   };
   function build(){
     box = document.createElement('div');

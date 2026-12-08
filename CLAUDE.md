@@ -21,7 +21,7 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
   - `page_edits` — text/img/link swaps matched by **page path + exact original text/src/href**. If you change a page's wording, image path or URL, the matching admin edit silently stops applying.
   - `cms_seo` (titles/descriptions per path), `cms_offers` (offer cards, offer bar, `live` on/off), `cms_hero`, `cms_availability`, `prices`/`packages`, `case_studies`, `work_categories`, `client_list`, `testimonials`, `site_settings` (contact, announcement).
   - `docs/data/*.json` are the built-in fallbacks for the same data.
-- **Deploy step** (workflow): copies `docs/`, runs `tools/build_posts.py`, and stamps `?v=` on site.min.css, site.js, crt-config.js, reviews.css/js, deck.js with the commit SHA (cache-busting). `docs/overlay/reviews.*` (reviews carousel) is linked from the home page; `docs/patch/deck.js` from every work page and `case/` — add the `<script src="../patch/deck.js?v=0000000" defer>` tag to any new work page.
+- **Deploy step** (workflow, on every merge + daily): copies `docs/`, runs `tools/build_posts.py --images .imgcache` (every admin photo gets 800/1400 px WebP copies under `/img/w/`, cached between runs; phones load the small copy, full-screen view the original), minifies `site.js` with terser (repo keeps the readable source; falls back to it if terser fails), and stamps `?v=` on site.min.css, site.js, crt-config.js, reviews.css/js, deck.js with the commit SHA (cache-busting). `docs/overlay/reviews.*` (reviews carousel) is linked from the home page; `docs/patch/deck.js` from every work page and `case/` — add the `<script src="../patch/deck.js?v=0000000" defer>` tag to any new work page.
 - **Renamed work URLs:** `CRT_MOVED` at the top of `site.js` maps the admin case-study key to the new URL slug (Ever Retreat, 6 Figure Club). The page keeps `data-case3`/`data-slug` = the admin key.
 - **Redirects:** GitHub Pages has no server redirects. A removed URL keeps a tiny `index.html` stub: `<meta name="robots" content="noindex">` + `<link rel="canonical">` to the target + `<meta http-equiv="refresh" content="0; url=../target/index.html">` + a plain link. Examples: `contact/`, `shop/`, `deals/`, `guides/`, `*-prices-kigali/`.
 - **Templates (noindex, keep):** `offer/?o=<id>` (any offer), `case/` (case study viewer), `review/` (review form), `404.html`.
@@ -39,7 +39,7 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 - Brand: navy `#26335f`, magenta, gold (from the logo). Copy style: short, plain, no promise lines.
 
 ## Commands
-- Build posts: `python3 tools/build_posts.py` (add `--offline` to use docs/data/case-studies.json only).
+- Build posts: `python3 tools/build_posts.py` (add `--offline` to use docs/data/case-studies.json only). Never run `--images` into `docs/`: the photo copies are made at deploy, not committed.
 - Local preview: `cd docs && python3 -m http.server 8780` → http://localhost:8780/
 - Screenshots: Playwright is preinstalled (`require('playwright')`). Check mobile (iPhone 13) and desktop (1440) for every visual change.
 - Page inventory: `grep -o '<loc>[^<]*' docs/sitemap.xml`.

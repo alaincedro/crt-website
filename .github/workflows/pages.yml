@@ -2,6 +2,8 @@
 # The site is the docs/ folder. On the way, tools/build_posts.py rebuilds every post published in
 # /admin (work case studies) from its one template (read-only from Supabase), so a new post goes
 # live at its own address by the next daily run. Run it any time: Actions -> Deploy crt.rw -> Run workflow.
+# Every run also makes phone/laptop-sized copies of new admin photos and minifies site.js, so anything
+# uploaded later gets the same treatment without anyone doing it by hand.
 # Then the ?v= on CSS/JS links is stamped with the commit, so browsers load new versions at once.
 name: Deploy crt.rw
 
@@ -30,10 +32,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Phone/laptop copies of admin photos, kept between runs so each photo is resized only once.
+      - uses: actions/cache@v4
+        with:
+          path: .imgcache
+          key: photo-sizes-v1-${{ github.run_id }}
+          restore-keys: photo-sizes-v1-
+
       - name: Prepare site folder
         run: |
           cp -R docs _site
-          python3 tools/build_posts.py --out _site
+          # Every photo published in /admin gets 800 px and 1400 px copies (automatic, new uploads included).
+          # If Pillow can't be installed, the build still runs and photos keep one size.
+          python3 -m pip install --quiet pillow==11.0.0 || echo "Pillow not installed: photos keep one size"
+          python3 tools/build_posts.py --out _site --images .imgcache
+          # Minify site.js (the repo keeps the readable source). If that fails, the readable file ships.
+          npx --yes terser@5.31.0 docs/site.js -c -m --comments false -o _site/site.min.tmp.js && mv _site/site.min.tmp.js _site/site.js || echo "terser failed: shipping the readable site.js"
           # Cache-busting: stamp this commit into the CSS/JS links.
           find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js|reviews\.css|reviews\.js|deck\.js)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
           touch _site/.nojekyll
