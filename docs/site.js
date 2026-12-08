@@ -1346,7 +1346,7 @@ document.addEventListener('click', e => {
               av.textContent = String(t.name).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
               foot.append(av, who);
               const href = t.link && okUrl(String(t.link).replace(/^\//, ''));
-              if(href){ const a = document.createElement('a'); a.className = 'rv3-link'; a.href = crtMovedPath(href); a.innerHTML = 'See the work <span aria-hidden="true">›</span>'; foot.appendChild(a); }
+              /* no work link on reviews (Alain, 2026-12-08) */
               li.append(top, q, foot);
               list.insertBefore(li, ask || null);
             });
