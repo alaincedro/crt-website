@@ -396,7 +396,8 @@ window.crtCMS = (function(){
         // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
         const S0 = S.orig || (S.orig = {src: img.getAttribute('src'), srcset: img.getAttribute('srcset')}), pth = u => { try{ return new URL(u, location.href).pathname; }catch(e){ return u; } };
         if(pth(url(c.image)) === pth(S0.src)){ if(S0.srcset) img.setAttribute('srcset', S0.srcset); img.src = S0.src; }
-        else { img.removeAttribute('srcset'); img.src = url(c.image); }
+        else { if(img.parentElement && img.parentElement.tagName === 'PICTURE') img.parentElement.querySelectorAll('source').forEach(x => x.remove());   // the phone-only copy belongs to the page's own photo
+          img.removeAttribute('srcset'); img.src = url(c.image); }
         img.alt = c.image_alt || img.alt || ''; }
       sec.setAttribute('data-cms', c.id || '');
       sec.querySelectorAll('.cms-hero-dot').forEach((d, i) => { const now = i === S.i; d.classList.remove('is-on'); if(now){ d.style.setProperty('--hero-ms', ms() + 'ms'); void d.offsetWidth; d.classList.add('is-on'); } d.setAttribute('aria-current', now ? 'true' : 'false'); });   // restarts the line's fill
