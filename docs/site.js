@@ -1633,6 +1633,7 @@ document.addEventListener('click', e => {
         <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
+      const keepImg = main.querySelector('.cs3-static .cv-pic img');   // the cover written into the page: reused, so it isn't fetched and painted twice
       main.innerHTML = `
 <section class="cs3-hero"><div class="cs2-wrap">
   <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
@@ -1653,6 +1654,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
   return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 45vw, 256px')} alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong>${s.kicker ? `<span class="cs2-label">${esc(s.kicker)}</span>` : ''}</span></a></li>`; }).join('')}</ul>
   <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`;
       if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
+      if(keepImg){ const ni = main.querySelector('.cs3-cover img'); if(ni && ni.src === keepImg.src){ ['srcset', 'sizes', 'alt', 'style'].forEach(k => { const v = ni.getAttribute(k); if(v == null) keepImg.removeAttribute(k); else keepImg.setAttribute(k, v); }); ni.replaceWith(keepImg); } }
       main.classList.add('is-drawn');
       if(window.crtAccentWord) window.crtAccentWord(main.querySelector('.cs3-hero h1'));
       justifyAll();
