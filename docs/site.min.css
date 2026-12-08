@@ -70,3 +70,5 @@ html body .ab2-teamshot{margin:28px 0 24px}html body .ab2-teamshot img{width:100
 html body .bts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}html body .bts-grid figure{margin:0}html body .bts-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
 @media (max-width:760px){html body .bts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 html body .page-wk{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media (max-width:760px){html body .page-wk{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .page-wk .wk-card:nth-child(3){display:none}}
+/* Footer: the same gradient as the closing block above it (Alain, 2026-12-08) */
+html.look-new body footer.footer.ft{background:var(--glow)!important;background-color:var(--navy-deep,#19213e)!important}
