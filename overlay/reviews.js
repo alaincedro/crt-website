@@ -104,7 +104,8 @@
   function refresh(){
     if(busy) return; busy = true;
     list.querySelectorAll('.rv3-card').forEach(enhance);
-    askCard();
+    list.querySelectorAll('.rvx-ask').forEach(e => e.remove()); sec.classList.remove('has-ask');   // 2026-12-08: no "leave a review" card
+    sec.querySelectorAll('.rv3-ask-line').forEach(e => e.remove());
     const cards = list.querySelectorAll('.rv3-card');   // service labels only when every review has one, so the cards stay consistent
     sec.classList.toggle('rvx-all-tagged', cards.length > 0 && [...cards].every(c => c.querySelector('.rvx-eyebrow')));
     edges();
