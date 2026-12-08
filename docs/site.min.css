@@ -101,3 +101,5 @@ html.look-new body .ft-contact:not(#z){gap:0!important}html.look-new body .foote
 html.look-new body .consent:not(#z){padding-top:4px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
 html.look-new body .consent .btn.small:not(#z){min-height:44px!important;padding:0 14px!important}
 }
+/* Case studies: the built-in cover shows at once; the page keeps its height until site.js has drawn the rest */
+html.js main[data-case3]:not(.is-drawn){min-height:200vh}

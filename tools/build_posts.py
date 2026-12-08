@@ -122,8 +122,27 @@ def cover_preload(c, img):
         return f'<link rel="preload" as="image" data-seo href="{esc(img)}" fetchpriority="high">' if img else ''
     if cv.get('sm'):
         ss = f'{cv["sm"]} 800w, ' + (f'{cv["md"]} 1400w, ' if cv.get('md') else '') + f'{u} 2000w'
-        return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 1240px) 100vw, 1200px" fetchpriority="high">'
+        return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 760px) 100vw, 50vw" fetchpriority="high">'
     return f'<link rel="preload" as="image" data-seo href="{esc(u)}" fetchpriority="high">'
+
+
+def static_cover(c):
+    """The case-study cover as site.js draws it (cover template: words left, photo right), written into the page so
+    the photo shows before any script runs (LCP) and nothing moves when site.js redraws it in the same place."""
+    cv = c.get('cover') if isinstance(c.get('cover'), dict) else {}
+    u = cv.get('url') or ''
+    title, kicker, head = c.get('title') or '', c.get('kicker') or '', c.get('headline') or ''
+    eyebrow = ' · '.join(esc(x) for x in [title if head else '', kicker] if x).replace(' · ', '<span aria-hidden="true"> · </span>')
+    h = head or title
+    words = h.rsplit(' ', 1)
+    h1 = f'{esc(words[0])} <em class="acc">{esc(words[1])}</em>' if len(words) == 2 else esc(h)
+    img = ''
+    if u:
+        ss = (f' srcset="{esc(cv["sm"])} 800w, ' + (f'{esc(cv["md"])} 1400w, ' if cv.get('md') else '') + f'{esc(u)} 2000w" sizes="(max-width: 760px) 100vw, 50vw"') if cv.get('sm') else ''
+        img = (f'<figure class="cv-pic"><img src="{esc(u)}"{ss} alt="{esc(title)}" fetchpriority="high" decoding="async"'
+               f' style="object-position:{esc(cv.get("pos") or "50% 50%")}"></figure>')
+    return (f'<section class="cs3-hero cv cs3-static"><div class="cv-text">' + (f'<p class="cs3-client cv-label">{eyebrow}</p>' if eyebrow else '')
+            + f'<h1>{h1}</h1>' + (f'<p class="cs3-lead cv-lead">{esc(c["summary"])}</p>' if c.get('summary') else '') + f'</div>{img}</section>')
 
 
 def work_main(key, c, index):
@@ -141,10 +160,10 @@ def work_main(key, c, index):
                      for p in c.get('photos') or [] if p and p.get('url'))
     art = (f'<article class="cs3-ssr"><p class="cs2-crumb"><a href="../work/index.html">← All work</a><span>·</span>{esc(c.get("kicker"))}</p>'
            f'<p class="cs2-client">{esc(title)}</p><h1>{esc(head)}</h1>'
-           + (f'<img{focus} src="{esc(cimg)}" alt="{esc(title)}" fetchpriority="high">' if cimg else '')
+           + (f'<img{focus} src="{esc(cimg)}" alt="{esc(title)}" loading="lazy">' if cimg else '')
            + f'<dl>{facts}</dl>{text}<div>{photos}</div></article>')
     data = jdump({'case': c, 'index': index})
-    return (f'<main class="case-page cs2 cs3" id="main" data-case3="{esc(key)}">{art}'
+    return (f'<main class="case-page cs2 cs3" id="main" data-case3="{esc(key)}">{static_cover(c)}{art}'
             f'<script type="application/json" id="case3-data">{data}</script></main>')
 
 
