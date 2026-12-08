@@ -1699,15 +1699,42 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
     })();
   })();
 
-  // Click tracking (only active once GA_ID / META_PIXEL_ID are set above).
-  document.querySelectorAll('[data-track]').forEach(el=>el.addEventListener('click',()=>{
-    const eventName = el.dataset.track;
-    if(typeof window.gtag === 'function') window.gtag('event', eventName);
-    if(typeof window.fbq === 'function'){
-      if(/book_call/.test(eventName)) fbq('track','Schedule');
-      else if(/whatsapp/.test(eventName)) fbq('track','Contact');
+  // Click tracking. [data-track] buttons go to GA4 / Meta (these load only after the visitor accepts cookies).
+  // Contact buttons (WhatsApp, phone, email, Book, Call) and tracked buttons are also counted for the dashboard's
+  // Analytics tab: only the button name, the page and the device type. No cookies, nothing that identifies a visitor.
+  // One listener on the page, so buttons drawn later (offers, case studies, announcements) are counted too.
+  const TCFG = window.CRT_CONFIG || {};
+  const countClicks = /(^|\.)crt\.rw$/.test(location.hostname) && TCFG.SUPABASE_URL && TCFG.SUPABASE_ANON_KEY;
+  function clickName(el){
+    if(el.dataset.track) return el.dataset.track;
+    const h = el.getAttribute('href') || '';
+    if(/wa\.me\/|whatsapp\.com/i.test(h)) return 'link_whatsapp';
+    if(/^tel:/i.test(h)) return 'link_phone';
+    if(/^mailto:|email-protection/i.test(h)) return 'link_email';
+    if(el.host === location.host && /^\/(book|call)\/?$/.test(el.pathname)) return 'link_' + el.pathname.replace(/\//g, '');
+    return '';
+  }
+  document.addEventListener('click', e => {
+    const el = e.target && e.target.closest ? e.target.closest('[data-track], a[href]') : null;
+    if(!el) return;
+    const eventName = clickName(el); if(!eventName) return;
+    if(el.dataset.track){
+      if(typeof window.gtag === 'function') window.gtag('event', eventName);
+      if(typeof window.fbq === 'function'){
+        if(/book_call/.test(eventName)) fbq('track','Schedule');
+        else if(/whatsapp/.test(eventName)) fbq('track','Contact');
+      }
     }
-  }));
+    if(!countClicks) return;
+    const name = String(eventName).toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40);
+    if(name.length < 2) return;
+    const w = window.innerWidth || 1200;
+    try{
+      fetch(TCFG.SUPABASE_URL + '/rest/v1/rpc/track_click', {method: 'POST', keepalive: true,
+        headers: {apikey: TCFG.SUPABASE_ANON_KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({e: name, p: location.pathname.slice(0, 120), d: w < 768 ? 'mobile' : w < 1100 ? 'tablet' : 'desktop'})}).catch(() => {});
+    }catch(x){}
+  }, true);
 })();
 
 // Footer: keep the copyright year current
