@@ -425,6 +425,15 @@ def build_work_grid(out, cases, pub):
         s, n = re.subn(r'(<section class="wk-group" id="wk-' + g + r'" data-wk-group="' + g + r'">.*?<div class="wk-grid">).*?(</div></section>)',
                        lambda m: m.group(1) + cards + m.group(2), s, count=1, flags=re.S)
         s = re.sub(r'(id="wk-' + g + r'".*?data-wk-gcount>)\d*', lambda m: m.group(1) + str(len(keys)), s, count=1, flags=re.S)
+    # preload the first card exactly as the card asks for it (same srcset and sizes), so it is fetched once
+    fm = re.search(r'<a class="wk-card"[^>]*>.*?<img([^>]*)>', s, re.S)
+    if fm:
+        at = dict(re.findall(r'(srcset|sizes|src)="([^"]*)"', fm.group(1)))
+        if at.get('src'):
+            pl = (f'<link rel="preload" as="image" data-seo href="{at["src"]}"' + (f' imagesrcset="{at["srcset"]}" imagesizes="{at.get("sizes", "100vw")}"' if at.get('srcset') else '') + ' fetchpriority="high">')
+            s, k = re.subn(r'<link rel="preload" as="image"[^>]*>', pl, s, count=1)
+            if not k:
+                s = s.replace('</head>', pl + '</head>', 1)
     # ItemList schema on /work/
     items = [{'@type': 'ListItem', 'position': i + 1, 'url': f'{SITE}/{MOVED.get(k, k)}/', 'name': cases[k]['title']} for i, k in enumerate(pub)]
     s = re.sub(r'("@type": "ItemList", "itemListElement": )\[.*?\](?=\})', lambda m: m.group(1) + json.dumps(items, ensure_ascii=False), s, count=1, flags=re.S)
