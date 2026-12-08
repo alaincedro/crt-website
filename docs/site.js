@@ -1580,7 +1580,7 @@ document.addEventListener('click', e => {
       const bookUrl = u('/book/') + '?s=' + off[2] + (off[3] ? '&p=' + off[3] : '');
       const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p>${off[1] ? `<p class="cs3-card-p">${esc(off[1])}</p>` : ''}
         <a class="btn" href="${esc(bookUrl)}" data-track="case_card_book">Book</a><a class="btn secondary" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
-        <p class="cs3-card-s">Your exact price in writing, usually within 2 hours. Nothing is booked until you confirm.</p><a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
+        <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       main.innerHTML = `

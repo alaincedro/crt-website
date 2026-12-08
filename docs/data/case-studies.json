@@ -4,7 +4,7 @@
   "card": {
    "url": "../assets/work/cases/crt-rw/card-600.webp"
   },
-  "brief": "Clients compare agencies on their phones, often straight from an ad. They want prices, proof and a quick way to ask, before they ever pick up the phone.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/crt-rw/09-800.webp",
    "pos": "50% 50%",
@@ -92,20 +92,20 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Starting prices on every service and package",
-   "Case studies you can filter by service and industry",
-   "One booking form, from first tap to confirmed quote",
-   "A dashboard to update prices, offers and work without a developer"
+   "Starting prices on every service",
+   "Case studies filtered by service and industry",
+   "One booking form, phone-first",
+   "A dashboard to edit prices, offers and work"
   ],
-  "summary": "crt.rw is designed, written and built in-house. It puts a starting price next to every service, real work next to every price, and a booking form you can finish on a phone.",
-  "approach": "Instead of a portfolio with a contact form, we built a site that answers the buying questions: a menu for each audience, fixed starting prices, filterable case studies and one booking path that ends in email or WhatsApp.",
+  "summary": "Designed, written and built in-house: a starting price on every service, real work as proof, and booking that ends in email or WhatsApp.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Our own website, built to turn visitors into bookings.",
-  "card_line": "Prices on every service, real work as proof, booking from a phone.",
+  "card_line": "Prices, proof and booking, in one site.",
   "published": true,
   "discipline": "web",
-  "gallery_title": "The site, page by page."
+  "gallery_title": ""
  },
  "work-payaza": {
   "v": 2,
@@ -285,14 +285,14 @@
   "published": true,
   "industries": [],
   "card_custom": 1,
-  "gallery_title": "A closer look"
+  "gallery_title": ""
  },
  "work-car-biz": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/carbiz/car-11-800.webp"
   },
-  "brief": "Every car is a new product with a short shelf life. The dealership needed content fast enough to keep up with its stock, and consistent enough to look like one brand.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/carbiz/car-09-800.webp",
    "pos": "50% 50%",
@@ -469,12 +469,12 @@
    }
   ],
   "results": [
-   "Photo sets for six models: exterior, interior, details",
-   "Vertical reels for Instagram",
-   "Launch posts in one branded template"
+   "Photo sets for six models",
+   "Vertical reels",
+   "Launch posts in one template"
   ],
-  "summary": "Car Biz sells cars in Kigali, and its buyers shop on Instagram first. For every car we deliver the full kit: a photo set, a vertical reel and a branded launch post, ready to publish.",
-  "approach": "We turned it into a routine. Each car gets the same three things: a photo set of the exterior, interior and details; a short vertical reel; and a launch post in the brand’s red with the model and year up front.",
+  "summary": "For every car on the lot: a photo set, a vertical reel and a launch post in the brand’s red, ready for Instagram.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Cars shot to sell, cut for the feed.",
@@ -487,21 +487,21 @@
    "graphic-design",
    "photography"
   ],
-  "card_line": "A photo set, a reel and a launch post for every car on the lot.",
+  "card_line": "Photos, a reel and a launch post per car.",
   "published": true,
   "discipline": "branding",
   "industries": [
    "automotive"
   ],
   "card_custom": 1,
-  "gallery_title": "Launch posts."
+  "gallery_title": ""
  },
  "work-karibeau": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/karibeau/09-800.webp"
   },
-  "brief": "Guests want photos they are proud to post. The restaurant wants its name in every one of them.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/karibeau/03-800.webp",
    "pos": "50% 50%",
@@ -601,23 +601,23 @@
    "Guest portraits",
    "Colour and black-and-white edits"
   ],
-  "summary": "Kari Beau, a fine-dining restaurant in Kicukiro, hosted guests in front of its branded backdrop. We photographed the guests, the groups and the playful hat moments: photos people want to post, with the restaurant’s name in them.",
-  "approach": "We ran a photo point at the backdrop for groups and portraits, then worked the room for the candid moments in between.",
+  "summary": "Guest portraits and group photos at Kari Beau’s branded backdrop in Kicukiro, plus the candid moments around the room.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "Hats on, brand behind, everyone smiling.",
-  "card_line": "Guest portraits at a branded backdrop, made for sharing.",
+  "card_line": "Guest portraits at a branded backdrop.",
   "published": true,
   "discipline": "events",
   "card_custom": 1,
-  "gallery_title": "The backdrop and beyond."
+  "gallery_title": ""
  },
  "work-kings-memo": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/kings-memo/03-800.webp"
   },
-  "brief": "A new brand that wanted to look premium and settled, with a mark that works as well on a profile picture as in print.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/kings-memo/03-800.webp",
    "pos": "50% 50%",
@@ -673,12 +673,12 @@
    }
   ],
   "results": [
-   "The logo in four versions: colour, reversed, black, white",
-   "SVG and transparent PNG files of each",
+   "Colour, reversed, black and white versions",
+   "SVG and transparent PNG files",
    "Social profile images and a colour sheet"
   ],
-  "summary": "We designed the King’s Memo identity: a bold geometric monogram with a classic serif wordmark, in versions for light and dark backgrounds and for social media profiles.",
-  "approach": "We explored several directions, refined the chosen mark over rounds of feedback, and built every version the brand would need before handing it over.",
+  "summary": "A geometric monogram with a classic serif wordmark, refined over feedback rounds and delivered in every version the brand needs.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "A logo that looks established from day one.",
@@ -688,18 +688,18 @@
   "services": [
    "branding"
   ],
-  "card_line": "A geometric monogram and serif wordmark, in four versions.",
+  "card_line": "Monogram and wordmark, in four versions.",
   "published": true,
   "discipline": "branding",
   "industries": [],
-  "gallery_title": "The identity, up close."
+  "gallery_title": ""
  },
  "work-eloge-alice": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/eloge-alice/05-800.webp"
   },
-  "brief": "A surprise proposal gives you one chance and very little light. Months later, the civil wedding needed the same eye, so both chapters belong in one album.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/eloge-alice/04-800.webp",
    "pos": "50% 50%",
@@ -787,12 +787,12 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "An edited proposal gallery",
-   "An edited civil wedding gallery",
+   "Proposal gallery",
+   "Civil wedding gallery",
    "Photos ready to share with family"
   ],
-  "summary": "We were there the evening Eloge proposed, and again for the civil wedding, so the couple have both chapters of their story photographed by the same team.",
-  "approach": "At the proposal we stayed hidden until the question, then made portraits in the low evening light. At the civil wedding we covered the ceremony, the families, the guests and the details.",
+  "summary": "The surprise proposal at dusk, then the civil wedding months later, photographed by the same team for one album.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "The proposal, then the wedding. Same team, same story.",
@@ -802,21 +802,21 @@
   "services": [
    "photography"
   ],
-  "card_line": "The proposal and the wedding, photographed by one team.",
+  "card_line": "The proposal and the wedding, one team.",
   "published": true,
   "discipline": "weddings",
   "industries": [
    "weddings"
   ],
   "card_custom": 1,
-  "gallery_title": "Two chapters, one album."
+  "gallery_title": ""
  },
  "work-zora-lounge": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-zora-lounge/photo-mwtwmcha0-mwtwmcog47n.webp"
   },
-  "brief": "Weekly events need weekly posters that stop the scroll on Instagram and WhatsApp Status, without the brand drifting from week to week.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -877,27 +877,26 @@
    }
   ],
   "results": [
-   "Weekly event posters, ready to post",
-   "One recognisable look across every event",
-   "Formats for feeds and WhatsApp Status"
+   "Weekly event posters",
+   "Feed and WhatsApp Status formats"
   ],
-  "summary": "Zora Lounge in Masaka needed posters for its Friday and Saturday nights. We designed a series that changes every week but always looks like Zora.",
-  "approach": "We built a poster system instead of one-off designs: a fixed header, date block and RSVP line, with a new photo, title and DJ each week, sized for feeds and stories.",
+  "summary": "A weekly poster system for Zora Lounge’s Friday and Saturday nights in Masaka: fixed header, date and RSVP; new photo, title and DJ each week.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "A poster for every weekend, and always unmistakably Zora.",
-  "card_line": "A weekly poster series that always looks like Zora.",
+  "card_line": "A weekly poster series for Zora.",
   "published": true,
   "discipline": "branding",
   "card_custom": 1,
-  "gallery_title": "This week, and every week."
+  "gallery_title": ""
  },
  "work-phizer-wines": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/phizer-wines/card-600.webp"
   },
-  "brief": "A bottle on a white background shows the label and nothing else. Phizer needed pictures that sell the moment the wine is for, not just the bottle.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/phizer-wines/01-800.webp",
    "pos": "50% 50%",
@@ -993,26 +992,26 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Lifestyle scenes by the pool and in the garden for social media",
-   "Pour and serve moments for ads",
-   "Bottle portraits with readable labels for listings and menus"
+   "Lifestyle scenes for social media",
+   "Pour moments for ads",
+   "Bottle portraits for listings and menus"
   ],
-  "summary": "Phizer Wines asked us to photograph its French range the way people actually enjoy it. We shot by the pool and in the garden in full sun, with pours, glasses and hands, so every bottle looks ready to open.",
-  "approach": "We built small scenes around the pool and the garden, then paired motion shots, like a pour into the glass, with clean bottle portraits where the label reads clearly.",
+  "summary": "Phizer’s French range photographed by the pool and in the garden: pours, glasses and hands, plus clean bottle portraits.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Wine you can almost taste through the screen.",
-  "card_line": "A French wine range shot by the pool and in the garden, mid-pour.",
+  "card_line": "French wines, poolside and mid-pour.",
   "published": true,
   "discipline": "commercial",
-  "gallery_title": "Poured, held, served."
+  "gallery_title": ""
  },
  "work-oryx-energies": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/oryx-energies/07-800.webp"
   },
-  "brief": "Shelves of bottles on a busy forecourt are hard to make exciting. ORYX needed pictures that look clean and on-brand while staying true to real, working stations.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/oryx-energies/02-800.webp",
    "pos": "50% 50%",
@@ -1116,21 +1115,21 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Product shots of the lubricant range for ads and packaging",
-   "Forecourt, canopy and signage for brand campaigns",
-   "Service bay, car wash and EV charging to show every service",
-   "Rooftop solar to tell the energy story"
+   "Lubricant product shots",
+   "Forecourt, canopy and signage",
+   "Service bay, car wash and EV charging",
+   "Rooftop solar"
   ],
-  "summary": "ORYX Energies wanted one set of images for its lubricant range and its stations: the forecourt, the service bay, the car wash, the EV charger and the rooftop solar panels, ready for marketing and social media.",
-  "approach": "We worked around live station traffic. Low angles put the ORYX canopy against open sky, close-ups put the products in people’s hands, and the newer parts of the business, EV charging and solar, got their own frames.",
+  "summary": "One brand set for ORYX’s lubricant range and its working stations: forecourt, service bay, car wash, EV charging and rooftop solar.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Making engine oil look like a premium product.",
-  "card_line": "Lubricants, forecourts, EV charging and solar, in one brand set.",
+  "card_line": "Lubricants, forecourts, EV and solar.",
   "published": true,
   "discipline": "commercial",
   "card_custom": 1,
-  "gallery_title": "From the canopy to the shelf."
+  "gallery_title": ""
  },
  "work-digital-axis-2": {
   "v": 2,
@@ -1172,7 +1171,7 @@
   "card": {
    "url": "../assets/work/cases/terrassa-wines/card-600.webp"
   },
-  "brief": "A wide range easily ends up looking like a catalogue. Terrassa needed each product to stand out on its own while the whole set still feels like one brand.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/terrassa-wines/01-800.webp",
    "pos": "50% 50%",
@@ -1276,26 +1275,26 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Outdoor lifestyle shots of the spritz range",
-   "Ice-bucket and pour moments for the cava",
-   "Shelf photography of the Italian reds"
+   "Spritz lifestyle shots",
+   "Cava on ice and pours",
+   "Italian reds on the shelf"
   ],
-  "summary": "Terrassa Wines needed content for its whole range, from Vallformosa cava and spritz to Italian reds. We matched each bottle to a setting that fits it: spritz on the lawn, cava on ice and reds on the shelf.",
-  "approach": "We let the bottles’ colours lead: bright spritz against green grass, cava in a silver ice bucket, rows of reds in soft light. Same light and finish across the set, so it holds together.",
+  "summary": "Each Terrassa bottle in its own scene, under one light and finish: spritz on the lawn, Vallformosa cava on ice, Italian reds on the shelf.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "A wine range where every bottle gets its own scene.",
-  "card_line": "Spritz on the lawn, cava on ice, reds on the shelf.",
+  "card_line": "Spritz, cava and reds, each in its scene.",
   "published": true,
   "discipline": "commercial",
-  "gallery_title": "A scene for every bottle."
+  "gallery_title": ""
  },
  "work-inka-steak-house": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/inka-steak-house/07-800.webp"
   },
-  "brief": "People pick a restaurant on their phone before they pick a table. Inka’s plates were good, but the pictures online didn’t show it, and stock-looking food photos make people scroll past.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/inka-steak-house/07-800.webp",
    "pos": "50% 50%",
@@ -1423,12 +1422,11 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Starters, mains and desserts, edited for the menu and delivery apps",
-   "Motion shots made for posts and reels",
-   "One consistent look, so the feed reads as one restaurant"
+   "Starters, mains and desserts for menus and delivery apps",
+   "Motion shots for posts and reels"
   ],
-  "summary": "Inka Steak House needed food photos for its menu and its Instagram. We styled and shot the signature plates in the restaurant, with pours and garnishes caught mid-motion, so the food looks as good on a phone as it does on the table.",
-  "approach": "Instead of shooting plates flat on a table, we styled each dish where it is served and caught the moment it comes alive: dressing being poured, herbs falling, steam rising. One light setup kept every dish in the same look.",
+  "summary": "Signature plates styled and shot in the restaurant, with pours and garnishes caught mid-motion, for the menu and Instagram.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Menu photos that sell the dish before the first bite.",
@@ -1438,20 +1436,20 @@
   "services": [
    "photography"
   ],
-  "card_line": "Signature plates styled and shot in the restaurant, for the menu and Instagram.",
+  "card_line": "Signature plates, for menu and Instagram.",
   "published": true,
   "discipline": "commercial",
   "industries": [
    "food-drink"
   ],
-  "gallery_title": "Every plate, camera-ready."
+  "gallery_title": ""
  },
  "work-tr5-resort-hotel": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/tr5-resort/04-800.webp"
   },
-  "brief": "A resort competes on the experience. TR-5’s old pictures showed the building, while the reasons to come, the activities and the food, were missing.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/tr5-resort/09-800.webp",
    "pos": "50% 50%",
@@ -1555,28 +1553,28 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Guest rooms and bathrooms for booking sites",
+   "Rooms and bathrooms for booking sites",
    "Pool and garden",
    "Buggies and go-karts in action",
    "Terrace and dining room"
   ],
-  "summary": "TR-5 Resort Hotel offers far more than rooms: a pool, off-road buggies, go-karts and a terrace restaurant. We photographed all of it, so guests can picture the whole stay before they book.",
-  "approach": "We worked through the property in daylight, in the order a guest lives it: the room, the pool and garden, the buggies and go-karts, then the terrace and the dining room.",
+  "summary": "The whole stay at TR-5, not just the rooms: the pool, off-road buggies, go-karts and the terrace restaurant.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "A resort sold on the weekend, not just the room.",
-  "card_line": "Rooms, pool, buggies, go-karts and the terrace restaurant.",
+  "card_line": "Rooms, pool, buggies and go-karts.",
   "published": true,
   "discipline": "commercial",
   "card_custom": 1,
-  "gallery_title": "More than a room."
+  "gallery_title": ""
  },
  "work-alice-s-graduation": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-alice-s-graduation/photo-mwtthgv025-mwtthsdx8tc.webp"
   },
-  "brief": "Graduation photos tend to look the same: gown, scroll, forced smile. Alice wanted pictures that feel like her.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -1786,26 +1784,26 @@
    }
   ],
   "results": [
-   "Portraits in the gown and in the red dress",
+   "Gown and red-dress portraits",
    "Cap-toss and movement shots",
-   "Photos with a friend on the day"
+   "Photos with a friend"
   ],
-  "summary": "Alice graduated, and wanted portraits as bold as the day. We photographed her in the park in her gown, then in a red dress with her graduate stole, cap in the air.",
-  "approach": "We picked a park with long paths and deep greens so the red of her dress and stole would carry the photos, and kept her moving: walking, turning, throwing the cap.",
+  "summary": "Alice in her gown, then in a red dress with her graduate stole, moving through a Kigali park with the cap in the air.",
+  "approach": "",
   "category": "photoshoots",
   "copy_rev": 2,
   "headline": "Graduation portraits with the colour turned up.",
-  "card_line": "Gown, red dress and a cap in the air, in a Kigali park.",
+  "card_line": "Gown, red dress and a cap toss.",
   "published": true,
   "card_custom": 1,
-  "gallery_title": "Red, green and a cap in the air."
+  "gallery_title": ""
  },
  "work-rwanda-mining-week": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/rwanda-mining-week/site-presswall-800.webp"
   },
-  "brief": "A three-day national event with many partners produces dozens of printed pieces. Without one system they look like a pile of separate files, not one event.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/rwanda-mining-week/site-booth-800.webp",
    "pos": "50% 50%",
@@ -1998,8 +1996,8 @@
    "Venue signs, roll-ups and a pillar banner",
    "Exhibitor booth and delegate badges"
   ],
-  "summary": "For Rwanda Mining Week 2023 we designed every printed piece, from delegate badges to the stage backdrop, as one system, with every partner’s logo placed the same way each time.",
-  "approach": "We built one visual system: the same blue field, circuit lines for technology, an illustrated mine scene and a fixed band for partner logos. Then we adapted it to every format, from a badge to a stage.",
+  "summary": "Every printed piece for Rwanda Mining Week 2023, from delegate badges to the stage, as one system with partner logos placed the same way each time.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "One identity for a three-day national mining event.",
@@ -2010,7 +2008,7 @@
    "branding",
    "graphic-design"
   ],
-  "card_line": "Stage, banners, roll-ups, booth and badges for a national mining event.",
+  "card_line": "Stage, banners, booth and badges.",
   "published": true,
   "discipline": "branding",
   "industries": [
@@ -2018,7 +2016,7 @@
    "energy-mining"
   ],
   "card_custom": 1,
-  "gallery_title": "Printed, hung and in use."
+  "gallery_title": ""
  },
  "work-bridal-shower-diane": {
   "v": 2,
@@ -2028,7 +2026,7 @@
   "days": [
    "bridal-shower"
   ],
-  "brief": "A bridal shower moves fast. The bride wanted portraits, moments with friends and the details, all in good light.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/bridal-shower-diane/06-800.webp",
    "pos": "50% 50%",
@@ -2128,8 +2126,8 @@
    "Moments with friends",
    "Decor and cake details"
   ],
-  "summary": "Diane’s bridal shower said goodbye to Miss Diane. We photographed the bride-to-be, her friends, the floral arch and the cake.",
-  "approach": "We turned the floral arch into a portrait set for the bride and her friends, then covered the cake and the sparklers.",
+  "summary": "Diane’s goodbye to Miss: portraits at the floral arch, her friends, the cake and the sparklers.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "Goodbye Miss, hello Mrs.",
@@ -2145,14 +2143,14 @@
   "industries": [
    "weddings"
   ],
-  "gallery_title": "The last day as Miss."
+  "gallery_title": ""
  },
  "work-old-mutual-year-end": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/old-mutual/09-800.webp"
   },
-  "brief": "A staff party is for the staff. Everyone wanted to find themselves in the photos, in costume, and the company wanted its brand in the shot.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/old-mutual/10-800.webp",
    "pos": "50% 50%",
@@ -2261,12 +2259,12 @@
    }
   ],
   "results": [
-   "The room and the tables, for the internal recap",
+   "Room and tables for the internal recap",
    "Speeches and candid moments",
-   "Full-team and small-group photos for everyone to share"
+   "Team and group photos"
   ],
-  "summary": "Old Mutual closed 2025 with a themed staff party to celebrate its people and its year. We covered the room, the speeches and the costumes, and ran the group photos in front of the branded backdrop.",
-  "approach": "We moved between the tables and the stage for the candid moments, then set up a photo point at the Old Mutual backdrop so every team, and every costume, was covered.",
+  "summary": "Old Mutual’s 2025 themed staff party: the room, the speeches, the costumes, and every team at the branded backdrop.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "A year-end party where every employee made the album.",
@@ -2276,7 +2274,7 @@
   "services": [
    "photography"
   ],
-  "card_line": "A themed staff party: speeches, costumes and the whole team in front of the brand.",
+  "card_line": "Speeches, costumes and every team.",
   "published": true,
   "discipline": "events",
   "industries": [
@@ -2284,14 +2282,14 @@
    "finance"
   ],
   "card_custom": 1,
-  "gallery_title": "The people behind the brand."
+  "gallery_title": ""
  },
  "work-sportspark-aerobics": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/sportspark/07-800.webp"
   },
-  "brief": "Fitness photos live or die on movement. The pictures had to freeze the action sharply and still show how many people turned up.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/sportspark/04-800.webp",
    "pos": "50% 50%",
@@ -2381,18 +2379,18 @@
   "results": [
    "Close action shots",
    "Wide frames of the whole group",
-   "Partner boards in view for sponsors"
+   "Partner boards in view"
   ],
-  "summary": "SportsPark hosted an aerobics session on its outdoor pitch. We photographed the warm-up, the moves and the size of the crowd, with the partner boards in view.",
-  "approach": "We shot from inside the group and from the edge of the pitch, mixing close action with wide frames that show the crowd and the partners’ boards.",
+  "summary": "An open-air aerobics session on SportsPark’s pitch: sharp action close up, wide frames of the crowd, partner boards in view.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "An open-air workout, frozen at full speed.",
-  "card_line": "A community aerobics session, sharp and in motion.",
+  "card_line": "A community workout, in motion.",
   "published": true,
   "discipline": "events",
   "card_custom": 1,
-  "gallery_title": "Every move, frozen."
+  "gallery_title": ""
  },
  "work-wedding-jones-nadia": {
   "v": 2,
@@ -2405,7 +2403,7 @@
    "church",
    "reception"
   ],
-  "brief": "A stylish hotel wedding with dramatic light: bright windows, dark interiors and a fast-moving entrance.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -2719,12 +2717,12 @@
   ],
   "credits": [],
   "results": [
-   "A pre-wedding photoshoot",
+   "Pre-wedding photoshoot",
    "Full wedding-day coverage",
    "Colour and black-and-white edits"
   ],
-  "summary": "We photographed Jones and Nadia’s pre-wedding shoot and their wedding day: the entrance, the ceremony, the guests in traditional attire and the portraits in between.",
-  "approach": "We worked with the light instead of fighting it: black and white where the contrast was strongest, warm colour edits true to skin tones everywhere else.",
+  "summary": "Nadia and Jones’s pre-wedding shoot and hotel wedding: the entrance, the ceremony, guests in traditional attire, and the portraits in between.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "Nadia & Jones wedding",
@@ -2734,21 +2732,21 @@
   "services": [
    "photography"
   ],
-  "card_line": "Pre-wedding shoot and wedding day, in colour and black and white.",
+  "card_line": "Pre-wedding and wedding day.",
   "published": true,
   "discipline": "weddings",
   "industries": [
    "weddings"
   ],
   "card_custom": 1,
-  "gallery_title": "The day, frame by frame."
+  "gallery_title": ""
  },
  "work-bridal-shower-cheers": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/bridal-shower-cheers/card-600.webp"
   },
-  "brief": "A full table of guests, one arch and a surprise nobody wanted to miss. The bride wanted portraits with her guests and the candid moments in between.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/bridal-shower-cheers/10-800.webp",
    "pos": "50% 30%",
@@ -2877,25 +2875,25 @@
   "credits": [],
   "results": [
    "127 edited photos in an online gallery",
-   "Portraits with every guest at the arch",
+   "Portraits with every guest",
    "The surprise, frame by frame"
   ],
-  "summary": "A bridal shower dressed in coral, pink and gold. We photographed the table, the floral arch, the bride with every guest, the toasts, the cake and a surprise bouquet.",
-  "approach": "We turned the arch into a portrait station for the bride and her guests, moved through the room for the toasts and the dancing, and stayed ready at the arch for the surprise.",
+  "summary": "A coral, pink and gold bridal shower: the table, arch portraits with every guest, the toasts, the cake and a surprise bouquet.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "Cheers to the bride-to-be, and a surprise nobody missed.",
-  "card_line": "Arch portraits, toasts, the cake and a surprise bouquet.",
+  "card_line": "Arch portraits, toasts and a surprise.",
   "published": true,
   "discipline": "weddings",
-  "gallery_title": "One afternoon, every moment."
+  "gallery_title": ""
  },
  "work-lou-aesthetic-center": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/lou-aesthetic/card-600.webp"
   },
-  "brief": "Clients choose a clinic on trust, long before they visit. Generic beauty stock can’t build that trust; real rooms and real faces can.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/lou-aesthetic/02-800.webp",
    "pos": "50% 50%",
@@ -2991,26 +2989,26 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Exterior and garden photos for the website and maps listing",
+   "Exterior for the website and maps",
    "Lounge and reception interiors",
-   "Team portraits in the treatment room"
+   "Team portraits"
   ],
-  "summary": "L’OU Aesthetic Center needed real photos of its space and its people. We photographed the building, the lounge and the treatment room, with portraits that put a face to the clinic.",
-  "approach": "We walked the visit the way a client does, from the garden entrance to the lounge to the treatment room, and directed portraits of the team in the chair where clients sit.",
+  "summary": "Real rooms and real faces for L’OU: the garden entrance, the lounge, the treatment room and the team who run it.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "A clinic that looks as calm as it feels.",
-  "card_line": "Gate, lounge and treatment room, with the people who run them.",
+  "card_line": "The space and the people behind it.",
   "published": true,
   "discipline": "commercial",
-  "gallery_title": "From the gate to the chair."
+  "gallery_title": ""
  },
  "work-million-views-kigali": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/million-views-kigali/card-600.webp"
   },
-  "brief": "Guests compare places in seconds. Dark or crooked room photos lose bookings to the listing next door.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/million-views-kigali/01-800.webp",
    "pos": "50% 60%",
@@ -3116,24 +3114,24 @@
   "results": [
    "Exterior and pool for the listing cover",
    "Every bedroom and suite",
-   "Spa and bathroom details"
+   "Spa and bathrooms"
   ],
-  "summary": "Million Views Kigali needed photos of its rooms, pool and spa for booking platforms and social media. We shot every space in daylight, with straight lines and true colours, so guests know exactly what they will get.",
-  "approach": "We photographed the building, the pool, every room type, the bathrooms and the spa, keeping verticals straight and colours true to the space.",
+  "summary": "Rooms, pool and spa at Million Views Kigali, shot in daylight with straight lines and true colours for booking platforms.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "Show the stay before the booking.",
-  "card_line": "Rooms, pool and spa, shot for booking platforms.",
+  "card_line": "Rooms, pool and spa for bookings.",
   "published": true,
   "discipline": "commercial",
-  "gallery_title": "Every room, in daylight."
+  "gallery_title": ""
  },
  "work-wedding-mirindi-ange": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/wedding-mirindi-ange/card-600.webp"
   },
-  "brief": "A full day across two ceremonies and a large reception, where the moments that matter most to the families, the gifts and the portraits, can’t be missed.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/wedding-mirindi-ange/cover-800.webp",
    "pos": "50% 30%",
@@ -3221,26 +3219,26 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "An edited gallery of the civil marriage, church and reception",
-   "Portraits of the couple, families and wedding party",
+   "Gallery of the whole day",
+   "Couple, family and wedding-party portraits",
    "A print-ready selection"
   ],
-  "summary": "From the civil marriage to the church ceremony and a full reception, we photographed Mirindi and Ange’s wedding and prepared a selection ready for print.",
-  "approach": "We covered the civil marriage, the church and the reception, including the traditional gift exchange, portraits of the couple and the wedding party, and the cake.",
+  "summary": "Mirindi and Ange’s civil marriage, church ceremony and reception, including the traditional gift exchange, with a selection ready for print.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "Two ceremonies, one reception, every family moment.",
-  "card_line": "Civil marriage, church and a full reception, with prints in mind.",
+  "card_line": "Two ceremonies and a reception.",
   "published": true,
   "discipline": "weddings",
-  "gallery_title": "From vows to the dance floor."
+  "gallery_title": ""
  },
  "work-devx-girls-summer-camp": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/devx-camp/card-600.webp"
   },
-  "brief": "The camp needed photos that show both the programme and the excitement of the girls taking part.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/devx-camp/02-800.webp",
    "pos": "50% 45%",
@@ -3320,26 +3318,26 @@
   "seeded": 1,
   "credits": [],
   "results": [
-   "Stage and performance photos",
-   "Speaker coverage",
+   "Stage and performances",
+   "Speakers",
    "Camper reactions"
   ],
-  "summary": "DevX Girls Summer Camp 2025 brought girls together for a programme in tech. We covered the cultural performance, the speakers and the campers’ reactions.",
-  "approach": "We covered the stage from the front and the side, then turned to the audience for the real reactions.",
+  "summary": "DevX Girls Summer Camp 2025: the cultural performance, the speakers and the campers’ reactions.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "A summer camp for girls in tech, full of energy.",
-  "card_line": "Performances, speakers and campers at a girls-in-tech camp.",
+  "card_line": "A girls-in-tech camp, on stage and off.",
   "published": true,
   "discipline": "events",
-  "gallery_title": "On stage and in the seats."
+  "gallery_title": ""
  },
  "work-doreen-s-bridal-shower": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-doreen-s-bridal-shower/photo-mwtw7jdd9-mwtw7nvfxkm.webp"
   },
-  "brief": "A bridal shower is a party first. Doreen wanted portraits worth keeping and the fun moments with her friends.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -3561,24 +3559,24 @@
   "results": [
    "Portraits of the bride-to-be",
    "Moments with friends",
-   "Cake and decor details"
+   "Cake and decor"
   ],
-  "summary": "Doreen’s bridal shower was a girls’ day out in lilac and white. We photographed the bride-to-be in her ruffled dress, the heart-shaped sunglasses, the cake and the friends who made the day.",
-  "approach": "We used the floral backdrop as a portrait set, then followed the day: the props, the toasts, the cake and the friends.",
+  "summary": "Doreen’s lilac-and-white girls’ day out: the ruffled dress, heart-shaped sunglasses, the cake and her friends.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "A girls’ day out, all in lilac.",
-  "card_line": "Lilac, heart-shaped sunglasses and the cake.",
+  "card_line": "Lilac, sunglasses and the cake.",
   "published": true,
   "card_custom": 1,
-  "gallery_title": "Her day, in lilac."
+  "gallery_title": ""
  },
  "work-wedding-sandra-mathias": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/wedding-sandra-mathias/card-600.webp"
   },
-  "brief": "A Rwandan wedding is several celebrations over several days. Different teams for each day means different looks, and gaps in the story.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/wedding-sandra-mathias/cover-800.webp",
    "pos": "50% 35%",
@@ -3683,19 +3681,19 @@
    }
   ],
   "results": [
-   "One edited gallery across all three celebrations",
-   "A print-ready selection for albums and frames",
-   "Video of the ceremonies and reception"
+   "One gallery across three days",
+   "Video of ceremonies and reception",
+   "A print-ready selection"
   ],
-  "summary": "We followed Sandra and Mathias from the civil ceremony through the dote to the church and the reception, in photos and video, so their whole wedding is told in one place.",
-  "approach": "One team covered all three days with the same style. We photographed the ceremonies, the families and the details, filmed the key moments, then edited one gallery and a selection for print.",
+  "summary": "Sandra and Mathias’s civil ceremony, dote, church and reception over three days, in photos and video, in one consistent style.",
+  "approach": "",
   "category": "weddings",
   "copy_rev": 1,
   "headline": "Three celebrations, one team, one story.",
-  "card_line": "Civil, dote, church and reception, in photos and video.",
+  "card_line": "Civil, dote, church and reception.",
   "published": true,
   "discipline": "weddings",
-  "gallery_title": "Three days, one look."
+  "gallery_title": ""
  },
  "work-thesis-defense-portraits": {
   "v": 2,
@@ -3850,7 +3848,7 @@
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-idra-s-pre-birthday-shoot/photo-mwtuqvmp4-mwtuqxd9xhh.webp"
   },
-  "brief": "A birthday shoot can easily look like any other portrait session. Idra wanted it styled like a fashion story.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -3976,26 +3974,26 @@
    }
   ],
   "results": [
-   "Styled full-length portraits",
-   "Close-ups with personality",
-   "Photos ready for her birthday posts"
+   "Full-length portraits",
+   "Close-ups",
+   "Photos for her birthday posts"
   ],
-  "summary": "Idra marked her birthday with a fashion-led shoot: an oversized blazer, a tie, sunglasses and a lot of attitude, photographed against brick walls and garden greens.",
-  "approach": "We built the shoot around her outfit: brick for texture, greenery for contrast, and poses that play with the suit, from crouches to laughs behind the sunglasses.",
+  "summary": "A fashion-led birthday shoot: oversized blazer, tie and sunglasses, against brick walls and garden greens.",
+  "approach": "",
   "category": "photoshoots",
   "copy_rev": 2,
   "headline": "A pre-birthday shoot in a sharp suit.",
-  "card_line": "Blazer, tie, sunglasses: a fashion-led birthday shoot.",
+  "card_line": "A suited, fashion-led birthday shoot.",
   "published": true,
   "card_custom": 1,
-  "gallery_title": "Suited for the day."
+  "gallery_title": ""
  },
  "work-sanlam-allianz-agents-day": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/sanlam-allianz-agents-day/01-800.webp"
   },
-  "brief": "An appreciation day only works if the people being thanked feel seen. The agents needed to find themselves in the photos, and the company needed clean shots of the speakers and the brand.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/sanlam-allianz-agents-day/07-800.webp",
    "pos": "50% 50%",
@@ -4107,27 +4105,27 @@
    }
   ],
   "results": [
-   "Speeches and recognition moments for internal news",
-   "Candid portraits of the agents",
-   "Group photos with the campaign branding"
+   "Speeches and awards for internal news",
+   "Candid agent portraits",
+   "Group photos with the branding"
   ],
-  "summary": "SanlamAllianz Life hosted an Agents Appreciation Day. We covered the speeches and the recognition moments, and made sure every agent left with photos worth sharing.",
-  "approach": "We moved between the stage and the tables for speeches, handshakes and real reactions, then ran the group photos at the end of the day so nobody was missed.",
+  "summary": "SanlamAllianz Life’s Agents Appreciation Day: speeches, awards and real reactions, with group photos so no agent was missed.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "A day to thank the agents, and photos they could keep.",
-  "card_line": "Speeches, awards and the agents themselves at an appreciation day.",
+  "card_line": "An appreciation day for the agents.",
   "published": true,
   "discipline": "events",
   "card_custom": 1,
-  "gallery_title": "The people behind the numbers."
+  "gallery_title": ""
  },
  "work-student-leadership-training": {
   "v": 2,
   "card": {
    "url": "../assets/work/cases/student-leadership/06-800.webp"
   },
-  "brief": "Training photos usually look flat: rows of people sitting. The organisers needed pictures that show students engaged.",
+  "brief": "",
   "cover": {
    "sm": "../assets/work/cases/student-leadership/02-800.webp",
    "pos": "50% 45%",
@@ -4225,26 +4223,25 @@
   "results": [
    "Students in session",
    "Speakers and facilitators",
-   "Group work and discussion",
-   "Certificate handover portraits"
+   "Certificate handovers"
   ],
-  "summary": "Student Leadership Training 2025 brought students together for sessions and workshops. We photographed the speakers, the questions and the students at work.",
-  "approach": "We stayed close to the tables, waiting for raised hands, notes and laughter, and covered each facilitator at the flip chart.",
+  "summary": "Student Leadership Training 2025: raised hands, notes and laughter at the tables, and every facilitator at the flip chart.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
   "headline": "Young leaders, caught in the act of learning.",
-  "card_line": "Students at work during a leadership programme.",
+  "card_line": "Students at work in a leadership programme.",
   "published": true,
   "discipline": "events",
   "card_custom": 1,
-  "gallery_title": "The room, not just the stage."
+  "gallery_title": ""
  },
  "work-mutoni-s-thesis-presentation": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-mutoni-s-thesis-presentation/photo-mwtv5rnt6-mwtv6iqvb16.webp"
   },
-  "brief": "A retreat is booked on a feeling. The photos had to show the water, the space and the calm in a few seconds on a phone.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -4418,26 +4415,26 @@
    }
   ],
   "results": [
-   "Pool and lake views for the listing cover",
+   "Pool and lake views for the listing",
    "Lifestyle shots on the water",
-   "Lounge and bedroom interiors"
+   "Lounge and bedrooms"
   ],
-  "summary": "Ever Retreat needed photos that sell the feeling of a stay: the infinity pool against the lake, the floats, the lounge and the bright modern bedrooms.",
-  "approach": "We shot the pool on a clear day so the water and the lake meet at the edge, added people on the floats for scale and fun, then photographed the lounge and bedrooms in soft daylight.",
+  "summary": "Ever Retreat’s infinity pool against the lake, people on the floats, the lounge and bright modern bedrooms, shot in daylight.",
+  "approach": "",
   "category": "business",
   "copy_rev": 1,
   "headline": "An infinity pool and a lake view, shot to fill the calendar.",
-  "card_line": "Infinity pool, lake views and bright modern rooms.",
+  "card_line": "Infinity pool, lake and bright rooms.",
   "published": true,
   "card_custom": 1,
-  "gallery_title": "Water, light and room to breathe."
+  "gallery_title": ""
  },
  "work-alice-and-jessica-s-graduation": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-alice-and-jessica-s-graduation/photo-mwtvpls74-mwtvpovp4zr.webp"
   },
-  "brief": "Alice and Jessica wanted photos to remember one of their biggest achievements, together and each on her own.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -4700,12 +4697,12 @@
    }
   ],
   "results": [
-   "Portraits of each graduate",
+   "Solo portraits",
    "Photos of the two together",
    "The newspaper moments"
   ],
-  "summary": "Alice and Jessica celebrated their graduation with a joint shoot, complete with a custom “Graduation News” front page, caps, gowns and the outfits underneath.",
-  "approach": "We built the shoot around a playful prop, a custom newspaper announcing the news, and an interior full of colour, then made solo portraits and photos of the two together.",
+  "summary": "A joint graduation shoot with a custom “Graduation News” front page: caps, gowns, solo portraits and the two together.",
+  "approach": "",
   "category": "photoshoots",
   "copy_rev": 2,
   "headline": "Two graduates, one front page.",
@@ -4715,20 +4712,20 @@
   "services": [
    "photography"
   ],
-  "card_line": "A joint graduation shoot with its own newspaper front page.",
+  "card_line": "Two graduates and their own front page.",
   "published": true,
   "industries": [
    "graduation-photoshoot"
   ],
   "card_custom": 1,
-  "gallery_title": "Extra! Extra! They graduated."
+  "gallery_title": ""
  },
  "work-client-acquisition-ai-workshop": {
   "v": 2,
   "card": {
    "url": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-client-acquisition-ai-workshop/photo-mx65p8w73-mx65para113.webp"
   },
-  "brief": "Two partner brands, one day, and both needed recap content for their own channels: on the topic of winning clients and using AI to scale.",
+  "brief": "",
   "cover": {
    "sm": "",
    "pos": "50% 50%",
@@ -5144,14 +5141,14 @@
   ],
   "results": [
    "A 1:16 highlight video",
-   "A photo set of speakers, attendees and branding",
-   "Recap content each brand could post on its own channels"
+   "Speakers, attendees and branding",
+   "Recap content for both brands"
   ],
-  "summary": "The 6 Figure Club and goflex hosted 60+ founders and marketers at Norrsken House Kigali. We covered the day in photos and a highlight video that both brands could post straight away.",
-  "approach": "We covered every speaker, the room and the conversations between sessions, then edited a photo set and cut a highlight video sized for social media, with both brands in frame.",
+  "summary": "The 6 Figure Club and goflex hosted 60+ founders and marketers at Norrsken House Kigali. We made photos and a highlight video both brands could post.",
+  "approach": "",
   "category": "events",
   "copy_rev": 1,
-  "headline": "An expert led AI workshop on how to use AI to boost your freelance income",
+  "headline": "An AI workshop on growing freelance income.",
   "sections": [
    "events"
   ],
@@ -5159,14 +5156,14 @@
    "photography",
    "film"
   ],
-  "card_line": "Photos and a highlight video of a 60-person workshop at Norrsken House.",
+  "card_line": "Photos and video of a 60-person workshop.",
   "published": true,
   "discipline": "events",
   "industries": [
    "corporate-events"
   ],
   "card_custom": 1,
-  "gallery_title": "A closer look"
+  "gallery_title": ""
  },
  "work-kigali-countdown-festival-2025": {
   "v": 2,

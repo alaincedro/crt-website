@@ -190,7 +190,7 @@ html body #services .hw-card-ask .hw-ph svg{background:rgba(255,255,255,.92)}
   --blue:var(--crt-magenta);--blue-hover:var(--crt-magenta-hover);--magenta:var(--crt-magenta);--rec:var(--crt-magenta);
   --btn-1:var(--crt-magenta);--btn-1-hover:var(--crt-magenta-hover);--btn-2:var(--crt-navy);
   --navy:var(--crt-navy);--navy-deep:var(--crt-navy);--dark:var(--crt-ink);--gold:var(--crt-gold);
-  --accent:var(--crt-navy);--accent-on-dark:var(--crt-gold);--periwinkle:var(--crt-navy);
+  --accent:var(--crt-gold);--accent-on-dark:var(--crt-gold);--periwinkle:var(--crt-navy);
   --paper:#fff;--page:#fff;--canvas:#fff;--card:#fff;--soft:var(--crt-soft);--tint:var(--crt-soft);--apple-grey:var(--crt-soft);
   --line:var(--crt-line);--line-soft:var(--crt-line);--hair:var(--crt-line);
   --shadow-sm:0 0 0 1px var(--crt-line);--shadow-md:0 1px 2px rgba(20,26,46,.05),0 12px 32px -12px rgba(20,26,46,.18);
