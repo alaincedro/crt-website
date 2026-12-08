@@ -65,3 +65,8 @@ html body .biz-words .rv3-card .rv3-more,html body .home-words .rv3-card .rv3-mo
 html body .rv3-who strong{font-size:var(--fs-3)}html body .rv3-who span{font-size:var(--fs-2)}
 /* D8 cookie notice on desktop: a small card bottom-left */
 @media (min-width:761px){html body .consent{left:24px!important;right:auto!important;bottom:24px!important;width:min(380px,calc(100% - 48px))!important;transform:none!important;border-radius:16px!important;padding:16px!important;font-size:var(--fs-2)!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}html body .consent .consent-actions{justify-content:flex-end}}
+/* Pages v2 (2026-12-08): About team photo + recent-shoots grid; work cards on Weddings/Print */
+html body .ab2-teamshot{margin:28px 0 24px}html body .ab2-teamshot img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;border-radius:16px;display:block}
+html body .bts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}html body .bts-grid figure{margin:0}html body .bts-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+@media (max-width:760px){html body .bts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+html body .page-wk{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media (max-width:760px){html body .page-wk{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .page-wk .wk-card:nth-child(3){display:none}}
