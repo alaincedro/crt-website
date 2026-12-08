@@ -25,6 +25,8 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 - The `alaincedro/crt` repo is an abandoned earlier deploy attempt (zip uploads, now empty). Not a source.
 
 ## Conventions
+- **Work page naming:** `work-<client handle>[-<project>]` (handle = the client's short name, like a social username: `work-oryx-energies`, `work-6figureclub-ai-workshop`). Private clients: `work-<type>-<first names>` (`work-wedding-jones-nadia`). Never rename a live work URL without a redirect stub and a `site.js` alias to its admin case-study key.
+- **Positioning:** corporate first. Order everywhere: Business → Events → Print → Weddings. Main button = WhatsApp, secondary = Book. No results numbers.
 - Page URL = folder slug; internal links are relative (`../book/index.html`). Canonicals are absolute `https://crt.rw/<slug>/`.
 - Every indexable page: unique `<title>`, meta description, canonical, OG tags, JSON-LD (`ProfessionalService` + `BreadcrumbList`; work pages `CreativeWork`).
 - New or removed page → update `docs/sitemap.xml`, the menu/footer links, and leave a redirect stub for removed URLs.

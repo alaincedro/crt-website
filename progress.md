@@ -13,6 +13,7 @@ Minimal design with one continuous page flow, only useful pages, more bookings, 
 
 ## Decisions
 - 2026-12-08: Keep the hand-written static setup (no generator/framework): it works with the admin's runtime overlay, costs nothing to host, and a migration would break `page_edits`.
+- 2026-12-08 (Alain): retire 5 pages, keep Monthly content plan as the main business offer, client-handle naming for work, same look tighter flow, WhatsApp first, Business → Events → Print → Weddings, logos up top, no results numbers, delete old look, simplify deploy file. Full table: planning/PLAN.md §0.
 - 2026-12-08: Removed pages always get a redirect stub (noindex + canonical + meta refresh) and leave the sitemap.
 
 ## Open questions for Alain

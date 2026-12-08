@@ -4,6 +4,22 @@
 
 Nothing below is done yet. Approve, edit or reject each phase.
 
+## 0. Alain's decisions (2026-12-08) — these override anything below
+
+| Topic | Decision | What it means for the build |
+|---|---|---|
+| Retire pages | Yes: Launch bundle, Brand starter kit, Website launch, Digital Axis, Thesis portraits → redirect stubs. | **Monthly content plan stays** (see Retainer). |
+| Ever Retreat | Rename to `/work-ever-retreat/` | Old URL → redirect stub. A small alias in `site.js` maps the new URL to the admin's existing case-study key, so **nothing needs changing in /admin**. |
+| Work naming | Client-handle rule: `work-<client handle>[-<project>]`; people's events: `work-<type>-<first names>` | Rename only the clearly wrong slugs: `work-mutoni-s-thesis-presentation` → `work-ever-retreat`, `work-client-acquisition-ai-workshop` → `work-6figureclub-ai-workshop` (both redirect, both aliased). Rule written into CLAUDE.md for all new work. An "@handle" label on cards that lists all of a client's projects only pays off once clients have 2+ projects (none do today), so it's parked. |
+| Redesign | Same look, tighter flow | Keep the current colours, fonts and components. Shorten pages and apply one rhythm: hero → logos → services → work → one review → close. |
+| Booking | **WhatsApp first**, Book second | Main button everywhere = "WhatsApp" (magenta), secondary = "Book" (outline). The WhatsApp click is tracked (already). The form stays the place for detailed requests and saved leads. |
+| Priority | Business → Events → Print → Weddings | Menu, home sections and footer in that order. Home hero speaks to companies. |
+| Weddings | Last in menu, own section | Stay on crt.rw (they rank and book), one small home mention, no wedding imagery in the home hero. |
+| Proof | Client logos right under the hero + a **retainer offer** as the main business offer | Remove the "100+ projects / 10+ years" numbers (Business and About). No sector grouping of case studies. Monthly content plan becomes the headline business offer — **you need to switch it on in /admin → Offers** (and check its price/content); I won't touch Supabase. |
+| Cleanup | Delete old look (`site.classic.css`, `site.studio.css`, `?look=old` switch); simplify the deploy file (move `overlay/` + `patch/` into `docs/`) | Approved. |
+| Search Console | Recommended: share it (not a blocker) | Export *Performance → Pages, last 3 months* as CSV. Until then every indexed URL is treated as ranking: redirects everywhere, no title changes on pages with traffic you can't see. |
+| `build_offers.py` | Recommended: retire it | After this plan only 2 baked offer pages remain (wedding early booking, monthly content). They're edited by hand like every other page, and new offers use `/offer/?o=<id>` from the admin. One less tool to keep in sync. If you still have the script, adding it to the repo is harmless but not needed. |
+
 ---
 
 ## 1. What I found
@@ -43,7 +59,8 @@ Goal: **one hub per audience** (Business, Events, Weddings, Print) → proof (Wo
 | `/work-mutoni-s-thesis-presentation/` | Ever Retreat case, wrong slug | **Rename** (optional) | New `/work-ever-retreat/`; old URL becomes a redirect stub; admin case-study key needs the same rename (you'd do that in /admin — I won't touch Supabase). |
 | `/offers/` | All offers + prices | **Keep** | — |
 | `/offer-wedding-early-booking/` | Live offer | **Keep while live** | — |
-| `/offer-launch-bundle/`, `/offer-brand-starter-kit/`, `/offer-website-launch/`, `/offer-monthly-content/` | Offers switched off in admin | **Remove from index** | Redirect stubs → `/offers/` (same as the 2 already retired). If you switch one back on, `/offer/?o=<id>` shows it without a new page. |
+| `/offer-launch-bundle/`, `/offer-brand-starter-kit/`, `/offer-website-launch/` | Offers switched off in admin | **Remove from index** | Redirect stubs → `/offers/` (same as the 2 already retired). If you switch one back on, `/offer/?o=<id>` shows it without a new page. |
+| `/offer-monthly-content/` | Retainer | **Keep — main business offer** | Linked from home + Business. Switch it on in /admin. |
 | `/book/` | Booking form | **Keep — the one booking page** | Gains a "Prefer a quick call first?" option. |
 | `/call/` | Book a 20-min call | **Keep page, de-emphasise** (it's a working calendar tool, 2 links) | Linked from Book + footer only. Out of the main CTAs. |
 | `/about/` | Team, story | **Keep** | — |
@@ -81,7 +98,7 @@ Built page by page on a branch, with mobile + desktop screenshots before/after f
 | 2 | Split CSS: shared core (~40–60 KB) + per-section extras; drop `site.studio.css`; retire the old-look toggle + `site.classic.css` once you're happy with the new look | Speed | M | **High** |
 | 3 | Load `site.js` features per page (booking code only on `/book/`, case-study code only on work pages); keep the admin overlay on all pages | Speed | M | High |
 | 4 | Home: merge the two work sections, 1 review, vertical service list on mobile, cookie bar at bottom | Bookings, design | S | High |
-| 5 | One CTA wording everywhere: **"Book"** (primary) + **"WhatsApp"** (secondary); same on offers | Bookings | S | Med |
+| 5 | One CTA wording everywhere: **"WhatsApp"** (primary) + **"Book"** (secondary); same on offers | Bookings | S | Med |
 | 6 | Schema: add `geo`, `openingHoursSpecification`, `priceRange`, `aggregateRating` from real reviews, `hasOfferCatalog`; `FAQPage` on service pages | SEO | S | Med |
 | 7 | Service pages: 3 FAQs + 3 work examples + "from" price each (content from offers/prices) | SEO, bookings | M | Med |
 | 8 | Work pages: serve smaller gallery images (≤1200 px wide, `srcset`), preload hero image | Speed | M | Med |
