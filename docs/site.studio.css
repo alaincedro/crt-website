@@ -377,3 +377,75 @@ html.look-new body:has(#days) .kicker::before{content:"";width:7px;height:7px;bo
   html.look-new .bk-end{padding:24px 12px!important}
   html.look-new .bk-end-in{padding:44px 20px!important}
 }
+
+/* 03 home hero, header WhatsApp, client logos, centred titles, footer links, phone action bar */
+
+/* ---------- header: WhatsApp is the main action (magenta); Book sits beside it as an outline ---------- */
+html.look-new .site-header .header-acts{display:contents}
+@media (min-width:901px){html.look-new .site-header .header-acts{display:flex;align-items:center;gap:8px;grid-column:3;justify-self:end}}
+html.look-new .site-header .header-wa{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:var(--r-sm);background:var(--magenta);color:#fff;font-size:14px;font-weight:650;text-decoration:none;white-space:nowrap;transition:background-color .2s}
+html.look-new .site-header .header-wa:hover{background:var(--navy)}
+html.look-new .site-header .header-wa .hw-dot{width:7px;height:7px;border-radius:50%;background:#fff}
+html.look-new body .site-header .header-book{background:transparent!important;color:var(--navy)!important;border:1px solid var(--navy-24)!important;height:38px!important;font-size:14px!important}
+html.look-new body .site-header .header-book:hover{background:transparent!important;border-color:var(--navy)!important;color:var(--navy)!important}
+@media (max-width:900px){html.look-new .site-header .header-wa{display:none}}
+
+/* ---------- home hero: navy glow, words on the left, a stack of project photos on the right ---------- */
+html.look-new .hero-home.hero-mosaic{background:var(--glow)!important;height:auto!important;min-height:0!important;max-height:none!important}
+html.look-new .hero-home .hm-grid{height:auto!important;min-height:0!important;max-height:none!important}
+html.look-new .hero-home .hm-grid{display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-items:center;column-gap:clamp(32px,5vw,80px);max-width:1240px;margin:0 auto;padding:clamp(56px,7vw,104px) 24px clamp(56px,7vw,96px);position:relative}
+html.look-new .hero-home .hm-copy{grid-column:1!important;grid-row:1!important;align-self:end;background:none!important;align-items:flex-start!important;text-align:left!important;padding:0!important;position:relative;z-index:3}
+html.look-new .hero-home h1{color:#fff;font-size:clamp(42px,5.4vw,78px)!important;line-height:1.02!important;letter-spacing:-.045em;font-weight:700;margin:0}
+html.look-new .hero-home .h1-for{display:block;color:var(--peri)!important}
+html.look-new .hero-home .lead{color:rgba(255,255,255,.74)!important;margin:22px 0 0!important;max-width:520px;font-size:18px}
+html.look-new .hero-home .hm-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+html.look-new .hero-home .hm-actions .hm-wa{order:-1;background:var(--magenta)!important;border-color:var(--magenta)!important;color:#fff!important}
+html.look-new .hero-home .hm-actions .hm-wa:hover{background:#fff!important;border-color:#fff!important;color:var(--navy)!important}
+html.look-new .hero-home .hm-actions .btn.secondary{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
+html.look-new .hero-home .hm-actions .btn.secondary:hover{background:#fff!important;color:var(--navy)!important}
+html.look-new .hero-home .cms-hero-nav{grid-column:1;grid-row:2;align-self:start;justify-self:start;position:static!important;margin-top:28px!important;transform:none!important}
+/* the campaign photo is the front card; two project photos sit behind it */
+html.look-new .hero-home .lk-stack{grid-column:2;grid-row:1/3;position:relative;aspect-ratio:1/1.02;width:100%}
+html.look-new .hero-home .hm-bg{grid-column:2!important;grid-row:1/3!important;position:relative!important;inset:auto!important;z-index:2;justify-self:end;align-self:center;width:62%!important;height:auto!important;aspect-ratio:4/4.6;object-fit:cover;border-radius:var(--r);box-shadow:0 30px 60px -20px rgba(10,14,30,.6)}
+html.look-new .lk-stack figure{position:absolute;margin:0;overflow:hidden;border-radius:var(--r);box-shadow:0 30px 60px -20px rgba(10,14,30,.55)}
+html.look-new .lk-stack figure:nth-child(1){inset:0 30% 56% 0}
+html.look-new .lk-stack figure:nth-child(2){inset:60% 34% 0 6%}
+html.look-new .lk-stack img{width:100%;height:100%;object-fit:cover;display:block}
+html.look-new .lk-chip{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.94);color:var(--navy);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+html.look-new .lk-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--magenta)}
+html.look-new .lk-chip:hover{color:var(--magenta)}
+@media (max-width:760px){
+  html.look-new .hero-home .hm-grid{grid-template-columns:1fr!important;grid-template-rows:auto auto auto!important;padding:40px 16px 44px}
+  html.look-new .hero-home .hm-copy{grid-row:1!important}
+  html.look-new .hero-home .hm-bg{grid-column:1!important;grid-row:2!important;width:100%!important;aspect-ratio:4/3;margin-top:28px}
+  html.look-new .hero-home .cms-hero-nav{grid-row:3;margin-top:18px!important}
+  html.look-new .hero-home .lk-stack{display:none}
+  html.look-new .hero-home h1{font-size:clamp(38px,11vw,52px)!important}
+}
+
+/* ---------- client logos in navy (original colours on hover) ---------- */
+html.look-new .lm-slot img,html.look-new .logo-strip img,html.look-new .ab2-clients img{filter:brightness(0) saturate(100%) invert(17%) sepia(36%) saturate(1229%) hue-rotate(195deg) brightness(93%) contrast(89%)!important;opacity:.9!important}
+@media (hover:hover){html.look-new .lm-link:hover img{filter:none!important;opacity:1!important}}
+html.look-new .lm-label{color:var(--navy-74)!important}
+
+/* ---------- section titles centred ---------- */
+html.look-new main .v3-head,html.look-new main .feat-head,html.look-new main .section-intro{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;margin-left:auto;margin-right:auto}
+html.look-new main .v3-head>p{max-width:560px!important}
+html.look-new main .feat-head a,html.look-new main .v3-head a{color:var(--magenta)}
+
+/* ---------- footer: large bold links ---------- */
+html.look-new footer.ft .ft-links{gap:12px!important}
+html.look-new footer.ft .ft-links a{font-size:clamp(16px,1.3vw,19px)!important;font-weight:650!important;letter-spacing:-.015em;color:#fff!important}
+html.look-new footer.ft .ft-links a:hover{color:var(--gold)!important}
+html.look-new footer.ft .ft-h{font-size:12.5px!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:rgba(255,255,255,.5)!important}
+html.look-new footer.ft .ft-contact a{color:#fff!important;font-weight:600}
+
+/* ---------- phones: one sticky WhatsApp button, Book beside it as an outline ---------- */
+html.look-new .action-bar .action-ask{background:var(--magenta);color:#fff!important;padding:0 16px;min-height:44px;border-radius:var(--r-sm);flex:1;justify-content:center}
+html.look-new .action-bar .action-ask .action-dot{background:#fff}
+html.look-new .action-bar .action-main{background:transparent!important;color:var(--navy)!important;border:1px solid var(--navy-24)!important}
+
+/* ---------- closing panel: WhatsApp first and magenta, Book as the outline ---------- */
+html.look-new .bk-end .btn[href*="wa.me"],html.look-new .bk-end .btn[href*="whatsapp"]{order:-1;background:var(--magenta)!important;border:1px solid var(--magenta)!important;color:#fff!important}
+html.look-new .bk-end .btn:not([href*="wa.me"]):not([href*="whatsapp"]){background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}
+html.look-new .bk-end .btn:hover{background:#fff!important;border-color:#fff!important;color:var(--navy)!important}

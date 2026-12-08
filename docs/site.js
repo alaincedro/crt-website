@@ -3229,3 +3229,41 @@ document.addEventListener('error', e => {
   if(window.crtCMS && window.crtCMS.after) window.crtCMS.after(() => setTimeout(sync, 0)); else sync();
   sync();
 })();
+
+// ---- new look (html.look-new, shown with ?look=new): WhatsApp is the main header action, and the home hero gets a
+// stack of project photos beside the words. Nothing here runs for the current look.
+(function(){
+  if(!document.documentElement.classList.contains('look-new')) return;
+  const p = location.pathname, MSG = /\/weddings\//.test(p) ? 'I’d like to ask about wedding photos and video.'
+    : /\/events\//.test(p) ? 'I’d like coverage for an event.'
+    : /\/(business|commercial-photography-video|branding-graphic-design|web-digital|social-media-content)\//.test(p) ? 'I’d like photos, video or branding for my business.'
+    : /\/print\//.test(p) ? 'I’d like to ask about printing.'
+    : /\/offers\//.test(p) ? 'I’d like to ask about your offers.'
+    : 'I’d like to start a project.';
+  const wa = 'https://wa.me/250796356035?text=' + encodeURIComponent('Hi CRT Media Agency, ' + MSG);
+  const book = document.querySelector('.site-header .header-book');
+  if(book && !document.querySelector('.site-header .header-wa')){
+    const a = document.createElement('a');
+    a.className = 'header-wa'; a.href = wa; a.target = '_blank'; a.rel = 'noopener'; a.dataset.track = 'header_whatsapp';
+    a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span>WhatsApp';
+    const g = document.createElement('span'); g.className = 'header-acts';
+    book.parentNode.insertBefore(g, book); g.append(a, book);
+  }
+  const sec = document.querySelector('.hero-home'), grid = sec && sec.querySelector('.hm-grid');
+  if(grid && !grid.querySelector('.lk-stack')){
+    const root = '/';
+    const card = (href, src, alt, label) => `<figure><img src="${root}assets/work/cases/${src}-800.webp" alt="${alt}" width="800" height="560" loading="lazy" decoding="async"><a class="lk-chip" href="${root}${href}/">${label}</a></figure>`;
+    const st = document.createElement('div'); st.className = 'lk-stack';
+    st.innerHTML = card('work-phizer-wines', 'phizer-wines/08', 'White wine poured by the pool, photographed for Phizer Wines', 'Phizer Wines')
+      + card('work-old-mutual-year-end', 'old-mutual/08', 'Old Mutual year-end party', 'Old Mutual');
+    grid.appendChild(st);
+    const copy = grid.querySelector('.hm-copy'), cta = copy && copy.querySelector('.btn');
+    if(cta && !copy.querySelector('.hm-wa')){
+      const row = document.createElement('div'); row.className = 'hm-actions';
+      const w = document.createElement('a'); w.className = 'btn hm-wa'; w.href = wa; w.target = '_blank'; w.rel = 'noopener'; w.dataset.track = 'home_whatsapp';
+      w.textContent = 'Chat on WhatsApp';
+      // the campaign button stays the first .btn (the dashboard's hero campaigns rewrite it); CSS shows WhatsApp first
+      cta.classList.add('secondary'); cta.parentNode.insertBefore(row, cta); row.append(cta, w);
+    }
+  }
+})();
