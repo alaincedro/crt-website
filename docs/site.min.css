@@ -11,6 +11,60 @@
 @media (max-width:760px){.biz-words .rv3-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px}.biz-words .rv3-card{flex:0 0 86%;scroll-snap-align:start}}
 /* Case study outcome line (optional, 2026-12-08) */
 .cs3-outcome{margin:14px 0 0;font-size:16px;line-height:1.45;color:inherit;font-weight:600}.cs3-outcome span{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:99px;background:var(--gold,#edb232);color:#26335f;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
+/* ===== Design v2 (audit v2, 2026-12-08) ===== */
+:root{--fs-1:12px;--fs-2:14px;--fs-3:16px;--fs-4:18px;--fs-5:22px;--fs-6:32px;--fs-7:44px;--fs-8:64px;--space-section:clamp(64px,8vw,120px);--crt-gold:#edb232;--crt-gold-ink:#8a6312}
+/* D12 one section rhythm */
+html.look-new body main>section.section{padding-top:var(--space-section)!important;padding-bottom:var(--space-section)!important}
+/* D2 type scale: headings, leads, card titles and captions */
+html.look-new body main h2:not(.sr-only){font-size:clamp(var(--fs-6),3.4vw,var(--fs-7))!important;line-height:1.1;letter-spacing:-.02em}
+html.look-new body main h3{font-size:var(--fs-5)}
+html.look-new body main p{font-size:max(var(--fs-3),1em)}
+html.look-new body .lead,html.look-new body .cs3-lead,html.look-new body .cv-lead{font-size:var(--fs-4)!important;line-height:1.5}
+html.look-new body .hw-t,html.look-new body .wk-body h3,html.look-new body .svc-body strong,html.look-new body .cs2-more-body strong,html.look-new body .feat-card strong{font-size:var(--fs-4)!important;line-height:1.3}
+html.look-new body .hw-s,html.look-new body .wk-kicker,html.look-new body .svc-line,html.look-new body .cs2-label,html.look-new body .feat-k,html.look-new body .svc-price{font-size:var(--fs-2)!important;line-height:1.45}
+html.look-new body .strip-label,html.look-new body .lm-label,html.look-new body .cs3-client,html.look-new body .cv-label{font-size:var(--fs-1)!important;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+html.look-new body main p,html.look-new body main li{max-width:68ch}
+/* D1 hero: one photo, full width, words on the left */
+html.look-new body main section.hero-home.hero-v2{padding:0!important;min-height:0!important;background:#19213e!important;text-align:left!important;overflow:hidden}
+html.look-new body main section.hero-home.hero-v2 .hm-grid{position:relative!important;display:flex!important;align-items:flex-end!important;min-height:min(88vh,920px)!important;height:auto!important;max-width:none!important;margin:0!important;padding:0!important;border-radius:0!important;background:none!important;grid-template-columns:none!important}
+html.look-new body main section.hero-home.hero-v2 .hm-bg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;border-radius:0!important;margin:0!important;aspect-ratio:auto!important;z-index:0}
+html.look-new body main section.hero-home.hero-v2 .hm-grid:after{content:""!important;display:block!important;position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(25,33,62,.92) 0%,rgba(25,33,62,.72) 38%,rgba(25,33,62,.2) 68%,rgba(25,33,62,0) 85%),linear-gradient(0deg,rgba(25,33,62,.55) 0%,rgba(25,33,62,0) 45%)!important}
+html.look-new body main section.hero-home.hero-v2 .hm-copy{position:relative!important;z-index:2;max-width:620px!important;width:auto!important;margin:0 max(24px,calc((100% - 1200px)/2))!important;padding:0 0 clamp(48px,9vh,104px)!important;text-align:left!important;background:none!important;align-items:flex-start!important}
+html.look-new body main section.hero-home.hero-v2 h1{color:#fff!important;font-size:var(--fs-8)!important;line-height:1!important;font-weight:800!important;letter-spacing:-.03em!important;margin:0!important;text-align:left!important}
+html.look-new body main section.hero-home.hero-v2 h1 .h1-for{display:block;color:var(--crt-gold)!important}
+html.look-new body main section.hero-home.hero-v2 .lead{color:rgba(255,255,255,.86)!important;margin:18px 0 0!important;text-align:left!important}
+html.look-new body main section.hero-home.hero-v2 .hm-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+html.look-new body main section.hero-home.hero-v2 .hm-actions .btn{margin:0!important}
+html.look-new body main section.hero-home.hero-v2 .btn.hm-ghost{background:transparent!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.85)!important}
+html.look-new body main section.hero-home.hero-v2 .btn.hm-ghost:hover{background:#fff!important;color:#26335f!important}
+html.look-new body main section.hero-home.hero-v2 .cms-hero-nav{display:none!important}
+@media (max-width:760px){html.look-new body main section.hero-home.hero-v2 .hm-grid{min-height:78svh!important}html.look-new body main section.hero-home.hero-v2 .hm-grid:after{background:linear-gradient(0deg,rgba(25,33,62,.94) 0%,rgba(25,33,62,.6) 48%,rgba(25,33,62,.08) 100%)!important}html.look-new body main section.hero-home.hero-v2 .hm-copy{margin:0 16px!important;padding-bottom:36px!important}html.look-new body main section.hero-home.hero-v2 h1{font-size:40px!important;line-height:1.05!important}html.look-new body main section.hero-home.hero-v2 .hm-actions .btn{flex:1 1 auto;text-align:center}}
+/* D3 gold as a highlight: How-we-work numbers */
+html body .steps3 .st-n{background:var(--crt-gold)!important;color:#26335f!important}
+/* D4 home services: photos 4:5, 4 across (2 on phones), no sideways scroll */
+html body #services .hw-row[data-hw-row]{display:grid!important;grid-auto-flow:row!important;grid-template-rows:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-columns:auto!important;gap:32px 24px!important;overflow:visible!important;margin:0!important;padding:0!important}
+html body #services .hw-row[data-hw-row] .hw-img{aspect-ratio:4/5!important;border-radius:14px!important;margin-bottom:12px!important}
+html body #services .hw-row[data-hw-row] .hw-img img{width:100%;height:100%;object-fit:cover}
+html body #services .hw-nav{display:none!important}
+html body #services .hw-ask{margin:28px 0 0;font-size:var(--fs-3)}html body #services .hw-ask a{color:#d4195a;font-weight:600;text-decoration:none}
+@media (max-width:760px){html body #services .hw-row[data-hw-row]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px 14px!important}}
+/* D5 home Selected projects: /work/ card style, 5 across */
+html body .home-wk{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:24px!important}
+@media (max-width:1000px){html body .home-wk{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media (max-width:760px){html body .home-wk{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:20px 14px!important}html body .home-wk .wk-card:nth-child(5){display:none}}
+/* D6 client logos: one calm treatment everywhere */
+html body .logo-strip img,html body .lm-slot img{filter:grayscale(1)!important;opacity:.65;transition:opacity .2s,filter .2s}
+html body .logo-strip img:hover,html body .lm-slot a:hover img{filter:none!important;opacity:1}
+html body .biz-logos .logo-strip{background:none!important;padding:8px 0!important;gap:clamp(24px,4vw,52px)!important}
+html body .biz-logos .logo-strip img{max-height:28px!important;height:28px;width:auto}
+html body .biz-logos .strip-label{color:#5a6178!important}
+@media (max-width:760px){html body .biz-logos .logo-strip img{max-height:22px!important;height:22px}}
+/* D7 reviews: larger quotes, two side by side (one on phones), nothing cut */
+html body .biz-words .rv3-card blockquote,html body .home-words .rv3-card blockquote{font-size:var(--fs-5)!important;line-height:1.45!important;font-weight:500;color:#26335f;-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important;max-height:none!important}
+html body .biz-words .rv3-card .rv3-more,html body .home-words .rv3-card .rv3-more{display:none!important}
+html body .rv3-who strong{font-size:var(--fs-3)}html body .rv3-who span{font-size:var(--fs-2)}
+/* D8 cookie notice on desktop: a small card bottom-left */
+@media (min-width:761px){html body .consent{left:24px!important;right:auto!important;bottom:24px!important;width:min(380px,calc(100% - 48px))!important;transform:none!important;border-radius:16px!important;padding:16px!important;font-size:var(--fs-2)!important;flex-direction:column!important;align-items:stretch!important;gap:12px!important}html body .consent .consent-actions{justify-content:flex-end}}
 /* Pages v2 (2026-12-08): About team photo + recent-shoots grid; work cards on Weddings/Print */
 html body .ab2-teamshot{margin:28px 0 24px}html body .ab2-teamshot img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;border-radius:16px;display:block}
 html body .bts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}html body .bts-grid figure{margin:0}html body .bts-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
