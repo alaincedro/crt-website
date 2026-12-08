@@ -6,8 +6,8 @@ Minimal design with one continuous page flow, only useful pages, more bookings, 
 ## Status (2026-12-08)
 - [x] Research: how the site is built, page inventory, CMS dependencies, booking flow, SEO, speed, mobile screenshots.
 - [x] Setup: CLAUDE.md, progress.md, planning/PLAN.md (this PR).
-- [ ] **Waiting for Alain's approval of planning/PLAN.md.** Nothing redesigned or removed yet.
-- [ ] Phase 1: quick fixes (SEO, sitemap, orphan/redirect cleanup, unused files).
+- [x] Plan approved (2026-12-08).
+- [x] Phase 1 (PR, branch `claude/phase1-cleanup`): 5 pages retired with redirects, 2 work URLs renamed, sitemap, WhatsApp-first buttons, stats removed, schema, old look deleted, deploy file simplified. **Waiting for merge.**
 - [ ] Phase 2: CSS/JS diet (speed).
 - [ ] Phase 3: minimal continuous redesign, page by page, on a preview branch.
 
@@ -20,5 +20,6 @@ Minimal design with one continuous page flow, only useful pages, more bookings, 
 See "Decisions I need" at the end of planning/PLAN.md.
 
 ## Next steps
-1. Alain approves / edits the page table and phases.
-2. Phase 1 on a new branch → PR → review screenshots → merge.
+1. Alain: merge Phase 1; in /admin switch ON the Monthly content plan offer, and change hero buttons to WhatsApp (Hero → cta / cta_link) and put the business slide first.
+2. Phase 2: CSS/JS diet (speed).
+3. Phase 3: home + hubs tighter flow (corporate first).

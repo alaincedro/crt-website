@@ -6,6 +6,14 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
   window.addEventListener('load', scan);
 })();
+// Renamed work pages (2026-12-08): the URL changed, the admin's case-study key did not.
+// CRT_MOVED maps the admin key -> the page's URL slug; crtUrlSlug/crtKeySlug convert both ways.
+const CRT_MOVED = {'work-mutoni-s-thesis-presentation': 'work-ever-retreat', 'work-client-acquisition-ai-workshop': 'work-6figureclub-ai-workshop'};
+function crtUrlSlug(k){ return CRT_MOVED[k] || k; }
+function crtKeySlug(u){ for(const k in CRT_MOVED) if(CRT_MOVED[k] === u) return k; return u; }
+function crtMovedPath(p){ return String(p || '').replace(/\/(work-[\w-]+)\//, (m, k) => '/' + crtUrlSlug(k) + '/'); }
+// Links added from /admin data (reviews, logos) may still use an old work URL: send them straight to the new one.
+document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href*="/work-"]'); if(!l) return; const h = l.getAttribute('href'), n = crtMovedPath(h); if(n !== h) l.setAttribute('href', n); }, true);
 // Supabase headers: the new publishable keys (sb_publishable_…) go on apikey only; the old JWT keys also on Authorization.
 function crtSbH(k){ return /^sb_/.test(k || '') ? {'apikey': k} : {'apikey': k, 'Authorization': 'Bearer ' + k}; }
 // WhatsApp links: phones open the app via wa.me; computers go straight to WhatsApp Web in a new tab,
@@ -314,14 +322,14 @@ window.crtCMS = (function(){
       const inp = el.querySelector('[data-cms-date]'), out = el.querySelector('.cms-date-out');
       const run = () => { const v = inp.value; el.classList.remove('is-free', 'is-limited', 'is-booked'); if(!v){ out.textContent = ''; return; } const st = state(v, svcOf()); el.classList.add(say[st][0]); out.innerHTML = '<i aria-hidden="true"></i><span><b>' + esc(nice(v)) + say[st][1] + '</b> ' + say[st][2] + '</span>';
         const f = document.querySelector('[data-book-form] [name="date"]'); if(f && el.closest('[data-book]') && (!f.value || f.dataset.cmsSet || /^\d{4}-\d\d-\d\d$/.test(f.value))){ f.dataset.cmsSet = 1; f.value = new Date(v + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}); }
-        const b = el.parentElement.querySelector('.bk-end-cta .btn'); if(b){ const u = new URL(b.href, location.href); u.searchParams.set('date', v); b.href = u.href; } };
+        const b = el.parentElement.querySelector('.bk-end-cta .btn[href*="book"]'); if(b){ const u = new URL(b.href, location.href); u.searchParams.set('date', v); b.href = u.href; } };
       inp.addEventListener('change', run); inp.addEventListener('input', run);
       document.addEventListener('change', e => { if(e.target.name === 'bk-s') run(); });
       const q = new URLSearchParams(location.search).get('date'); if(q && /^\d{4}-\d\d-\d\d$/.test(q)){ inp.value = q; run(); setTimeout(run, 0); window.addEventListener('load', run); }
     };
     const f = document.querySelector('[data-book-form] [name="date"]');
     if(f && !document.querySelector('[data-book] .cms-date')) f.closest('.field').insertAdjacentHTML('beforebegin', box('cms-date-book', 'Check your date'));
-    document.querySelectorAll('.bk-end .bk-end-cta').forEach(c => { if(!/weddings|events/.test((c.querySelector('.btn') || {}).href || '') || c.parentElement.querySelector('.cms-date')) return; c.insertAdjacentHTML('beforebegin', box('cms-date-end', 'Is your date free?')); });
+    document.querySelectorAll('.bk-end .bk-end-cta').forEach(c => { if(!/weddings|events/.test((c.querySelector('.btn[href*="book"]') || {}).href || '') || c.parentElement.querySelector('.cms-date')) return; c.insertAdjacentHTML('beforebegin', box('cms-date-end', 'Is your date free?')); });
     document.querySelectorAll('.cms-date').forEach(wire);
   }
 
@@ -1577,7 +1585,7 @@ document.addEventListener('click', e => {
       const score = x => (sv[0] && (x.services || [])[0] === sv[0] ? 4 : 0) + 2 * shared(x.services, sv) + shared(x.industries, ind) + (x.category === c.category ? 1 : 0);
       const pick = more.map((x, n) => [score(x), n, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 5).map(x => x[2]);
       const mainCat = sv[0] && (workCats.services || []).find(x => x.id === sv[0] && !x.hidden);
-      const href = s => s.page ? u('/' + s.slug + '/') : u('/case/') + '?s=' + encodeURIComponent(s.slug);
+      const href = s => s.page ? u('/' + crtUrlSlug(s.slug) + '/') : u('/case/') + '?s=' + encodeURIComponent(s.slug);
       // what a visitor who likes this work would book, and its published starting price
       const OFFER = {weddings: ['Wedding packages', 'From 1,200,000 RWF', 'weddings', ''], events: ['Event coverage', 'From 200,000 RWF', 'events', ''],
         photography: ['Photo and video shoot', '', 'custom', ''], film: ['Photo and video shoot', '', 'custom', ''],
@@ -1586,7 +1594,7 @@ document.addEventListener('click', e => {
       const off = c.category === 'photoshoots' ? ['Book a photoshoot', '', 'custom', ''] : c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
       const bookUrl = u('/book/') + '?s=' + off[2] + (off[3] ? '&p=' + off[3] : '');
       const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p>${off[1] ? `<p class="cs3-card-p">${esc(off[1])}</p>` : ''}
-        <a class="btn" href="${esc(bookUrl)}" data-track="case_card_book">Book</a><a class="btn secondary" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
+        <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${esc(bookUrl)}" data-track="case_card_book">Book</a>
         <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
@@ -1992,7 +2000,7 @@ window.workTypes = function(services, industries, group, kicker){
         e.sections = (Array.isArray(e.sections) ? e.sections : []).map(k => k === old ? x.category : k); });
       let changed = false;
       if(live){
-        const slugOf = a => a.dataset.slug || (((a.getAttribute('href') || '').match(/(work-[\w-]+)\/index\.html|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || '');
+        const slugOf = a => a.dataset.slug || crtKeySlug((((a.getAttribute('href') || '').match(/(work-[\w-]+)\/index\.html|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || ''));
         const have = new Set();
         all.querySelectorAll('.wk-card').forEach(a => {
           const sl = slugOf(a), e = live[sl]; have.add(sl); if(!e) return;
@@ -2796,7 +2804,7 @@ window.crtCMS.after(function(){
   const CARDS = 'a.sw-card,a.wk-card,a.cs2-more-card,a.tl-card';
   if(!document.querySelector(CARDS) && !document.querySelector('main[data-case3]')) return;
   const safe = x => { try{ const z = new URL(x, location.href); return (z.protocol === 'https:' || z.origin === location.origin) ? z.href : ''; }catch(e){ return ''; } };
-  const slugOf = a => { const m = (a.getAttribute('href') || '').match(/(work-[\w-]+)(?:\/|$)|[?&]s=([\w-]+)/); return m ? (m[1] || m[2]) : ''; };
+  const slugOf = a => { if(a.dataset && a.dataset.slug) return a.dataset.slug; const m = (a.getAttribute('href') || '').match(/(work-[\w-]+)(?:\/|$)|[?&]s=([\w-]+)/); return m ? crtKeySlug(m[1] || m[2]) : ''; };
   let thumbs = null;
   const apply = () => { if(!thumbs) return; document.querySelectorAll(CARDS).forEach(a => {
     const url = thumbs[slugOf(a)]; if(!url) return;
@@ -2859,7 +2867,7 @@ window.crtCMS.after(function(){
   });
   // A review that links to one of a panel's works is also shown next to that service.
   const list = sec.querySelector('[data-testimonials-list]'); if(!list) return;
-  const path = h => { try{ return new URL(h, location.href).pathname.replace(/index\.html$/, '').replace(/^.*?(\/work-[^/]+\/)$/, '$1'); }catch(e){ return ''; } };
+  const path = h => { try{ return crtMovedPath(new URL(h, location.href).pathname).replace(/index\.html$/, '').replace(/^.*?(\/work-[^/]+\/)$/, '$1'); }catch(e){ return ''; } };
   function quotes(){
     panels.forEach(p => { const q = p.querySelector('[data-hx-quote]'); if(q){ q.hidden = true; q.innerHTML = ''; } });
     list.querySelectorAll('.rv3-card').forEach(c => {

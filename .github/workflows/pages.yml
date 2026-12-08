@@ -1,6 +1,6 @@
 # Publishes the website to GitHub Pages (crt.rw) on every update to main.
-# Works both ways: a docs/ folder in the repo, or a docs.zip uploaded through
-# the GitHub website (it's unzipped here automatically).
+# The site is the docs/ folder as-is (no build step). Only one thing happens on the way:
+# the ?v= on CSS/JS links is stamped with the commit, so browsers load new versions at once.
 name: Deploy crt.rw
 
 on:
@@ -28,37 +28,9 @@ jobs:
 
       - name: Prepare site folder
         run: |
-          if [ -f docs.zip ]; then
-            for z in docs*.zip; do unzip -q -o "$z" -d _unzipped; done
-            rm -rf _site && mv _unzipped/docs _site
-          else
-            cp -R docs _site
-          fi
-          rm -rf _site/__MACOSX
-          find _site -name '.DS_Store' -delete
-          # Extra files in overlay/ are added on top of the zips and linked from the home page
-          # (e.g. overlay/reviews.css + overlay/reviews.js: the reviews carousel). Upload a new
-          # docs.zip as usual; these keep applying. Delete a file from overlay/ to remove it.
-          if [ -d overlay ]; then
-            mkdir -p _site/overlay && cp -R overlay/. _site/overlay/
-            for f in overlay/*.css; do if [ -e "$f" ]; then sed -i "s#</head>#<link rel=\"stylesheet\" href=\"$f?v=${GITHUB_SHA::7}\"></head>#" _site/index.html; fi; done
-            for f in overlay/*.js; do if [ -e "$f" ]; then sed -i "s#</body>#<script src=\"$f?v=${GITHUB_SHA::7}\" defer></script></body>#" _site/index.html; fi; done
-          fi
-          # While holding/index.html exists, crt.rw shows the "coming soon" page and the
-          # full site lives at crt.rw/preview/ (hidden from search engines).
-          # To launch the full site, delete the holding folder on GitHub.
-          if [ -f holding/index.html ]; then
-            mv _site _preview && mkdir _site
-            cp -R holding/. _site/
-            mv _preview _site/preview
-            rm -f _site/preview/CNAME
-            find _site/preview -name '*.html' -exec sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' {} +
-            printf 'User-agent: *\nAllow: /\nDisallow: /preview/\n' > _site/robots.txt
-          fi
-          # Logo case studies show as presentations: patch/deck.js is added to every work page.
-          if [ -d patch ]; then mkdir -p _site/patch && cp -R patch/. _site/patch/; for f in _site/work-*/index.html _site/case/index.html; do if [ -f "$f" ]; then sed -i "s#</body>#<script src=\"../patch/deck.js?v=${GITHUB_SHA::7}\" defer></script></body>#" "$f"; fi; done; fi
-          # Cache-busting: stamp this commit into the CSS/JS links so browsers load new versions at once.
-          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
+          cp -R docs _site
+          # Cache-busting: stamp this commit into the CSS/JS links.
+          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js|reviews\.css|reviews\.js|deck\.js)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
           touch _site/.nojekyll
           test -f _site/index.html
 
