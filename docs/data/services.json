@@ -1,0 +1,279 @@
+{
+ "services": [
+  {
+   "slug": "commercial-photography-video",
+   "name": "Photo & video",
+   "seo": {
+    "title": "Commercial Photography & Video in Rwanda | CRT Media Agency",
+    "description": "Product photography, promotional videos and corporate profiles for businesses in Kigali, Rwanda."
+   },
+   "hero": {
+    "title": "Product photos and videos that sell.",
+    "lead": "Product shoots, promo videos and company profiles for your website, ads and social media.",
+    "price": "From 400,000 RWF",
+    "book": "../book/index.html?s=business&p=content-session",
+    "more": {
+     "label": "See our work ›",
+     "href": "#work-in-category"
+    },
+    "contain": false,
+    "image": {
+     "src": "../assets/work/cases/phizer-wines/08.webp",
+     "srcset": "../assets/work/cases/phizer-wines/08-800.webp 800w, ../assets/work/cases/phizer-wines/08.webp 1400w",
+     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "alt": "Wine poured beside a pool, product shoot for Phizer Wines by CRT",
+     "width": "1400",
+     "height": "994"
+    }
+   },
+   "work": {
+    "title": "Recent shoots for businesses.",
+    "intro": "Engine oil, steak and wine, shot to sell.",
+    "works": [
+     "work-oryx-energies",
+     "work-inka-steak-house",
+     "work-phizer-wines"
+    ]
+   },
+   "included": null,
+   "plans": null,
+   "end": {
+    "title": "Get your shoot",
+    "em": "priced.",
+    "text": "Choose your package and see the price on the spot.",
+    "book": "../book/index.html?s=business&p=content-session"
+   }
+  },
+  {
+   "slug": "branding-graphic-design",
+   "name": "Branding & design",
+   "seo": {
+    "title": "Branding & Graphic Design in Kigali | CRT Media Agency",
+    "description": "Logos, identities, social graphics, flyers and print materials that give your business a clearer, more consistent look."
+   },
+   "hero": {
+    "title": "A brand people remember.",
+    "lead": "Logo, colours, fonts and everyday materials that make your business look professional from day one.",
+    "price": "From 250,000 RWF",
+    "book": "../book/index.html?s=business&p=brand-kit",
+    "more": {
+     "label": "See our work ›",
+     "href": "#work-in-category"
+    },
+    "contain": true,
+    "image": {
+     "src": "../assets/work/cases/rwanda-mining-week/main-banner.webp",
+     "srcset": "../assets/work/cases/rwanda-mining-week/main-banner-800.webp 800w, ../assets/work/cases/rwanda-mining-week/main-banner.webp 1600w",
+     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "alt": "Rwanda Mining Week stage banner, part of the event identity CRT designed",
+     "width": "1600",
+     "height": "800"
+    }
+   },
+   "work": {
+    "title": "Recent branding and design.",
+    "intro": "A monogram, a national event identity and a weekly poster system.",
+    "works": [
+     "work-kings-memo",
+     "work-rwanda-mining-week",
+     "work-zora-lounge"
+    ]
+   },
+   "included": {
+    "title": "What’s in the brand starter kit.",
+    "note": "The starting package, from 250,000 RWF. Bigger projects are quoted to fit.",
+    "book": "../book/index.html?s=business&p=brand-kit",
+    "items": [
+     [
+      "Logo design",
+      "3 concepts and 2 rounds of revisions."
+     ],
+     [
+      "Colour palette and fonts",
+      "A consistent look across everything you make."
+     ],
+     [
+      "Business card design",
+      "Print-ready files."
+     ],
+     [
+      "5 social media templates",
+      "Editable posts and stories in your brand style."
+     ],
+     [
+      "1-page brand guide (PDF)",
+      "How to use your logo, colours and fonts."
+     ]
+    ]
+   },
+   "plans": null,
+   "end": {
+    "title": "Get your brand",
+    "em": "priced.",
+    "text": "Choose your package and see the price on the spot.",
+    "book": "../book/index.html?s=business&p=brand-kit"
+   }
+  },
+  {
+   "slug": "social-media-content",
+   "name": "Social media content",
+   "seo": {
+    "title": "Social Media Management & Content in Kigali | CRT Media Agency",
+    "description": "Content creation, scheduling and campaigns across your channels, shaped around your audience, offers and business goals."
+   },
+   "hero": {
+    "title": "Active pages, without the daily work.",
+    "lead": "We plan, design, film and post your content every month, so your pages stay active while you run the business.",
+    "price": "From 500,000 RWF / month",
+    "book": "../book/index.html?s=business&p=social-starter",
+    "more": {
+     "label": "See the plans ›",
+     "href": "#plans"
+    },
+    "contain": true,
+    "image": {
+     "src": "../assets/work/cases/carbiz/post1.webp",
+     "srcset": "../assets/work/cases/carbiz/post1-800.webp 800w, ../assets/work/cases/carbiz/post1.webp 1048w",
+     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "alt": "A social media post designed by CRT for Car Biz",
+     "width": "1048",
+     "height": "786"
+    }
+   },
+   "work": {
+    "title": "Recent social media work.",
+    "intro": "Cars shot to sell, and a lounge’s weekly posters.",
+    "works": [
+     "work-car-biz",
+     "work-zora-lounge"
+    ]
+   },
+   "included": null,
+   "plans": {
+    "title": "Monthly plans.",
+    "intro": "Pick the plan that fits your business.",
+    "items": [
+     {
+      "name": "Starter",
+      "price": "500,000 RWF",
+      "per": "/ month",
+      "note": "Stay active, every week.",
+      "items": [
+       "12 short videos or Reels a month (3 a week)",
+       "Monthly content calendar",
+       "Captions and hashtags",
+       "Monthly summary"
+      ],
+      "book": "../book/index.html?s=business&p=social-starter",
+      "featured": false,
+      "prefill": "Starter social plan"
+     },
+     {
+      "name": "Growth",
+      "price": "1,000,000 RWF",
+      "per": "/ month",
+      "note": "Your pages, fully managed.",
+      "items": [
+       "Facebook, Instagram and LinkedIn managed",
+       "20 posts and 12 Reels a month",
+       "8 flyer designs a month",
+       "Monthly analytics report"
+      ],
+      "book": "../book/index.html?s=business&p=social-growth",
+      "featured": true,
+      "prefill": "Growth social plan"
+     },
+     {
+      "name": "Scale",
+      "price": "1,500,000 RWF",
+      "per": "/ month",
+      "note": "Full content production.",
+      "items": [
+       "Daily posting, TikTok included",
+       "15 scripted Reels a month",
+       "8 flyers and 4 photo shoots a month",
+       "Monthly strategy meeting and full report"
+      ],
+      "book": "../book/index.html?s=business&p=social-scale",
+      "featured": false,
+      "prefill": "Scale social plan"
+     }
+    ]
+   },
+   "end": {
+    "title": "Get your content plan",
+    "em": "priced.",
+    "text": "Choose your package and see the price on the spot.",
+    "book": "../book/index.html?s=business&p=social-starter"
+   }
+  },
+  {
+   "slug": "web-digital",
+   "name": "Websites",
+   "seo": {
+    "title": "Website Design & Digital in Kigali | CRT Media Agency",
+    "description": "Websites and digital tools built around your business — with clear structure, strong content and a path for visitors to take action."
+   },
+   "hero": {
+    "title": "A website that brings you customers.",
+    "lead": "Fast, mobile-friendly sites with WhatsApp and enquiry buttons, set up so people find you on Google.",
+    "price": "From 600,000 RWF",
+    "book": "../book/index.html?s=business&p=website",
+    "more": {
+     "label": "See our work ›",
+     "href": "#work-in-category"
+    },
+    "contain": false,
+    "image": {
+     "src": "../assets/work/cases/crt-rw/09.webp",
+     "srcset": "../assets/work/cases/crt-rw/09-800.webp 800w, ../assets/work/cases/crt-rw/09.webp 1600w",
+     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "alt": "The crt.rw website on desktop and phone, designed and built by CRT",
+     "width": "1600",
+     "height": "1000"
+    }
+   },
+   "work": {
+    "title": "A website we built.",
+    "intro": "Our own site, designed and built in-house.",
+    "works": [
+     "work-crt-rw"
+    ]
+   },
+   "included": {
+    "title": "What’s in a website launch.",
+    "note": "The starting package, from 600,000 RWF. Bigger sites are quoted to fit.",
+    "book": "../book/index.html?s=business&p=website",
+    "items": [
+     [
+      "Up to 5 pages",
+      "For example Home, Services, About, Gallery and Contact."
+     ],
+     [
+      "Mobile-friendly design",
+      "Looks right on every phone."
+     ],
+     [
+      "WhatsApp and enquiry buttons",
+      "Visitors contact you in one tap."
+     ],
+     [
+      "Google setup",
+      "Basic SEO and a Google Business Profile, so customers find you."
+     ],
+     [
+      "1 month of support after launch",
+      "Small changes and fixes included."
+     ]
+    ]
+   },
+   "plans": null,
+   "end": {
+    "title": "Get your website",
+    "em": "priced.",
+    "text": "Choose your package and see the price on the spot.",
+    "book": "../book/index.html?s=business&p=website"
+   }
+  }
+ ]
+}

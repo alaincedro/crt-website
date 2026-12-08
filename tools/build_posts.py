@@ -13,6 +13,9 @@ Offers (admin -> Offers, site_content.cms_offers): every offer that is on gets /
   tools/templates/offer.html; one that is switched off keeps its page but leaves Google (noindex) and the sitemap;
   one removed from the admin becomes a redirect to /offers/.
 
+Services (docs/data/services.json, or site_content.cms_services once the admin has it): every service gets
+  /<slug>/ from tools/templates/service.html, with its related work cards drawn from the published works.
+
 Usage:  python3 tools/build_posts.py [--out docs] [--offline]
   --out      folder to write into (the deploy runs it on its _site copy)
   --offline  use docs/data/case-studies.json instead of Supabase (for testing)
@@ -200,7 +203,7 @@ def build_work(out, content, today):
 
     build_work_grid(out, cases, pub)
     update_sitemap(out, [MOVED.get(k, k) for k in pub], gone + [MOVED.get(k, k) for k in cases if k not in pub], 'work-', today)
-    return written, gone
+    return written, gone, cases, pub
 
 
 def card_html(key, c, existing):
@@ -372,6 +375,99 @@ def build_offers(out, content, today):
     return built, hidden, gone
 
 
+# ---------------------------------------------------------------- services
+# One template (tools/templates/service.html) for every service page. Content: site_content.cms_services when the
+# admin has a Services section, else docs/data/services.json. The related work cards come from the published works.
+def a_attr(href):   # booking links keep their quotes/escaping consistent
+    return esc(href)
+
+
+def build_services(out, content, cases, pub, today):
+    data = content.get('cms_services')
+    data = data.get('items', data) if isinstance(data, dict) else data
+    if not data:
+        data = json.loads(rd(os.path.join(out, 'data', 'services.json')))['services']
+    tpl = rd(os.path.join(TPL, 'service.html'))
+    built = []
+    for sv in data:
+        slug = sv.get('slug') or ''
+        if not re.fullmatch(r'[a-z0-9-]+', slug) or sv.get('live') is False:
+            continue
+        h = sv['hero']; im = h.get('image') or {}
+        more = h.get('more')
+        hero = (f'<section class="sv-hero"><div class="sv-hero-in"><h1>{esc(h["title"])}</h1>'
+                + (f'<p class="lead">{esc(h["lead"])}</p>' if h.get('lead') else '')
+                + (f'<p class="sv-price">{esc(h["price"])}</p>' if h.get('price') else '')
+                + '<div class="sv-cta"><a class="btn" href="' + esc(WA + urllib.parse.quote(f'Hi CRT Media Agency, I’d like to know more about {sv.get("name") or h["title"]}.'))
+                + '" target="_blank" rel="noopener" data-track="service_whatsapp">Chat on WhatsApp</a>'
+                + f'<a class="sv-more" href="{esc(h["book"])}" data-track="service_primary_cta">Book ›</a></div></div>'
+                + f'<figure class="sv-hero-img{" sv-contain" if h.get("contain", True) else ""}"><img src="{esc(im.get("src"))}"'
+                + (f' srcset="{esc(im["srcset"])}" sizes="{esc(im.get("sizes") or "100vw")}"' if im.get('srcset') else '')
+                + f' alt="{esc(im.get("alt"))}"' + (f' width="{esc(im["width"])}" height="{esc(im["height"])}"' if im.get('width') else '')
+                + ' fetchpriority="high" decoding="async"></figure></section>')
+        w = sv.get('work') or {}
+        keys = [k for k in (w.get('works') or []) if k in pub] if w else []
+        keys = [next((k for k, v in MOVED.items() if v == x), x) for x in keys]
+        keys = [k for k in keys if k in cases and k in pub]
+        cards = ''
+        for k in keys:
+            c = cases[k]
+            img = url_of(c.get('card')) or url_of(c.get('cover'))
+            cards += (f'<li><a class="cs2-more-card" href="../{MOVED.get(k, k)}/index.html"><span class="cs2-more-img">'
+                      f'<img src="{esc(img)}" alt="{esc(c["title"])}: {esc((c.get("kicker") or "").lower())} by CRT" width="600" height="750" loading="lazy" decoding="async"></span>'
+                      f'<span class="cs2-more-body"><strong>{esc(c["title"])}</strong><span class="cs2-label">{esc(c.get("kicker"))}</span></span></a></li>')
+        work = (f'<section class="section svc-work" id="work-in-category"><div class="container"><div class="deal-group-head"><h2>{esc(w.get("title"))}</h2>'
+                f'<p>{esc(w.get("intro"))} <a class="group-link" href="../work/index.html">All case studies →</a></p></div>'
+                f'<ul class="cs2-more-grid{" is-two" if len(keys) == 2 else ""}">{cards}</ul></div></section>') if cards else ''
+        inc = sv.get('included')
+        inc_html = (f'<section class="section soft svc-inc" id="included"><div class="container content-split"><div><h2>{esc(inc["title"])}</h2>'
+                    + (f'<p>{esc(inc["note"])}</p>' if inc.get('note') else '')
+                    + f'<div class="cta-row" style="justify-content:flex-start"><a class="btn" href="{esc(inc.get("book") or h["book"])}" data-track="svc_included_book">Book</a></div></div>'
+                    + '<div class="value-list">' + ''.join(f'<div class="value-item"><span class="value-icon">✓</span><p><strong>{esc(a)}</strong>{esc(b)}</p></div>' for a, b in inc.get('items') or [])
+                    + '</div></div></section>') if inc else ''
+        pl = sv.get('plans')
+        pl_html = (f'<section class="section" id="plans"><div class="container"><div class="section-intro"><h2>{esc(pl["title"])}</h2>'
+                   + (f'<p>{esc(pl["intro"])}</p>' if pl.get('intro') else '') + '</div><div class="card-grid">'
+                   + ''.join(f'<article class="package-card{" featured" if x.get("featured") else ""}"><h3>{esc(x["name"])}</h3>'
+                             f'<p class="package-price"><strong>{esc(x["price"])}</strong>' + (f' <small>{esc(x["per"])}</small>' if x.get('per') else '') + '</p>'
+                             + (f'<p class="package-note">{esc(x["note"])}</p>' if x.get('note') else '')
+                             + '<ul class="package-list">' + ''.join(f'<li>{esc(i)}</li>' for i in x.get('items') or []) + '</ul>'
+                             + f'<div class="package-action"><a class="btn {"light" if x.get("featured") else "secondary"}"'
+                             + (f' data-prefill-offer="{esc(x["prefill"])}" data-prefill-service="{esc(sv.get("name"))}"' if x.get('prefill') else '')
+                             + f' href="{esc(x["book"])}">Book</a></div></article>' for x in pl.get('items') or [])
+                   + '</div></div></section>') if pl else ''
+        e = sv.get('end') or {}
+        end = (f'<section class="bk-end" id="inquiry"><div class="bk-end-in"><h2>{esc(e.get("title") or "Tell us what you’re")} <em>{esc(e.get("em") or "making.")}</em></h2>'
+               f'<p>{esc(e.get("text") or "Choose your package and see the price on the spot.")}</p><div class="bk-end-cta">'
+               f'<a class="btn bk-end-wa" href="https://wa.me/250796356035?text=Hi%20CRT%20Media%20Agency%2C%20I%27d%20like%20to%20start%20a%20project." target="_blank" rel="noopener" data-track="end_whatsapp">Chat on WhatsApp</a>'
+               f'<a class="btn secondary bk-end-book" href="{esc(e.get("book") or h["book"])}" data-track="end_book">Book</a></div></div></section>')
+        url = f'{SITE}/{slug}/'
+        seo = sv.get('seo') or {}
+        title = seo.get('title') or f'{sv.get("name")} in Kigali | CRT Media Agency'
+        desc = cut(seo.get('description') or h.get('lead') or '', 160)
+        price_n = re.sub(r'[^0-9]', '', (re.search(r'[\d,]+', h.get('price') or '') or [''])[0])
+        ld = [{'@context': 'https://schema.org', '@type': 'Service', 'name': sv.get('name') or h['title'], 'serviceType': sv.get('name'),
+               'description': desc, 'url': url, 'areaServed': [{'@type': 'City', 'name': 'Kigali'}, {'@type': 'Country', 'name': 'Rwanda'}],
+               'provider': {'@id': SITE + '/#org', '@type': 'ProfessionalService', 'name': 'CRT Media Agency', 'url': SITE + '/'}},
+              {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+                  {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
+                  {'@type': 'ListItem', 'position': 2, 'name': 'Businesses', 'item': SITE + '/business/'},
+                  {'@type': 'ListItem', 'position': 3, 'name': sv.get('name') or h['title'], 'item': url}]}]
+        if price_n:
+            ld[0]['offers'] = {'@type': 'Offer', 'price': price_n, 'priceCurrency': 'RWF', 'url': url}
+        page = tpl
+        for k, v in {'title': esc(title), 'desc': esc(desc), 'url': url,
+                     'preload': f'<link rel="preload" as="image" data-seo href="{esc(im.get("src"))}"' + (f' imagesrcset="{esc(im["srcset"])}" imagesizes="{esc(im.get("sizes") or "100vw")}"' if im.get('srcset') else '') + ' fetchpriority="high">',
+                     'jsonld': ''.join(f'<script type="application/ld+json">{jdump(x)}</script>' for x in ld),
+                     'main': f'<main id="main">{hero}{work}{inc_html}{pl_html}{end}</main>'}.items():
+            page = page.replace('{{' + k + '}}', v)
+        os.makedirs(os.path.join(out, slug), exist_ok=True)
+        wr(os.path.join(out, slug, 'index.html'), page)
+        built.append(slug)
+    update_sitemap(out, built, [], '', today)
+    return built
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
@@ -382,15 +478,16 @@ def main():
         content = {'case_studies': json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))}
     else:
         try:
-            content = fetch_content(out, ['case_studies', 'cms_seo', 'cms_offers'])
+            content = fetch_content(out, ['case_studies', 'cms_seo', 'cms_offers', 'cms_services'])
         except Exception as e:
             print(f'build_posts: Supabase not reachable ({e}); keeping the committed pages.', file=sys.stderr)
             return 0
     if not content.get('case_studies'):
         print('build_posts: no case studies returned; keeping the committed pages.', file=sys.stderr)
         return 0
-    written, gone = build_work(out, content, date.today().isoformat())
+    written, gone, cases, pub = build_work(out, content, date.today().isoformat())
     print(f'build_posts: {len(written)} work pages built; {len(gone)} turned into redirects: {", ".join(gone) or "none"}')
+    print('build_posts: service pages built:', ', '.join(build_services(out, content, cases, pub, date.today().isoformat())))
     if content.get('cms_offers'):
         b, h, g = build_offers(out, content, date.today().isoformat())
         print(f'build_posts: offers on: {", ".join(b) or "none"}; off (noindex): {", ".join(h) or "none"}; redirected: {", ".join(g) or "none"}')
