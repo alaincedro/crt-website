@@ -1228,7 +1228,7 @@ document.addEventListener('click', e => {
     const links = [...sec.querySelectorAll('a.btn, .sv-more, .ts-ghost, .call-link:not([hidden]), .st-help a')].filter(a => !a.closest('.legal-switch, .wd-hero-art, .ab2-mosaic, .cs3-cover'));
     const main = links.find(a => a.classList.contains('btn') && !a.classList.contains('secondary')) || links[0];
     const second = links.find(a => a !== main && (a.classList.contains('btn') ? a.classList.contains('secondary') : true));
-    let img = q('.sv-hero-img img, .wd-shot-main img, .cs3-cover img, .ab2-tile img') || (sec.classList.contains('op-hero') ? q(':scope > img') : null);
+    let img = q('.ab2-teamshot img') || q('.sv-hero-img img, .wd-shot-main img, .cs3-cover img, .ab2-tile img') || (sec.classList.contains('op-hero') ? q(':scope > img') : null);
     const path = (location.pathname.replace(/index\.html$/, '') || '/');
     let own = (document.querySelector('meta[name="crt-cover"]') || {}).content || ''; try{ const l = window.crtCMS && window.crtCMS.items && window.crtCMS.items('seo'); const m = l && l.find(x => (x.path || '').replace(/\/?$/, '/') === path); if(m && m.cover && !/^\/(work-|offer-)/.test(path)) own = m.cover; }catch(e){}
     if(own && img){ img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.src = own; }

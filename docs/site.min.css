@@ -11,3 +11,8 @@
 @media (max-width:760px){.biz-words .rv3-grid{display:flex!important;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px}.biz-words .rv3-card{flex:0 0 86%;scroll-snap-align:start}}
 /* Case study outcome line (optional, 2026-12-08) */
 .cs3-outcome{margin:14px 0 0;font-size:16px;line-height:1.45;color:inherit;font-weight:600}.cs3-outcome span{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:99px;background:var(--gold,#edb232);color:#26335f;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
+/* Pages v2 (2026-12-08): About team photo + recent-shoots grid; work cards on Weddings/Print */
+html body .ab2-teamshot{margin:28px 0 24px}html body .ab2-teamshot img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 30%;border-radius:16px;display:block}
+html body .bts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}html body .bts-grid figure{margin:0}html body .bts-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}
+@media (max-width:760px){html body .bts-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+html body .page-wk{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media (max-width:760px){html body .page-wk{grid-template-columns:repeat(2,minmax(0,1fr))!important}html body .page-wk .wk-card:nth-child(3){display:none}}
