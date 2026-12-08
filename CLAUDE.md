@@ -8,7 +8,7 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 
 ## DEPLOY RULE (read first)
 - `main` is LIVE. `.github/workflows/pages.yml` publishes `docs/` to GitHub Pages (crt.rw) on **every push to main**.
-- Work only on a branch, open a PR, and let Alain merge. Never push or merge to `main`.
+- Work on a branch and open a PR; never push to `main` directly. Alain gave permission (2026-12-08) to deploy and publish: after checking the work (mobile + desktop screenshots, no JS errors), merge your own PR, then check the deploy run and the live site.
 - Only `docs/` is published. `planning/`, `CLAUDE.md`, `progress.md` are not.
 
 ## How the site works
