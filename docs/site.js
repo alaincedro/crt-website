@@ -1705,20 +1705,23 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
   // One listener on the page, so buttons drawn later (offers, case studies, announcements) are counted too.
   const TCFG = window.CRT_CONFIG || {};
   const countClicks = /(^|\.)crt\.rw$/.test(location.hostname) && TCFG.SUPABASE_URL && TCFG.SUPABASE_ANON_KEY;
-  function clickName(el){
-    if(el.dataset.track) return el.dataset.track;
+  // Where a link leads: whatsapp, phone, email, book or call ('' for anything else).
+  function linkKind(el){
     const h = el.getAttribute('href') || '';
-    if(/wa\.me\/|whatsapp\.com/i.test(h)) return 'link_whatsapp';
-    if(/^tel:/i.test(h)) return 'link_phone';
-    if(/^mailto:|email-protection/i.test(h)) return 'link_email';
-    if(el.host === location.host && /^\/(book|call)\/?$/.test(el.pathname)) return 'link_' + el.pathname.replace(/\//g, '');
-    return '';
+    if(/wa\.me\/|whatsapp\.com/i.test(h)) return 'whatsapp';
+    if(/^tel:/i.test(h)) return 'phone';
+    if(/^mailto:|email-protection/i.test(h)) return 'email';
+    const m = el.host === location.host && /^\/(book|call)\/(index\.html)?$/.exec(el.pathname || '');
+    return m ? m[1] : '';
   }
+  // the dashboard groups clicks by these words, so a tracked name that doesn't say where it leads gets it added
+  const KIND_WORD = {whatsapp: /whatsapp|(^|_)wa(_|$)/, phone: /call|phone|tel/, email: /mail/, book: /book/, call: /call/};
   document.addEventListener('click', e => {
     const el = e.target && e.target.closest ? e.target.closest('[data-track], a[href]') : null;
     if(!el) return;
-    const eventName = clickName(el); if(!eventName) return;
-    if(el.dataset.track){
+    const eventName = el.dataset.track || '', kind = el.tagName === 'A' ? linkKind(el) : '';
+    if(!eventName && !kind) return;
+    if(eventName){
       if(typeof window.gtag === 'function') window.gtag('event', eventName);
       if(typeof window.fbq === 'function'){
         if(/book_call/.test(eventName)) fbq('track','Schedule');
@@ -1726,7 +1729,8 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
       }
     }
     if(!countClicks) return;
-    const name = String(eventName).toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 40);
+    let name = String(eventName || 'link').toLowerCase().replace(/[^a-z0-9_]+/g, '_').slice(0, 30);
+    if(kind && !KIND_WORD[kind].test(name)) name += '_' + kind;
     if(name.length < 2) return;
     const w = window.innerWidth || 1200;
     try{
