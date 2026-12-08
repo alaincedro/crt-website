@@ -667,9 +667,8 @@ def apply_fixes(out, content):
                 continue
             for f in fixes:
                 if f['col'] == col and all(it.get(k) == v for k, v in f['match'].items()) and all(it.get(k) == v for k, v in f['when'].items()):
-                    items[i] = {**it, **f['set']}
+                    items[i] = it = {**it, **f['set']}
                     n += 1
-                    break
     return n
 
 
