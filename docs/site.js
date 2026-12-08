@@ -1547,7 +1547,7 @@ document.addEventListener('click', e => {
       const thumb = ([id, , list]) => { if(id !== 'tour-videos'){ const f = list[0]; return safeUrl(f.sm || f.url); }
         const v = list.find(x => x.poster && safeUrl(x.poster)) || list[0], e = videoSrc(safeUrl(v.url)); return (v.poster && safeUrl(v.poster)) || (e && e.poster) || ''; };
       const index = g.length > 1 ? `<nav class="pt-index" aria-label="Photo tour">${g.map(x => { const [id, name] = x, im = thumb(x);
-        return `<a href="#${id}"><span class="pt-index-img${id === 'tour-videos' ? ' is-video' : ''}">${im ? `<img src="${esc(im)}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
+        return `<a href="#${id}"><span class="pt-index-img${id === 'tour-videos' ? ' is-video' : ''}">${im ? `<img src="${esc(im)}"${crtSrcset(im, '160px')} alt="" loading="lazy" decoding="async">` : ''}</span><span class="pt-index-name">${esc(name)}</span></a>`; }).join('')}</nav>` : '';
       const secs = g.map(([id, name, list]) => { const label = name || (g.length === 1 ? title : '');
         const grid = id === 'tour-videos' ? `<div class="pt-just pt-vids">${list.map((v, i) => videoHTML(v, i)).join('')}</div>` : tourGrid(list);
         return `<div class="pt-sec${label ? '' : ' no-label'}" id="${id}">${label ? `<div class="pt-label"><h3>${esc(label)}</h3>${name ? `<span>${list.length} ${noun(id, list.length)}</span>` : ''}</div>` : ''}${grid}</div>`; }).join('');
