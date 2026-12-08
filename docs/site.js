@@ -3231,7 +3231,7 @@ document.addEventListener('error', e => {
 })();
 
 // ---- new look (html.look-new, shown with ?look=new): WhatsApp is the main header action, and the home hero gets a
-// WhatsApp button beside the campaign button. Nothing here runs for the current look.
+// (WhatsApp sits only in the header). Nothing here runs for the current look.
 (function(){
   if(!document.documentElement.classList.contains('look-new')) return;
   const p = location.pathname, MSG = /\/weddings\//.test(p) ? 'I’d like to ask about wedding photos and video.'
@@ -3248,16 +3248,5 @@ document.addEventListener('error', e => {
     a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span>WhatsApp';
     const g = document.createElement('span'); g.className = 'header-acts';
     book.parentNode.insertBefore(g, book); g.append(a, book);
-  }
-  const sec = document.querySelector('.hero-home'), grid = sec && sec.querySelector('.hm-grid');
-  if(grid){
-    const copy = grid.querySelector('.hm-copy'), cta = copy && copy.querySelector('.btn');
-    if(cta && !copy.querySelector('.hm-wa')){
-      const row = document.createElement('div'); row.className = 'hm-actions';
-      const w = document.createElement('a'); w.className = 'btn hm-wa'; w.href = wa; w.target = '_blank'; w.rel = 'noopener'; w.dataset.track = 'home_whatsapp';
-      w.textContent = 'Chat on WhatsApp';
-      // the campaign button stays the first .btn (the dashboard's hero campaigns rewrite it); CSS shows WhatsApp first
-      cta.classList.add('secondary'); cta.parentNode.insertBefore(row, cta); row.append(cta, w);
-    }
   }
 })();
