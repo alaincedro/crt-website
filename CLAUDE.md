@@ -2,6 +2,10 @@
 
 Static site for CRT Media Agency (Kigali): photography, video, branding, social media, websites, print, events, weddings.
 
+## WORKING RULE (Alain, 2026-12-08)
+- Do every step you can yourself. When a step is blocked (a permission check, the admin, an account, a choice only Alain can make), do everything up to it, start the action (open the PR, draft the text, prepare the file) and hand Alain the one remaining step with a direct link.
+- Anything that must keep happening (photo sizes, minifying, building posts) goes into the deploy, never done by hand once.
+
 ## DEPLOY RULE (read first)
 - `main` is LIVE. `.github/workflows/pages.yml` publishes `docs/` to GitHub Pages (crt.rw) on **every push to main**.
 - Work only on a branch, open a PR, and let Alain merge. Never push or merge to `main`.
