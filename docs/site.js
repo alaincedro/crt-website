@@ -358,7 +358,12 @@ window.crtCMS = (function(){
       if(h1 && c.title) h1.innerHTML = esc(c.title) + (c.title_sub ? ` <span class="h1-for">${esc(c.title_sub)}</span>` : '');
       if(lead){ lead.textContent = c.lead || ''; lead.hidden = !c.lead; }
       if(btn && c.cta){ btn.textContent = c.cta; if(c.cta_link) btn.href = url(c.cta_link); }
-      if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image; img.removeAttribute('srcset'); img.src = url(c.image); img.alt = c.image_alt || ''; }
+      if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image;
+        // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
+        const S0 = S.orig || (S.orig = {src: img.getAttribute('src'), srcset: img.getAttribute('srcset')}), pth = u => { try{ return new URL(u, location.href).pathname; }catch(e){ return u; } };
+        if(pth(url(c.image)) === pth(S0.src)){ if(S0.srcset) img.setAttribute('srcset', S0.srcset); img.src = S0.src; }
+        else { img.removeAttribute('srcset'); img.src = url(c.image); }
+        img.alt = c.image_alt || img.alt || ''; }
       sec.setAttribute('data-cms', c.id || '');
       sec.querySelectorAll('.cms-hero-dot').forEach((d, i) => { const now = i === S.i; d.classList.remove('is-on'); if(now){ d.style.setProperty('--hero-ms', ms() + 'ms'); void d.offsetWidth; d.classList.add('is-on'); } d.setAttribute('aria-current', now ? 'true' : 'false'); });   // restarts the line's fill
     };
@@ -374,7 +379,8 @@ window.crtCMS = (function(){
     function arm(t){ clearTimeout(S.timer); S.left = t; S.due = Date.now() + t; if(S.live.length > 1 && !S.paused) S.timer = setTimeout(tick, t); }
     let nav = sec.querySelector('.cms-hero-nav');
     if(live.length > 1){
-      live.forEach(c => { if(c.image){ const im = new Image(); im.src = url(c.image); } });   // no blank frame on the first turn
+      const pre = () => { const own = img ? new URL(img.getAttribute('src') || '', location.href).pathname : ''; live.forEach(c => { if(c.image && new URL(url(c.image), location.href).pathname !== own){ const im = new Image(); im.src = url(c.image); } }); };   // after the page has loaded, never the photo already on screen
+      if(document.readyState === 'complete') pre(); else window.addEventListener('load', pre, {once: true});   // no blank frame on the first turn
       if(!nav){
         nav = document.createElement('div'); nav.className = 'cms-hero-nav'; nav.setAttribute('data-cms', '');
         (sec.querySelector('.hm-grid') || sec).appendChild(nav);   // pinned to the bottom of the photo, out of the words' way (tesla.com)
@@ -387,7 +393,7 @@ window.crtCMS = (function(){
         sec.addEventListener('mouseenter', () => { S.hold = true; held(); }); sec.addEventListener('mouseleave', () => { S.hold = false; held(); });
         sec.addEventListener('focusin', () => { S.hold = true; held(); }); sec.addEventListener('focusout', () => { S.hold = false; held(); });
       }
-      nav.innerHTML = live.map((c, i) => `<button type="button" class="cms-hero-dot" data-i="${i}" aria-label="Show ${esc(c.name || c.title)}"></button>`).join('')
+      nav.innerHTML = live.map((c, i) => `<button type="button" class="cms-hero-dot" data-i="${i}" aria-label="Show ${esc([c.title, c.title_sub].filter(Boolean).join(' ').replace(/\s+/g, ' ') || c.name || '')}"></button>`).join('')
         + '<button type="button" class="cms-hero-pause"></button>';
       nav.hidden = false;
     } else if(nav) nav.hidden = true;
