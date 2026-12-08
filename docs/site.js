@@ -3231,7 +3231,7 @@ document.addEventListener('error', e => {
 })();
 
 // ---- new look (html.look-new, shown with ?look=new): WhatsApp is the main header action, and the home hero gets a
-// stack of project photos beside the words. Nothing here runs for the current look.
+// WhatsApp button beside the campaign button. Nothing here runs for the current look.
 (function(){
   if(!document.documentElement.classList.contains('look-new')) return;
   const p = location.pathname, MSG = /\/weddings\//.test(p) ? 'I’d like to ask about wedding photos and video.'
@@ -3250,13 +3250,7 @@ document.addEventListener('error', e => {
     book.parentNode.insertBefore(g, book); g.append(a, book);
   }
   const sec = document.querySelector('.hero-home'), grid = sec && sec.querySelector('.hm-grid');
-  if(grid && !grid.querySelector('.lk-stack')){
-    const root = '/';
-    const card = (href, src, alt, label) => `<figure><img src="${root}assets/work/cases/${src}-800.webp" alt="${alt}" width="800" height="560" loading="lazy" decoding="async"><a class="lk-chip" href="${root}${href}/">${label}</a></figure>`;
-    const st = document.createElement('div'); st.className = 'lk-stack';
-    st.innerHTML = card('work-phizer-wines', 'phizer-wines/08', 'White wine poured by the pool, photographed for Phizer Wines', 'Phizer Wines')
-      + card('work-old-mutual-year-end', 'old-mutual/08', 'Old Mutual year-end party', 'Old Mutual');
-    grid.appendChild(st);
+  if(grid){
     const copy = grid.querySelector('.hm-copy'), cta = copy && copy.querySelector('.btn');
     if(cta && !copy.querySelector('.hm-wa')){
       const row = document.createElement('div'); row.className = 'hm-actions';
