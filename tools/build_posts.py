@@ -210,6 +210,50 @@ def make_sizes(out, cases, pub):
     return done
 
 
+
+def video_posters(out, cases, pub):
+    """Every linked video gets a poster served from crt.rw (deploy-time, automatic for new videos):
+    Google Drive: its thumbnail, downloaded once (Drive often refuses to show it on other sites).
+    Instagram: Instagram images can't be shown on other sites, so the poster is one of the work's own photos;
+    the reel itself loads only when someone presses play. Saved as video.poster."""
+    cache = IMG_OPTS.get('cache')
+    done = 0
+    for k in pub:
+        c = cases[k]
+        photos = [p for p in c.get('photos') or [] if p and p.get('url')]
+        vids = c.get('videos') if isinstance(c.get('videos'), list) else ([c['video']] if isinstance(c.get('video'), dict) else [])
+        for i, v in enumerate(vids):
+            if not isinstance(v, dict) or v.get('poster') or not v.get('url'):
+                continue
+            u = v['url']
+            gd = re.search(r'drive\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})', u)
+            if gd and cache:
+                try:
+                    from PIL import Image
+                    import io
+                    name = f'v-{gd.group(1)}.webp'
+                    cp = os.path.join(cache, name)
+                    if not os.path.exists(cp):
+                        req = urllib.request.Request(f'https://drive.google.com/thumbnail?id={gd.group(1)}&sz=w1280', headers={'User-Agent': 'Mozilla/5.0 crt-build'})
+                        with urllib.request.urlopen(req, timeout=60) as r:
+                            im = Image.open(io.BytesIO(r.read())); im.load()
+                        im.convert('RGB').save(cp, 'WEBP', quality=78)
+                    os.makedirs(os.path.join(out, 'img', 'w'), exist_ok=True)
+                    with open(cp, 'rb') as a, open(os.path.join(out, 'img', 'w', name), 'wb') as b:
+                        b.write(a.read())
+                    v['poster'] = '/img/w/' + name
+                    done += 1
+                except Exception as e:
+                    print(f'build_posts: Drive poster skipped ({e}): {u}', file=sys.stderr)
+            elif re.search(r'instagram\.com/(?:[\w.]+/)?(?:reel|reels|p|tv)/', u) and photos:
+                p = photos[(i * 3 + 1) % len(photos)]
+                v['poster'] = p.get('sm') or p['url']
+                done += 1
+        if isinstance(c.get('video'), dict) and vids and c['video'].get('url') == vids[0].get('url') and vids[0].get('poster'):
+            c['video']['poster'] = vids[0]['poster']
+    return done
+
+
 def build_work(out, content, today):
     seed = json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))
     cp = json.loads(rd(os.path.join(out, 'data', 'case-copy.json')))
@@ -233,6 +277,9 @@ def build_work(out, content, today):
            and (url_of(c.get('cover')) or url_of(c.get('card')) or any(p and p.get('url') for p in c.get('photos') or []))]
     pub.sort(key=lambda k: (cases[k].get('order') if cases[k].get('order') is not None else 999, k))
     sized = make_sizes(out, cases, pub)
+    vp = video_posters(out, cases, pub)
+    if vp:
+        print(f'build_posts: {vp} videos have a poster served from crt.rw')
     if sized:
         print(f'build_posts: {sized} photos have phone and laptop copies')
     index = [{'slug': k, 'page': True, 'title': cases[k].get('title'), 'kicker': cases[k].get('kicker'),

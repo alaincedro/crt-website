@@ -1368,9 +1368,11 @@ document.addEventListener('click', e => {
       if(live.v === 2){
         // wedding days picked in the data file stay until the work's days are edited in the dashboard
         const seedDays = c.days, seedDay = {}; (c.photos || []).forEach(p => { if(p && p.day) seedDay[p.url] = p.day; });
+        const vposter = {}; (Array.isArray(c.videos) ? c.videos : []).concat(c.video ? [c.video] : []).forEach(v => { if(v && v.url && v.poster) vposter[v.url] = v.poster; });   // posters made at deploy
         const sized = {}; (c.photos || []).concat(c.cover ? [c.cover] : []).forEach(p => { if(p && p.url && (p.sm || p.md)) sized[p.url] = p; });   // phone/laptop copies made at deploy
         Object.assign(c, JSON.parse(JSON.stringify(live)));
         (c.photos || []).concat(c.cover ? [c.cover] : []).forEach(p => { const z = p && sized[p.url]; if(z){ if(!p.sm && z.sm) p.sm = z.sm; if(!p.md && z.md) p.md = z.md; } });
+        (Array.isArray(c.videos) ? c.videos : []).concat(c.video ? [c.video] : []).forEach(v => { if(v && v.url && !v.poster && vposter[v.url]) v.poster = vposter[v.url]; });
         if(!Array.isArray(live.days) && Array.isArray(seedDays)) c.days = seedDays;
         (c.photos || []).forEach(p => { if(p && p.day === undefined && seedDay[p.url]) p.day = seedDay[p.url]; });
         return c;
