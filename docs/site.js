@@ -349,7 +349,7 @@ window.crtCMS = (function(){
     const grid = document.querySelector('[data-shop-grid]');
     if(grid){
       const cat = (document.querySelector('.sp-tab.is-on') || {dataset: {}}).dataset.shopCat || '';
-      grid.innerHTML = Object.keys(D).map(id => { const p = D[id]; return `<li class="sp-tile" data-cat="${esc(p.c)}" data-cms${cat && p.c !== cat ? ' hidden' : ''}><button type="button" class="sp-open" data-product="${esc(id)}" aria-label="View ${esc(p.n)}"><span class="sp-stage">${p.m}</span><span class="sp-name">${esc(p.n)}</span>${p.p ? `<span class="sp-price">From ${fmt(p.p)}</span>` : '<span class="sp-price is-ask">Get your price ›</span>'}</button></li>`; }).join('');
+      grid.innerHTML = Object.keys(D).map(id => { const p = D[id]; return `<li class="sp-tile" data-cat="${esc(p.c)}" data-cms${cat && p.c !== cat ? ' hidden' : ''}><button type="button" class="sp-open" data-product="${esc(id)}"><span class="sp-stage">${p.m}</span><span class="sp-name">${esc(p.n)}</span>${p.p ? `<span class="sp-price">From ${fmt(p.p)}</span>` : '<span class="sp-price is-ask">Get your price ›</span>'}</button></li>`; }).join('');
     }
   }
 
@@ -426,7 +426,7 @@ window.crtCMS = (function(){
     set('meta[property="og:title"]', 'content', m.title); set('meta[name="twitter:title"]', 'content', m.title);
     if(m.image){ const abs = /^https?:/.test(m.image) ? m.image : 'https://crt.rw' + m.image; set('meta[property="og:image"]', 'content', abs); set('meta[name="twitter:image"]', 'content', abs); }
     // the page's cover photo chosen in Content → Pages (works, offers and home keep their own)
-    if(m.cover && !/^\/(work-|offer-)/.test(path) && path !== '/'){ const ci = document.querySelector('main>section.cv .cv-pic img'); if(ci && ci.getAttribute('src') !== m.cover){ ci.removeAttribute('srcset'); ci.removeAttribute('sizes'); ci.src = m.cover; } }
+    if(m.cover && !/^\/(work-|offer-)/.test(path) && path !== '/'){ const ci = document.querySelector('main>section.cv .cv-pic img'); if(ci && ci.getAttribute('src') !== m.cover){ ci.removeAttribute('srcset'); ci.removeAttribute('sizes'); const sm = /^(\.\.)?\/assets\/.+\.webp$/.test(m.cover) && !/-\d{3,4}\.webp$/.test(m.cover) ? m.cover.replace(/\.webp$/, '-800.webp') : ''; if(sm){ ci.srcset = sm + ' 800w, ' + m.cover + ' 1600w'; ci.sizes = '(max-width: 760px) 100vw, 600px'; } ci.src = m.cover; } }   // a missing -800 copy falls back to the full image (srcset fallback at the top)
   }
 
   function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
@@ -732,7 +732,7 @@ document.addEventListener('click', e => {
     else if(choice !== 'no'){
       const bar = document.createElement('div');
       bar.className = 'consent'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Cookie notice');
-      bar.innerHTML = '<p>We use cookies to see which pages and ads work. <a href="/privacy/#cookies">Privacy</a></p>'+
+      bar.innerHTML = '<p>Cookies help us see what works. <a href="/privacy/#cookies">Privacy</a></p>'+
         '<div class="consent-actions"><button type="button" class="btn small ghost" data-c="no">Decline</button><button type="button" class="btn small" data-c="yes">Accept</button></div>';
       bar.addEventListener('click', e=>{
         const b = e.target.closest('[data-c]'); if(!b) return;
@@ -1317,7 +1317,7 @@ document.addEventListener('click', e => {
               av.textContent = String(t.name).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
               foot.append(av, who);
               const href = t.link && okUrl(String(t.link).replace(/^\//, ''));
-              if(href){ const a = document.createElement('a'); a.className = 'rv3-link'; a.href = href; a.innerHTML = 'See the work <span aria-hidden="true">›</span>'; foot.appendChild(a); }
+              if(href){ const a = document.createElement('a'); a.className = 'rv3-link'; a.href = crtMovedPath(href); a.innerHTML = 'See the work <span aria-hidden="true">›</span>'; foot.appendChild(a); }
               li.append(top, q, foot);
               list.insertBefore(li, ask || null);
             });
@@ -1607,6 +1607,7 @@ document.addEventListener('click', e => {
   <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
   ${(() => { const ey = [T(c.headline) ? T(c.title, 120) : '', T(c.kicker, 80)].filter(Boolean); return ey.length ? `<p class="cs3-client">${ey.map(esc).join('<span aria-hidden="true"> · </span>')}</p>` : ''; })()}
   <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
+  ${T(c.outcome) ? `<p class="cs3-outcome"><span>Outcome</span> ${esc(T(c.outcome, 160))}</p>` : ''}
   ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
 </div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
 <section class="cs3-over"><div class="cs2-wrap cs3-over-in${facts.length || T(c.brief) || T(c.approach) || results.length || rv ? '' : ' is-solo'}"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${results.length ? `<div class="cs3-hl"><h2 class="cs3-hl-h">${esc(K.steps[2])}</h2><ul>${results.map(r => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
@@ -2812,7 +2813,7 @@ window.crtCMS.after(function(){
   let thumbs = null;
   const apply = () => { if(!thumbs) return; document.querySelectorAll(CARDS).forEach(a => {
     const url = thumbs[slugOf(a)]; if(!url) return;
-    const im = a.querySelector('img'); if(!im || im.dataset.thumb === url) return;
+    const im = a.querySelector('img'); if(!im || im.dataset.thumb === url || im.getAttribute('src') === url || (im.getAttribute('srcset') || '').indexOf(url) > -1) return;   // already this picture (maybe as a smaller copy)
     im.removeAttribute('srcset'); im.removeAttribute('sizes'); im.src = url; im.dataset.thumb = url; im.style.objectPosition = '50% 50%';
   }); };
   fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=value&key=eq.case_studies', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
