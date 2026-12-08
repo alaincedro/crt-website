@@ -122,7 +122,7 @@
     const tErr = traffic && (traffic.error || (traffic.cf && traffic.cf.errors));
     $('#an-traffic-note').innerHTML = !status || !status.connected ? '' : tErr ? `<p class="notice small">Cloudflare didn’t answer: ${esc(traffic.error === 'cloudflare' ? 'status ' + traffic.status + '. ' + String(traffic.detail || '').slice(0, 160) : traffic.cf && traffic.cf.errors ? traffic.cf.errors[0].message : traffic.detail || traffic.error)}. ${status.owner ? 'Check the token in Connect below.' : 'Ask the main admin to check the Cloudflare token.'}</p>` : '';
     $('#an-chart').innerHTML = T ? chart(T.days || [], from, to) : placeholder();
-    const pages = new Map(); (T && T.pages || []).forEach(r => { const p = cleanPath(r.dimensions.k); pages.set(p, (pages.get(p) || 0) + r.count); });
+    const pages = new Map(); (T && T.pages || []).forEach(r => { const p = cleanPath(r.dimensions.k); if(/^\/(admin|preview)\//.test(p)) return; pages.set(p, (pages.get(p) || 0) + r.count); });   // skip the team's own dashboard
     $('#an-pages').innerHTML = T ? bars([...pages.entries()].sort((a, b) => b[1] - a[1]).map(([p, v]) => [pageName(p), v, '']), {limit: 10}) : placeholder();
     const refs = group((T && T.refs || []).map(r => [source(r.dimensions.k), r.sum.visits]).filter(r => r[0]), r => r[0], r => r[1]);
     $('#an-refs').innerHTML = T ? bars(refs, {limit: 8}) : placeholder();
