@@ -551,9 +551,8 @@ window.crtCMS = (function(){
       if(!to || !safe(to)){ if(a){ li.appendChild(img); a.remove(); } return; }
       if(!a){
         a = document.createElement('a'); a.className = 'lm-link';
-        if(hidden) a.tabIndex = -1; else a.setAttribute('aria-label', (img.alt || 'Client') + ': see the work');
-        const cta = document.createElement('span'); cta.className = 'lm-cta'; cta.setAttribute('aria-hidden', 'true'); cta.innerHTML = 'See the work <i>›</i>';
-        li.appendChild(a); a.append(img, cta);
+        if(hidden) a.tabIndex = -1; else a.setAttribute('aria-label', img.alt || 'Client');
+        li.appendChild(a); a.append(img);   // no 'See the work' label on logos (Alain, 2026-12-08)
       }
       a.href = resolve(to);
     });
@@ -619,7 +618,7 @@ window.crtCMS = (function(){
     document.querySelectorAll('.logo-marquee .lm-set').forEach(ul => {
       const hidden = ul.getAttribute('aria-hidden') === 'true';
       ul.innerHTML = live.map(l => `<li class="lm-slot" data-logo="${e(l.id)}">` + (l.link && safe(l.link)
-        ? `<a class="lm-link" href="${e(resolve(l.link))}"${hidden ? ' tabindex="-1"' : ` aria-label="${e(l.name)}: see the work"`}>${img(l)}<span class="lm-cta" aria-hidden="true">See the work <i>›</i></span></a>` : img(l)) + '</li>').join('');
+        ? `<a class="lm-link" href="${e(resolve(l.link))}"${hidden ? ' tabindex="-1"' : ` aria-label="${e(l.name)}"`}>${img(l)}</a>` : img(l)) + '</li>').join('');
     });
     document.querySelectorAll('.ab2-clients ul').forEach(ul => { ul.innerHTML = live.map(l => '<li>' + (l.link && safe(l.link) ? `<a href="${e(resolve(l.link))}">${img(l)}</a>` : img(l)) + '</li>').join(''); });
     document.querySelectorAll('.logo-strip').forEach(st => { const lab = st.querySelector('.strip-label'); st.innerHTML = ''; if(lab) st.appendChild(lab); st.insertAdjacentHTML('beforeend', live.map(img).join('')); st.classList.add('is-list'); });
