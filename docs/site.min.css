@@ -12,7 +12,7 @@
 /* Case study outcome line (optional, 2026-12-08) */
 .cs3-outcome{margin:14px 0 0;font-size:16px;line-height:1.45;color:inherit;font-weight:600}.cs3-outcome span{display:inline-block;margin-right:8px;padding:2px 9px;border-radius:99px;background:var(--gold,#edb232);color:#26335f;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
 /* ===== Design v2 (audit v2, 2026-12-08) ===== */
-:root{--fs-1:12px;--fs-2:14px;--fs-3:16px;--fs-4:18px;--fs-5:22px;--fs-6:32px;--fs-7:44px;--fs-8:64px;--space-section:clamp(64px,8vw,120px);--crt-gold:#edb232;--crt-gold-ink:#8a6312}
+:root{--fs-1:12px;--fs-2:14px;--fs-3:16px;--fs-4:18px;--fs-5:22px;--fs-6:28px;--fs-7:40px;--fs-8:64px;--space-section:clamp(64px,8vw,120px);--crt-gold:#edb232;--crt-gold-ink:#8a6312}
 /* D12 one section rhythm */
 html.look-new body main>section.section{padding-top:var(--space-section)!important;padding-bottom:var(--space-section)!important}
 /* D2 type scale: headings, leads, card titles and captions */
@@ -76,3 +76,28 @@ html.look-new body footer.footer.ft{background:var(--glow)!important;background-
 html body .lm-cta{display:none!important}
 html body .lm-slot img[src*=norrsken],html body .biz-logos .logo-strip img[src*=norrsken]{filter:brightness(0)!important;opacity:.5}
 html body .lm-slot a:hover img[src*=norrsken],html body .biz-logos .logo-strip img[src*=norrsken]:hover{filter:brightness(0)!important;opacity:.9}
+html.look-new body main section.hero-home.hero-v2 .hm-pic{display:contents}
+/* Strict type scale (plan v3, 2026-12-08): only 12/14/16/18/22/28/40/64 px on visible text. :not(#z) lifts these above older rules. */
+html.look-new body main h1:not(#z){font-size:clamp(40px,4.45vw,64px)!important;line-height:1.05!important}
+html.look-new body main h1:not(#z) *{font-size:inherit!important}
+html.look-new body main h2:not(.sr-only):not(#z),html.look-new body .hx-words-h:not(#z){font-size:clamp(28px,2.78vw,40px)!important;line-height:1.12!important}
+html.look-new body main h2:not(#z) *{font-size:inherit!important}
+html.look-new body main h3:not(#z){font-size:22px!important;line-height:1.3}
+html.look-new body .wk-body h3:not(#z),html.look-new body .svc-body strong:not(#z),html.look-new body .cs2-more-body strong:not(#z),html.look-new body .feat-card strong:not(#z),html.look-new body .hw-t:not(#z),html.look-new body .steps3 h3:not(#z),html.look-new body .package-card h3:not(#z){font-size:18px!important}
+html.look-new body .cs3-lead:not(#z),html.look-new body .cv-lead:not(#z),html.look-new body main .lead:not(#z),html.look-new body main dd:not(#z){font-size:18px!important}
+html.look-new body .btn:not(#z),html.look-new body a.btn:not(#z),html.look-new body .cs2-all-link:not(#z),html.look-new body .ft-tag:not(#z),html.look-new body main p:not(#z){font-size:16px!important}
+html.look-new body .wk-kicker:not(#z),html.look-new body .cs2-label:not(#z),html.look-new body main dt:not(#z),html.look-new body .hw-s:not(#z),html.look-new body .svc-line:not(#z),html.look-new body .svc-price:not(#z),html.look-new body .feat-k:not(#z),html.look-new body .wk-aud-b:not(#z),html.look-new body .lbl-short:not(#z),html.look-new body .lbl-long:not(#z),html.look-new body .hw-short:not(#z),html.look-new body .hw-long:not(#z),html.look-new body .st-n:not(#z),html.look-new body .rv3-who span:not(#z){font-size:14px!important}
+html.look-new body main p.cs3-client:not(#z),html.look-new body .cv-label:not(#z),html.look-new body .ft-h:not(#z),html.look-new body .strip-label:not(#z),html.look-new body .lm-label:not(#z){font-size:12px!important}
+html.look-new body footer .ft-links a:not(#z),html.look-new body footer .ft-contact a:not(#z){font-size:18px!important}
+html.look-new body footer span:not(#z),html.look-new body footer p:not(#z){font-size:14px!important}
+html.look-new body .feat-head a:not(#z),html.look-new body .feat-head a *:not(#z){font-size:16px!important}
+html.look-new body .wk-ghead h3 span:not(#z),html.look-new body [data-wk-gcount]:not(#z){font-size:12px!important}
+/* Tap targets on phones: 44 px minimum (plan v3, 2026-12-08); inline links inside sentences are left as they are */
+@media (max-width:760px){
+html.look-new body .nav-toggle:not(#z),html.look-new body .header-wa:not(#z),html.look-new body .wk-aud-b:not(#z),html.look-new body .ft-social a:not(#z){min-height:44px!important}
+html.look-new body .cs2-all-link:not(#z),html.look-new body .cs3-card-call:not(#z),html.look-new body .ft-contact a:not(#z),html.look-new body .footer-legal a:not(#z),html.look-new body .footer-totop:not(#z),html.look-new body .ft-links a:not(#z){display:flex!important;align-items:center;min-height:44px!important;min-width:44px}
+html.look-new body .feat-head a:not(#z),html.look-new body .wk-glink:not(#z),html.look-new body .crew-link:not(#z),html.look-new body .hw-ask a:not(#z),html.look-new body .lm-link:not(#z){display:inline-flex!important;align-items:center;min-height:44px!important}
+html.look-new body .ft-contact:not(#z){gap:0!important}html.look-new body .footer-legal:not(#z){gap:0 20px!important}
+html.look-new body .consent:not(#z){padding-top:4px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+html.look-new body .consent .btn.small:not(#z){min-height:44px!important;padding:0 14px!important}
+}

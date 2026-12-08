@@ -114,6 +114,18 @@ def stub(target, title, note):
             f'<body><p><a href="../{target}/index.html">{esc(note)}</a></p></body></html>\n')
 
 
+def cover_preload(c, img):
+    """Preload the case-study cover in the same sizes site.js offers it, so the browser fetches it once, early."""
+    cv = c.get('cover') if isinstance(c.get('cover'), dict) else {}
+    u = cv.get('url') or ''
+    if not u:
+        return f'<link rel="preload" as="image" data-seo href="{esc(img)}" fetchpriority="high">' if img else ''
+    if cv.get('sm'):
+        ss = f'{cv["sm"]} 800w, ' + (f'{cv["md"]} 1400w, ' if cv.get('md') else '') + f'{u} 2000w'
+        return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 1240px) 100vw, 1200px" fetchpriority="high">'
+    return f'<link rel="preload" as="image" data-seo href="{esc(u)}" fetchpriority="high">'
+
+
 def work_main(key, c, index):
     f = c.get('facts') or {}
     title, head = c.get('title') or '', c.get('headline') or c.get('title') or ''
@@ -287,6 +299,12 @@ def build_work(out, content, today):
            and (url_of(c.get('cover')) or url_of(c.get('card')) or any(p and p.get('url') for p in c.get('photos') or []))]
     pub.sort(key=lambda k: (cases[k].get('order') if cases[k].get('order') is not None else 999, k))
     sized = make_sizes(out, cases, pub)
+    for k in pub:   # covers stored with the site (assets/…) already have an -800 copy next to them
+        cv = cases[k].get('cover')
+        if isinstance(cv, dict) and not cv.get('sm') and re.match(r'^(\.\./)?/?assets/.+\.webp$', cv.get('url') or '') and not re.search(r'-\d{3,4}\.webp$', cv['url']):
+            small = re.sub(r'\.webp$', '-800.webp', cv['url'])
+            if os.path.exists(os.path.join(out, re.sub(r'^(\.\./|/)', '', small))):
+                cv['sm'] = small
     vp = video_posters(out, cases, pub)
     if vp:
         print(f'build_posts: {vp} videos have a poster served from crt.rw')
@@ -322,7 +340,7 @@ def build_work(out, content, today):
                 'locationCreated': {'@type': 'Place', 'name': loc if 'rwanda' in loc.lower() else f'{loc}, Rwanda'}, 'inLanguage': 'en'}
         page = tpl
         for k, v in {'title': esc(title), 'desc': esc(desc), 'url': url, 'og_title': esc(f"{c['title']}: {head}"), 'image': esc(img),
-                     'preload': f'<link rel="preload" as="image" data-seo href="{esc(img)}" fetchpriority="high">' if img else '',
+                     'preload': cover_preload(c, img),
                      'jsonld_work': f'<script type="application/ld+json" data-seo="work">{jdump(work)}</script>',
                      'jsonld_crumbs': f'<script type="application/ld+json" data-seo="crumbs">{jdump(crumbs)}</script>',
                      'main': work_main(key, c, index)}.items():
@@ -379,8 +397,12 @@ def build_work_grid(out, cases, pub):
     for g in GROUPS:
         keys = [k for k in pub if g in [cases[k].get('category')] + list(cases[k].get('sections') or [])]
         cards = ''.join(card_html(k, cases[k], existing) for k in keys)
-        if first and cards:   # the very first card loads at once
-            cards = cards.replace(' loading="lazy"', ' fetchpriority="high"', 1); first = False
+        cards = re.sub(r'<img(?![^>]*\bloading=)', '<img loading="lazy"', cards)   # every card waits until it is near the screen…
+        cards = re.sub(r'sizes="[^"]*"', 'sizes="(max-width: 760px) 50vw, (max-width: 1200px) 33vw, 25vw"', cards)
+        if first and cards:   # …except the first row (2 on phones, 4 on desktop); the very first card loads first
+            for i in range(4):
+                cards = cards.replace(' loading="lazy"', ' loading="eager"' + (' fetchpriority="high"' if i == 0 else ''), 1)
+            first = False
         s, n = re.subn(r'(<section class="wk-group" id="wk-' + g + r'" data-wk-group="' + g + r'">.*?<div class="wk-grid">).*?(</div></section>)',
                        lambda m: m.group(1) + cards + m.group(2), s, count=1, flags=re.S)
         s = re.sub(r'(id="wk-' + g + r'".*?data-wk-gcount>)\d*', lambda m: m.group(1) + str(len(keys)), s, count=1, flags=re.S)
