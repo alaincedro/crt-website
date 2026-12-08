@@ -8,15 +8,20 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 - Only `docs/` is published. `planning/`, `CLAUDE.md`, `progress.md` are not.
 
 ## How the site works
-- **Hand-written static HTML, no build step.** Each page is `docs/<slug>/index.html` (minified, one line). Edits are made directly in the HTML, usually across many files at once with a script.
-- **Styles:** `docs/site.min.css` (current "new look", ~355 KB, one file for all pages).
+- **Static HTML in `docs/`, plus one small build step for admin posts.** Fixed pages (home, hubs, book, about…) are hand-written `docs/<slug>/index.html`. **Posts are not hand-made pages**: each category has ONE template and its items come from /admin:
+  - Work case studies → `tools/templates/work.html` (data: Supabase `case_studies`)
+  - Offers → `tools/templates/offer.html` (data: `cms_offers`)
+  - Services → `tools/templates/service.html` (data: `docs/data/services.json`, or `cms_services` once the admin has a Services section)
+  - `tools/build_posts.py` fills them (read-only from Supabase), rebuilds the /work/ grid, sitemap and redirects. The deploy runs it on every push to main **and daily**, so a post published in /admin goes live at its own URL by the next run. Run it locally before committing template changes: `python3 tools/build_posts.py`. Never hand-edit a generated post page: change the template or the data.
+  - To change a post's design, edit its template (and `site.js`, which draws the full work/offer page in the browser).
+- **Styles:** `docs/site.min.css` (one file for all pages; 314 KB / 58 KB gzip after the 2026-12-08 clean-up: dead selectors removed, duplicate rules merged).
   - `<html class="look-new">` turns on the current look (the old look and its `?look=old` switch were removed 2026-12-08).
 - **Behaviour:** `docs/site.js` (~3,250 lines, every page): menu, booking/enquiry form → Supabase `leads` + WhatsApp, prices, offers, case studies, analytics (GA4 `G-J6F328BM6H`, Meta Pixel, Cloudflare), cookie banner, CMS layer.
 - **CMS = runtime overlay, not a generator.** `/admin` (Supabase-backed) saves to table `site_content`. `site.js` fetches it in the browser and patches the static HTML:
   - `page_edits` — text/img/link swaps matched by **page path + exact original text/src/href**. If you change a page's wording, image path or URL, the matching admin edit silently stops applying.
   - `cms_seo` (titles/descriptions per path), `cms_offers` (offer cards, offer bar, `live` on/off), `cms_hero`, `cms_availability`, `prices`/`packages`, `case_studies`, `work_categories`, `client_list`, `testimonials`, `site_settings` (contact, announcement).
   - `docs/data/*.json` are the built-in fallbacks for the same data.
-- **Deploy step** (workflow): copies `docs/` as-is and stamps `?v=` on site.min.css, site.js, crt-config.js, reviews.css/js, deck.js with the commit SHA (cache-busting). `docs/overlay/reviews.*` (reviews carousel) is linked from the home page; `docs/patch/deck.js` from every work page and `case/` — add the `<script src="../patch/deck.js?v=0000000" defer>` tag to any new work page.
+- **Deploy step** (workflow): copies `docs/`, runs `tools/build_posts.py`, and stamps `?v=` on site.min.css, site.js, crt-config.js, reviews.css/js, deck.js with the commit SHA (cache-busting). `docs/overlay/reviews.*` (reviews carousel) is linked from the home page; `docs/patch/deck.js` from every work page and `case/` — add the `<script src="../patch/deck.js?v=0000000" defer>` tag to any new work page.
 - **Renamed work URLs:** `CRT_MOVED` at the top of `site.js` maps the admin case-study key to the new URL slug (Ever Retreat, 6 Figure Club). The page keeps `data-case3`/`data-slug` = the admin key.
 - **Redirects:** GitHub Pages has no server redirects. A removed URL keeps a tiny `index.html` stub: `<meta name="robots" content="noindex">` + `<link rel="canonical">` to the target + `<meta http-equiv="refresh" content="0; url=../target/index.html">` + a plain link. Examples: `contact/`, `shop/`, `deals/`, `guides/`, `*-prices-kigali/`.
 - **Templates (noindex, keep):** `offer/?o=<id>` (any offer), `case/` (case study viewer), `review/` (review form), `404.html`.
@@ -34,6 +39,7 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 - Brand: navy `#26335f`, magenta, gold (from the logo). Copy style: short, plain, no promise lines.
 
 ## Commands
+- Build posts: `python3 tools/build_posts.py` (add `--offline` to use docs/data/case-studies.json only).
 - Local preview: `cd docs && python3 -m http.server 8780` → http://localhost:8780/
 - Screenshots: Playwright is preinstalled (`require('playwright')`). Check mobile (iPhone 13) and desktop (1440) for every visual change.
 - Page inventory: `grep -o '<loc>[^<]*' docs/sitemap.xml`.
