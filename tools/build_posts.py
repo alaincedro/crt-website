@@ -638,6 +638,31 @@ def add_srcset(out):
     return n
 
 
+
+def apply_fixes(out, content):
+    """The admin fixes kept in site.js (CRT_FIXES): applied here too, so built pages match what visitors see.
+    A fix applies only while the admin still holds the old value."""
+    m = re.search(r'/\*FIXES\*/(.*?)/\*END\*/', rd(os.path.join(out, 'site.js')), re.S)
+    if not m:
+        return 0
+    fixes, n = json.loads(m.group(1)), 0
+    for key in ('cms_seo', 'cms_offers', 'cms_hero'):
+        col = key[4:]
+        box = content.get(key)
+        items = box.get('items') if isinstance(box, dict) else box
+        if not isinstance(items, list):
+            continue
+        for i, it in enumerate(items):
+            if not isinstance(it, dict):
+                continue
+            for f in fixes:
+                if f['col'] == col and all(it.get(k) == v for k, v in f['match'].items()) and all(it.get(k) == v for k, v in f['when'].items()):
+                    items[i] = {**it, **f['set']}
+                    n += 1
+                    break
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
@@ -654,6 +679,9 @@ def main():
         except Exception as e:
             print(f'build_posts: Supabase not reachable ({e}); keeping the committed pages.', file=sys.stderr)
             return 0
+    fx = apply_fixes(out, content)
+    if fx:
+        print(f'build_posts: {fx} admin fixes from site.js applied')
     if not content.get('case_studies'):
         print('build_posts: no case studies returned; keeping the committed pages.', file=sys.stderr)
         return 0

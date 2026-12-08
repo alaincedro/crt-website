@@ -14,6 +14,20 @@ function crtKeySlug(u){ for(const k in CRT_MOVED) if(CRT_MOVED[k] === u) return 
 function crtMovedPath(p){ return String(p || '').replace(/\/(work-[\w-]+)\//, (m, k) => '/' + crtUrlSlug(k) + '/'); }
 // Links added from /admin data (reviews, logos) may still use an old work URL: send them straight to the new one.
 document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[href*="/work-"]'); if(!l) return; const h = l.getAttribute('href'), n = crtMovedPath(h); if(n !== h) l.setAttribute('href', n); }, true);
+// Admin fixes in code (Alain, 2026-12-08): small corrections laid over the admin's saved content
+// (site_content cms_*). Each applies ONLY while the admin still holds the old value ("when"), so an edit made
+// later in /admin always wins. tools/build_posts.py reads this same list (between the markers) for built pages.
+const CRT_FIXES = /*FIXES*/[{"col": "seo", "match": {"path": "/"}, "when": {"title": "CRT Media Agency | Photography, Video & Branding in Kigali, Rwanda"}, "set": {"title": "CRT Media Agency | Photo, Video & Branding in Kigali"}}, {"col": "seo", "match": {"path": "/offers/"}, "when": {"title": "Offers and Prices: Business, Events & Weddings in Kigali | CRT Media Agency"}, "set": {"title": "Offers & Prices in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/print/"}, "when": {"title": "Print: business, event and wedding print in Kigali | CRT Media Agency"}, "set": {"title": "Print in Kigali: Banners, Roll-ups & More | CRT"}}, {"col": "seo", "match": {"path": "/weddings/"}, "when": {"title": "Wedding Photographer & Videographer in Kigali | CRT Media Agency"}, "set": {"title": "Wedding Photographer & Videographer in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-monthly-content/"}, "when": {"title": "Monthly content plan | CRT Media Agency, Kigali"}, "set": {"title": "Monthly Content for Companies in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-wedding-early-booking/"}, "when": {"title": "Book early, save 30% | CRT Media Agency, Kigali"}, "set": {"title": "Book Your Wedding in December, Save 30% | CRT"}}, {"col": "offers", "match": {"id": "offer-wedding-early-booking"}, "when": {"title": "Book a wedding this december, save 30%"}, "set": {"title": "Book your wedding in December, save 30%", "hook": "Book any wedding package before 31 December and save 30%.", "end": "2026-12-31"}}, {"col": "offers", "match": {"id": "offer-monthly-content"}, "when": {"title": "Monthly content plan", "live": false}, "set": {"title": "Monthly content for companies", "badge": "For businesses", "hook": "Your brand posted every week, without hiring a content team.", "incl": ["Monthly content calendar", "12 Reels or short videos a month", "Captions, hashtags and a monthly report"], "page_incl": ["Monthly content calendar: Agreed with you before anything goes out.", "12 Reels or short videos: Three a week, filmed and edited by us.", "Captions and hashtags: Written for your customers.", "Monthly report: What worked, and next month’s plan."], "cta": "Chat about a plan", "spotlight": true, "bar": true, "live": true}}, {"col": "hero", "match": {"id": "default"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}, "first": true}, {"col": "hero", "match": {"id": "photos-videos-and-branding"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-5p07"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-d6m5"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}]/*END*/;
+function crtFix(col, items){
+  if(!Array.isArray(items)) return items;
+  let out = items.map(it => {
+    if(!it || typeof it !== 'object') return it;
+    const f = CRT_FIXES.find(x => x.col === col && Object.keys(x.match).every(k => it[k] === x.match[k]) && Object.keys(x.when).every(k => (it[k] === undefined ? undefined : it[k]) === x.when[k]));
+    return f ? Object.assign({}, it, f.set, {_fixed: 1}) : it;
+  });
+  CRT_FIXES.filter(x => x.col === col && x.first).forEach(x => { const i = out.findIndex(it => it && Object.keys(x.match).every(k => it[k] === x.match[k])); if(i > 0) out = [out[i]].concat(out.slice(0, i), out.slice(i + 1)); });
+  return out;
+}
 // Supabase headers: the new publishable keys (sb_publishable_…) go on apikey only; the old JWT keys also on Authorization.
 function crtSbH(k){ return /^sb_/.test(k || '') ? {'apikey': k} : {'apikey': k, 'Authorization': 'Bearer ' + k}; }
 // WhatsApp links: phones open the app via wa.me; computers go straight to WhatsApp Web in a new tab,
@@ -431,12 +445,12 @@ window.crtCMS = (function(){
 
   function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
   function done(){ if(ready) return; apply(); ready = true; waiting.splice(0).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
-  try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+  try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); if(pub) Object.keys(pub).forEach(c => { if(pub[c] && Array.isArray(pub[c].items)) pub[c].items = crtFix(c, pub[c].items); }); }catch(e){}
   if(pub || PREVIEW) done();
   if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY){
     fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(' + COLS.map(c => 'cms_' + c).join(',') + ')', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => {
-        const next = {}; (rows || []).forEach(r => { if(r.value && Array.isArray(r.value.items)) next[r.key.slice(4)] = {items: r.value.items}; });
+        const next = {}; (rows || []).forEach(r => { if(r.value && Array.isArray(r.value.items)) next[r.key.slice(4)] = {items: crtFix(r.key.slice(4), r.value.items)}; });
         const changed = JSON.stringify(next) !== JSON.stringify(pub || {});
         pub = next; try{ localStorage.setItem(KEY, JSON.stringify(next)); }catch(e){}
         if(!ready) done(); else if(changed) apply();
