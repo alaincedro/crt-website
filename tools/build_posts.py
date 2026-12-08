@@ -155,20 +155,25 @@ def make_sizes(out, cases, pub):
     except ImportError:
         print('build_posts: Pillow not installed; photos keep one size.', file=sys.stderr)
         return 0
-    import hashlib, io
+    import io
     from concurrent.futures import ThreadPoolExecutor
     os.makedirs(cache, exist_ok=True)
     jobs = {}
     for k in pub:
         c = cases[k]
-        for p in (c.get('photos') or []) + ([c['cover']] if isinstance(c.get('cover'), dict) else []):
+        for p in (c.get('photos') or []) + [x for x in (c.get('cover'), c.get('card')) if isinstance(x, dict)]:
             u = (p or {}).get('url') or ''
             if u.startswith('https://') and '/storage/v1/object/public/' in u and not p.get('sm'):
                 jobs.setdefault(u, []).append(p)
 
     def one(u):
-        h = hashlib.sha1(u.encode()).hexdigest()[:16]
-        names = {k: f'{h}-{w}.webp' for k, w in SIZES.items()}
+        # named after the photo's Supabase path, so site.js can find a copy from the URL alone (crtSized)
+        base = re.sub(r'\.\w+$', '', u.split('/storage/v1/object/public/', 1)[1].split('?')[0])
+        if not re.fullmatch(r'[\w./-]+', base) or '..' in base:
+            return u, None, 'unusual file name'
+        names = {k: f'{base}-{w}.webp' for k, w in SIZES.items()}
+        for n in names.values():
+            os.makedirs(os.path.dirname(os.path.join(cache, n)), exist_ok=True)
         if not all(os.path.exists(os.path.join(cache, n)) for n in names.values()):
             im = None
             for wait in (0, 2, 6, 15):   # Supabase rate-limits bursts (HTTP 429): wait and try again
@@ -200,6 +205,7 @@ def make_sizes(out, cases, pub):
                 continue
             for k, n in names.items():
                 src, dst = os.path.join(cache, n), os.path.join(dest, n)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
                 if not os.path.exists(dst):
                     with open(src, 'rb') as a, open(dst, 'wb') as b:
                         b.write(a.read())
@@ -238,9 +244,13 @@ def video_posters(out, cases, pub):
                         with urllib.request.urlopen(req, timeout=60) as r:
                             im = Image.open(io.BytesIO(r.read())); im.load()
                         im.convert('RGB').save(cp, 'WEBP', quality=78)
+                    sm = name.replace('.webp', '-800.webp')
+                    if not os.path.exists(os.path.join(cache, sm)):
+                        x = Image.open(cp); x.thumbnail((800, 800)); x.save(os.path.join(cache, sm), 'WEBP', quality=78)
                     os.makedirs(os.path.join(out, 'img', 'w'), exist_ok=True)
-                    with open(cp, 'rb') as a, open(os.path.join(out, 'img', 'w', name), 'wb') as b:
-                        b.write(a.read())
+                    for n in (name, sm):
+                        with open(os.path.join(cache, n), 'rb') as a, open(os.path.join(out, 'img', 'w', n), 'wb') as b:
+                            b.write(a.read())
                     v['poster'] = '/img/w/' + name
                     done += 1
                 except Exception as e:
@@ -339,7 +349,7 @@ def build_work(out, content, today):
 def small_of(c):
     """The card picture: the work's card or cover, as its 800 px copy when the build made one."""
     u = url_of(c.get('card')) or url_of(c.get('cover')) or next((p['url'] for p in c.get('photos') or [] if p and p.get('url')), '')
-    for p in (c.get('photos') or []) + [c.get('cover') or {}]:
+    for p in (c.get('photos') or []) + [c.get('cover') or {}, c.get('card') or {}]:
         if isinstance(p, dict) and p.get('url') == u and p.get('sm'):
             return p['sm']
     return u

@@ -20,7 +20,7 @@
     "image": {
      "src": "../assets/work/cases/phizer-wines/08.webp",
      "srcset": "../assets/work/cases/phizer-wines/08-800.webp 800w, ../assets/work/cases/phizer-wines/08.webp 1400w",
-     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "sizes": "(max-width: 760px) 100vw, 50vw",
      "alt": "Wine poured beside a pool, product shoot for Phizer Wines by CRT",
      "width": "1400",
      "height": "994"
@@ -64,7 +64,7 @@
     "image": {
      "src": "../assets/work/cases/rwanda-mining-week/main-banner.webp",
      "srcset": "../assets/work/cases/rwanda-mining-week/main-banner-800.webp 800w, ../assets/work/cases/rwanda-mining-week/main-banner.webp 1600w",
-     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "sizes": "(max-width: 760px) 100vw, 50vw",
      "alt": "Rwanda Mining Week stage banner, part of the event identity CRT designed",
      "width": "1600",
      "height": "800"
@@ -118,7 +118,7 @@
    "slug": "social-media-content",
    "name": "Social media content",
    "seo": {
-    "title": "Social Media Management & Content in Kigali | CRT Media Agency",
+    "title": "Social Media Management in Kigali | CRT Media Agency",
     "description": "Content creation, scheduling and campaigns across your channels, shaped around your audience, offers and business goals."
    },
    "hero": {
@@ -134,7 +134,7 @@
     "image": {
      "src": "../assets/work/cases/carbiz/post1.webp",
      "srcset": "../assets/work/cases/carbiz/post1-800.webp 800w, ../assets/work/cases/carbiz/post1.webp 1048w",
-     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "sizes": "(max-width: 760px) 100vw, 50vw",
      "alt": "A social media post designed by CRT for Car Biz",
      "width": "1048",
      "height": "786"
@@ -227,7 +227,7 @@
     "image": {
      "src": "../assets/work/cases/crt-rw/09.webp",
      "srcset": "../assets/work/cases/crt-rw/09-800.webp 800w, ../assets/work/cases/crt-rw/09.webp 1600w",
-     "sizes": "(max-width: 1240px) 100vw, 1240px",
+     "sizes": "(max-width: 760px) 100vw, 50vw",
      "alt": "The crt.rw website on desktop and phone, designed and built by CRT",
      "width": "1600",
      "height": "1000"
