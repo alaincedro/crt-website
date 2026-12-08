@@ -9,11 +9,15 @@ Work case studies (admin -> Case studies, Supabase site_content.case_studies):
 Reads Supabase with the public (publishable) key only. Never writes to Supabase.
 If Supabase can't be reached, nothing is changed (the committed pages stay as they are).
 
+Offers (admin -> Offers, site_content.cms_offers): every offer that is on gets /offer-<name>/ from
+  tools/templates/offer.html; one that is switched off keeps its page but leaves Google (noindex) and the sitemap;
+  one removed from the admin becomes a redirect to /offers/.
+
 Usage:  python3 tools/build_posts.py [--out docs] [--offline]
   --out      folder to write into (the deploy runs it on its _site copy)
   --offline  use docs/data/case-studies.json instead of Supabase (for testing)
 """
-import argparse, html, json, os, re, sys, urllib.request
+import argparse, html, json, os, re, sys, unicodedata, urllib.parse, urllib.request
 from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +27,16 @@ SITE = 'https://crt.rw'
 MOVED = {'work-mutoni-s-thesis-presentation': 'work-ever-retreat',
          'work-client-acquisition-ai-workshop': 'work-6figureclub-ai-workshop'}
 GROUPS = ['business', 'events', 'weddings', 'photoshoots']
+
+def rd(p):
+    with open(p, encoding='utf-8') as f:
+        return f.read()
+
+
+def wr(p, text):
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(text)
+
 
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 
@@ -37,7 +51,7 @@ def jdump(o):
 
 
 def config(out):
-    s = open(os.path.join(out, 'crt-config.js'), encoding='utf-8').read()
+    s = rd(os.path.join(out, 'crt-config.js'))
     url = re.search(r"SUPABASE_URL:\s*'([^']+)'", s).group(1)
     key = re.search(r"SUPABASE_ANON_KEY:\s*'([^']+)'", s).group(1)
     return url.rstrip('/'), key
@@ -118,14 +132,14 @@ def work_main(key, c, index):
 
 
 def build_work(out, content, today):
-    seed = json.load(open(os.path.join(out, 'data', 'case-studies.json'), encoding='utf-8'))
-    cp = json.load(open(os.path.join(out, 'data', 'case-copy.json'), encoding='utf-8'))
-    built_seo = json.load(open(os.path.join(ROOT, 'tools', 'seo-built.json'), encoding='utf-8'))
+    seed = json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))
+    cp = json.loads(rd(os.path.join(out, 'data', 'case-copy.json')))
+    built_seo = json.loads(rd(os.path.join(ROOT, 'tools', 'seo-built.json')))
     live = content.get('case_studies') or {}
     seo_items = content.get('cms_seo') or {}
     seo_items = seo_items.get('items', seo_items) if isinstance(seo_items, dict) else seo_items
     seo = {x.get('path'): x for x in seo_items or [] if isinstance(x, dict)}
-    tpl = open(os.path.join(TPL, 'work.html'), encoding='utf-8').read()
+    tpl = rd(os.path.join(TPL, 'work.html'))
 
     cases = {}
     for key in sorted(set(seed) | set(live)):
@@ -172,7 +186,7 @@ def build_work(out, content, today):
                      'main': work_main(key, c, index)}.items():
             page = page.replace('{{' + k + '}}', v)
         os.makedirs(os.path.join(out, slug), exist_ok=True)
-        open(os.path.join(out, slug, 'index.html'), 'w', encoding='utf-8').write(page)
+        wr(os.path.join(out, slug, 'index.html'), page)
         written.append(slug)
 
     # works that exist as pages but are no longer published -> redirect stub to /work/
@@ -180,8 +194,8 @@ def build_work(out, content, today):
     for key, c in cases.items():
         slug = MOVED.get(key, key)
         p = os.path.join(out, slug, 'index.html')
-        if key not in pub and os.path.exists(p) and 'http-equiv="refresh"' not in open(p, encoding='utf-8').read():
-            open(p, 'w', encoding='utf-8').write(stub('work', 'Our work', 'See our work.'))
+        if key not in pub and os.path.exists(p) and 'http-equiv="refresh"' not in rd(p):
+            wr(p, stub('work', 'Our work', 'See our work.'))
             gone.append(slug)
 
     build_work_grid(out, cases, pub)
@@ -205,7 +219,7 @@ def card_html(key, c, existing):
 
 def build_work_grid(out, cases, pub):
     p = os.path.join(out, 'work', 'index.html')
-    s = open(p, encoding='utf-8').read()
+    s = rd(p)
     existing = {}
     for m in re.finditer(r'<a class="wk-card"[^>]*data-slug="([^"]+)"[^>]*>.*?</a>(?=<a class="wk-card"|</div>)', s, re.S):
         existing.setdefault(m.group(1), re.sub(r' fetchpriority="high"', ' loading="lazy"', m.group(0)))
@@ -217,22 +231,145 @@ def build_work_grid(out, cases, pub):
             cards = cards.replace(' loading="lazy"', ' fetchpriority="high"', 1); first = False
         s, n = re.subn(r'(<section class="wk-group" id="wk-' + g + r'" data-wk-group="' + g + r'">.*?<div class="wk-grid">).*?(</div></section>)',
                        lambda m: m.group(1) + cards + m.group(2), s, count=1, flags=re.S)
-        s = re.sub(r'(id="wk-' + g + r'".*?data-wk-gcount>)\d*', lambda m: m.group(1) + str(len(keys)), s, 1, flags=re.S)
+        s = re.sub(r'(id="wk-' + g + r'".*?data-wk-gcount>)\d*', lambda m: m.group(1) + str(len(keys)), s, count=1, flags=re.S)
     # ItemList schema on /work/
     items = [{'@type': 'ListItem', 'position': i + 1, 'url': f'{SITE}/{MOVED.get(k, k)}/', 'name': cases[k]['title']} for i, k in enumerate(pub)]
     s = re.sub(r'("@type": "ItemList", "itemListElement": )\[.*?\](?=\})', lambda m: m.group(1) + json.dumps(items, ensure_ascii=False), s, count=1, flags=re.S)
-    open(p, 'w', encoding='utf-8').write(s)
+    wr(p, s)
 
 
 def update_sitemap(out, keep, drop, prefix, today):
     p = os.path.join(out, 'sitemap.xml')
-    s = open(p, encoding='utf-8').read()
+    s = rd(p)
     for slug in drop:
         s = re.sub(r'<url><loc>' + re.escape(f'{SITE}/{slug}/') + r'</loc>.*?</url>\n?', '', s, flags=re.S)
     for slug in keep:
         if f'<loc>{SITE}/{slug}/</loc>' not in s:
             s = s.replace('</urlset>', f'<url><loc>{SITE}/{slug}/</loc><lastmod>{today}</lastmod><priority>0.6</priority></url>\n</urlset>')
-    open(p, 'w', encoding='utf-8').write(s)
+    wr(p, s)
+
+
+# ---------------------------------------------------------------- offers
+# Offers retired on purpose (Phase 1, 2026-12-08): their URLs stay redirect stubs even if the admin still lists them.
+RETIRED_OFFERS = {'offer-launch-bundle', 'offer-brand-starter-kit', 'offer-website-launch',
+                  'offer-commercial-content-session', 'offer-event-social-bundle'}
+OFFER_HERO = {'business': '/assets/work/cases/digital-axis/01.webp', 'events': '/assets/work/cases/old-mutual/08.webp',
+              'weddings': '/assets/work/cases/wedding-sandra-mathias/06.webp'}
+WA = 'https://wa.me/250796356035?text='
+
+
+def slugify(s):
+    s = unicodedata.normalize('NFKD', str(s or '').lower())
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:60].rstrip('-')
+
+
+def offer_slug(o):
+    """Same as site.js: the admin link (/offer-x/), else offer-<title words>."""
+    m = re.search(r'/(offer-[a-z0-9-]+)/?(index\.html)?$', str(o.get('link') or ''), re.I)
+    return m.group(1).lower() if m else 'offer-' + slugify(o.get('title') or o.get('id'))
+
+
+def offer_on(o, today):
+    return o.get('live') is not False and not (o.get('start') and today < o['start']) and not (o.get('end') and today > o['end'])
+
+
+def rwf(n):
+    return f'{int(n):,} RWF'
+
+
+def rel(u):   # site path -> link from a page one folder deep
+    return '..' + u if str(u).startswith('/') else str(u)
+
+
+def absu(u):
+    return SITE + u if str(u).startswith('/') else str(u)
+
+
+def build_offers(out, content, today):
+    items = content.get('cms_offers') or {}
+    items = items.get('items', items) if isinstance(items, dict) else items
+    seo_items = content.get('cms_seo') or {}
+    seo_items = seo_items.get('items', seo_items) if isinstance(seo_items, dict) else seo_items
+    seo = {x.get('path'): x for x in seo_items or [] if isinstance(x, dict)}
+    tpl = rd(os.path.join(TPL, 'offer.html'))
+    built, hidden, keep = [], [], set()
+    for o in items or []:
+        if not isinstance(o, dict) or not o.get('title'):
+            continue
+        slug = offer_slug(o)
+        if slug in RETIRED_OFFERS or not re.fullmatch(r'offer-[a-z0-9-]+', slug):
+            continue
+        live = offer_on(o, today)
+        p = os.path.join(out, slug, 'index.html')
+        if not live and not os.path.exists(p):
+            continue   # never built, not on: nothing to do
+        keep.add(slug)
+        old = rd(p) if os.path.exists(p) else ''
+        fm = re.search(r'<script type="application/json" data-offer-fallback>(.*?)</script>', old, re.S)
+        fb = json.loads(fm.group(1)) if fm else {}
+        cat = o.get('cat') if o.get('cat') in OFFER_HERO else 'business'
+        book = o.get('book') or (o.get('link') if o.get('link') and not re.search(r'/offer-', o['link']) else '') or fb.get('book') or f'/book/?s={cat}'
+        hero = o.get('hero') or fb.get('hero') or OFFER_HERO[cat]
+        wa = WA + urllib.parse.quote(f'Hi CRT, I saw the “{o["title"]}” offer and I’d like to know more.')
+        price = o.get('price')
+        per = f' / {o["per"]}' if o.get('per') else ''
+        save = o.get('was') and price and o['was'] > price
+        price_html = ('<p>' + (f'<small>{esc(o.get("price_label"))}</small>' if not save and price and o.get('price_label') else '')
+                      + f'<strong>{esc(rwf(price) + per) if price else "Price on request"}</strong>'
+                      + (f'<s><span class="sr-only">Usual price </span>{esc(rwf(o["was"]) + per)}</s><em>Save {round((o["was"] - price) / o["was"] * 100)}%</em>' if save else '') + '</p>')
+        full = [x for x in (o.get('page_incl') or []) if x] or [f'{k}: {v}' for k, v in (fb.get('incl') or {}).items()] or [x for x in o.get('incl') or [] if x]
+        lis = ''
+        for i, line in enumerate(full):
+            name, _, det = str(line).partition(': ')
+            det = det or (fb.get('incl') or {}).get(name.strip(), '')
+            lis += f'<li><span class="op-n">{i + 1:02d}</span><div><h3>{esc(name.strip())}</h3>' + (f'<p>{esc(det.strip())}</p>' if det else '') + '</div></li>'
+        main = (f'<main id="main" data-offer-page><section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="{esc(rel(hero))}" alt="" fetchpriority="high" decoding="async">'
+                f'<div class="ts-top">' + (f'<span class="offer-page-badge">{esc(o["badge"])}</span>' if o.get('badge') else '')
+                + f'<h1>{esc(o["title"])}</h1>' + (f'<p>{esc(o.get("hook"))}</p>' if o.get('hook') else '') + '</div>'
+                f'<div class="ts-bottom"><div class="ts-facts op-hp">{price_html}</div><div class="ts-cta">'
+                f'<a class="btn" href="{esc(wa)}" target="_blank" rel="noopener" data-track="lp_whatsapp">Chat on WhatsApp</a>'
+                f'<a class="ts-ghost" href="{esc(rel(book))}" data-track="lp_primary_cta">Book</a></div></div></section>'
+                + (f'<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2><ol class="op-list">{lis}</ol></div></div></section>' if lis else '')
+                + '</main>')
+        url = f'{SITE}/{slug}/'
+        s = seo.get(f'/{slug}/') or {}
+        title = s.get('title') or f'{o["title"]} | CRT Media Agency, Kigali'
+        desc = cut(s.get('description') or ' '.join(x for x in [o.get('hook'), (f'From {rwf(price)}{per}.' if price else ''), 'CRT Media Agency, Kigali.'] if x), 160)
+        img = absu(o.get('cover') if str(o.get('cover') or '').startswith('http') else hero)
+        svc = {'@context': 'https://schema.org', '@type': 'Service', 'name': o['title'], 'description': desc, 'url': url,
+               'provider': {'@id': SITE + '/#org', '@type': 'ProfessionalService', 'name': 'CRT Media Agency', 'url': SITE + '/'},
+               'areaServed': {'@type': 'Country', 'name': 'Rwanda'}}
+        if price:
+            svc['offers'] = {'@type': 'Offer', 'price': str(int(price)), 'priceCurrency': 'RWF', 'url': url,
+                             'availability': 'https://schema.org/InStock' if live else 'https://schema.org/Discontinued'}
+            if o.get('end'):
+                svc['offers']['priceValidUntil'] = o['end']
+        crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + '/'},
+            {'@type': 'ListItem', 'position': 2, 'name': 'Offers', 'item': SITE + '/offers/'},
+            {'@type': 'ListItem', 'position': 3, 'name': o['title'], 'item': url}]}
+        fallback = {'hero': hero, 'book': book, 'incl': fb.get('incl') or {}}
+        page = tpl
+        for k, v in {'title': esc(title), 'desc': esc(desc), 'url': url, 'image': esc(img),
+                     'robots': '' if live else '<meta name="robots" content="noindex">',
+                     'preload': f'<link rel="preload" as="image" data-seo href="{esc(rel(hero))}" fetchpriority="high">',
+                     'jsonld_offer': f'<script type="application/ld+json" data-seo="offer">{jdump(svc)}</script>',
+                     'jsonld_crumbs': f'<script type="application/ld+json" data-seo="crumbs">{jdump(crumbs)}</script>',
+                     'main': main, 'fallback': f'<script type="application/json" data-offer-fallback>{jdump(fallback)}</script>',
+                     'wa': esc(wa), 'book': esc(rel(book))}.items():
+            page = page.replace('{{' + k + '}}', v)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        wr(p, page)
+        (built if live else hidden).append(slug)
+    # offer pages no longer in the admin at all -> redirect to /offers/
+    gone = []
+    for d in sorted(os.listdir(out)):
+        p = os.path.join(out, d, 'index.html')
+        if d.startswith('offer-') and d not in keep and os.path.exists(p) and 'http-equiv="refresh"' not in rd(p):
+            wr(p, stub('offers', 'Offers', 'See our current offers.'))
+            gone.append(d)
+    update_sitemap(out, built, hidden + gone, 'offer-', today)
+    return built, hidden, gone
 
 
 def main():
@@ -242,10 +379,10 @@ def main():
     a = ap.parse_args()
     out = os.path.abspath(a.out)
     if a.offline:
-        content = {'case_studies': json.load(open(os.path.join(out, 'data', 'case-studies.json'), encoding='utf-8'))}
+        content = {'case_studies': json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))}
     else:
         try:
-            content = fetch_content(out, ['case_studies', 'cms_seo'])
+            content = fetch_content(out, ['case_studies', 'cms_seo', 'cms_offers'])
         except Exception as e:
             print(f'build_posts: Supabase not reachable ({e}); keeping the committed pages.', file=sys.stderr)
             return 0
@@ -254,6 +391,9 @@ def main():
         return 0
     written, gone = build_work(out, content, date.today().isoformat())
     print(f'build_posts: {len(written)} work pages built; {len(gone)} turned into redirects: {", ".join(gone) or "none"}')
+    if content.get('cms_offers'):
+        b, h, g = build_offers(out, content, date.today().isoformat())
+        print(f'build_posts: offers on: {", ".join(b) or "none"}; off (noindex): {", ".join(h) or "none"}; redirected: {", ".join(g) or "none"}')
     return 0
 
 

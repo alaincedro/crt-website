@@ -146,6 +146,8 @@ window.crtCMS = (function(){
   // own address (/offer-launch-bundle/, baked by tools/build_offers.py) and /offer/?o=<id> for any new offer.
   // Only the offer: the hero, everything included, the details and the booking buttons.
   const pageOf = o => o.link && slugOf(o.link) ? o.link : '/offer/?o=' + encodeURIComponent(o.id || '');
+  // the address tools/build_posts.py gives an offer with no link: offer-<title words>
+  const crtOfferSlug = o => 'offer-' + String(o.title || o.id || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
   const CATN = {business: 'Business', events: 'Events', weddings: 'Weddings'};
   const WHERE = {business: 'Online and in Kigali.', events: 'In Kigali and across Rwanda.', weddings: 'In Kigali and across Rwanda.'};
   const HERO = {business: '/assets/work/cases/digital-axis/01.webp', events: '/assets/work/cases/old-mutual/08.webp', weddings: '/assets/work/cases/wedding-sandra-mathias/06.webp'};
@@ -156,7 +158,7 @@ window.crtCMS = (function(){
     const main = document.querySelector('main[data-offer-page]'); if(!main) return;
     const q = new URLSearchParams(location.search).get('o'), slug = slugOf(path);
     let fb = {}; try{ fb = JSON.parse((document.querySelector('script[data-offer-fallback]') || {}).textContent || '{}'); }catch(e){}
-    const o = list.find(x => slug ? slugOf(x.link) === slug : (q && String(x.id) === q));
+    const o = list.find(x => slug ? (slugOf(x.link) || crtOfferSlug(x)) === slug : (q && String(x.id) === q));
     if(!o || !on(o)){
       const soon = o && o.start && day < o.start && o.live !== false;
       main.innerHTML = `<section class="page-hero offer-gone" role="status"><h1>${soon ? 'This offer opens soon.' : 'This offer has ended.'}</h1><p class="lead">See what’s on today, or book any package with a clear price.</p><div class="cta-row"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/">Book a package</a></div></section>`;
@@ -189,10 +191,10 @@ window.crtCMS = (function(){
     const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
     main.innerHTML =
       // 1 · hero (the site's cover): name, one line, the price, the two buttons, the photo
-      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" href="${B}" data-track="lp_primary_cta">Book now</a><a class="ts-ghost" ${A} data-track="lp_whatsapp">Ask on WhatsApp</a></div></div></section>` +
+      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" ${A} data-track="lp_whatsapp">Chat on WhatsApp</a><a class="ts-ghost" href="${B}" data-track="lp_primary_cta">Book</a></div></div></section>` +
       // 2 · the deal: everything included on the left, the price card on the right, in view while you read
       `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
-      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" href="${B}" data-track="end_book">Book now</a><a class="btn secondary" ${A} data-track="end_whatsapp">Ask on WhatsApp</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
+      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" ${A} data-track="end_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${B}" data-track="end_book">Book</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
     document.querySelectorAll('.site-header .header-book').forEach(a => { a.href = url(book); });
     const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
     document.querySelectorAll('.mobile-booking').forEach(el => { el.hidden = false; const a = el.querySelector('a'); if(a) a.href = url(book); });
