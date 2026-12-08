@@ -52,7 +52,7 @@
   function at(x,y,s,inner){return '<g transform="translate('+x+' '+y+') scale('+s+')">'+inner+'</g>'}
   function logo(m,k,w){return mark(m)+word(k,w)}               // box 906 x 790
   function horiz(m,k,w){return mark(m)+'<g transform="translate(900 -422)">'+word(k,w)+'</g>'} // box ~1730 x 459
-  function svg(bg,inner,defs){return '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" role="img">'+(defs?'<defs>'+defs+'</defs>':'')+'<rect width="1600" height="900" fill="'+bg+'"/>'+inner+'</svg>'}
+  function svg(bg,inner,defs){var nm=/>([^<>]{2,60})<\/text>/.exec(inner);return '<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+(nm?nm[1].replace(/"/g,''):'Logo presentation slide')+'">'+(defs?'<defs>'+defs+'</defs>':'')+'<rect width="1600" height="900" fill="'+bg+'"/>'+inner+'</svg>'}
   function T(x,y,s,c,t,a){return '<text x="'+x+'" y="'+y+'" font-size="'+s+'" fill="'+c+'"'+(a?' text-anchor="'+a+'"':'')+' font-weight="600">'+t+'</text>'}
   var shadow='<filter id="sh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#3a2a18" flood-opacity=".22"/></filter>';
   function guides(){ // extend every edge of the mark across the slide

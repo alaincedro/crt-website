@@ -143,6 +143,7 @@ def work_main(key, c, index):
 # view still opens the original. Without Pillow or --images, nothing changes.
 SIZES = {'sm': 800, 'md': 1400}
 IMG_OPTS = {}
+SIZED = {}   # photo URL -> {'sm': '/img/w/…-800.webp', 'md': …}
 
 
 def make_sizes(out, cases, pub):
@@ -204,6 +205,7 @@ def make_sizes(out, cases, pub):
                         b.write(a.read())
             for p in jobs[u]:
                 p['sm'], p['md'] = '/img/w/' + names['sm'], '/img/w/' + names['md']
+            SIZED[u] = {k: '/img/w/' + n for k, n in names.items()}
             done += 1
     return done
 
@@ -218,10 +220,13 @@ def build_work(out, content, today):
     seo = {x.get('path'): x for x in seo_items or [] if isinstance(x, dict)}
     tpl = rd(os.path.join(TPL, 'work.html'))
 
+    outcomes = json.loads(rd(os.path.join(out, 'data', 'outcomes.json'))).get('outcomes', {}) if os.path.exists(os.path.join(out, 'data', 'outcomes.json')) else {}
     cases = {}
     for key in sorted(set(seed) | set(live)):
         own = live.get(key)
         c = with_copy(normalise(seed.get(key), own), key, cp, own)
+        if outcomes.get(key) and not c.get('outcome'):   # optional outcome line (admin field later, else data/outcomes.json)
+            c['outcome'] = outcomes[key]
         if c.get('title'):
             cases[key] = c
     pub = [k for k, c in cases.items() if not c.get('deleted') and c.get('published') is not False
@@ -555,6 +560,37 @@ def build_services(out, content, cases, pub, today):
     return built
 
 
+
+def add_srcset(out):
+    """Any page (home cards, service cards, hubs…) that shows an admin photo at full size gets the
+    phone/laptop copies as srcset, so the browser picks the smallest one that is still sharp."""
+    if not SIZED:
+        return 0
+    n = 0
+    pat = re.compile(r'<img\b([^>]*?)\bsrc="(https://[^"]+/storage/v1/object/public/[^"]+)"([^>]*)>')
+    for root, dirs, files in os.walk(out):
+        dirs[:] = [d for d in dirs if d not in ('admin', 'img')]
+        for fn_ in files:
+            if not fn_.endswith('.html'):
+                continue
+            p = os.path.join(root, fn_)
+            s = rd(p)
+
+            def fix(m):
+                nonlocal n
+                pre, u, post = m.groups()
+                z = SIZED.get(u)
+                if not z or 'srcset=' in pre + post:
+                    return m.group(0)
+                n += 1
+                return (f'<img{pre}src="{z["sm"]}" srcset="{z["sm"]} 800w, {z["md"]} 1400w, {u} 2000w" '
+                        f'sizes="(max-width: 760px) 100vw, 50vw" data-full="{u}"{post}>')
+            s2 = pat.sub(fix, s)
+            if s2 != s:
+                wr(p, s2)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
@@ -580,6 +616,8 @@ def main():
     if content.get('cms_offers'):
         b, h, g = build_offers(out, content, date.today().isoformat())
         print(f'build_posts: offers on: {", ".join(b) or "none"}; off (noindex): {", ".join(h) or "none"}; redirected: {", ".join(g) or "none"}')
+    if SIZED:
+        print(f'build_posts: {add_srcset(out)} more pictures on other pages use the smaller copies')
     return 0
 
 
