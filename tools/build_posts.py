@@ -16,11 +16,13 @@ Offers (admin -> Offers, site_content.cms_offers): every offer that is on gets /
 Services (docs/data/services.json, or site_content.cms_services once the admin has it): every service gets
   /<slug>/ from tools/templates/service.html, with its related work cards drawn from the published works.
 
+Photos: with --images CACHE_DIR, admin photos get 800/1400 px copies under /img/w/ (see make_sizes).
+
 Usage:  python3 tools/build_posts.py [--out docs] [--offline]
   --out      folder to write into (the deploy runs it on its _site copy)
   --offline  use docs/data/case-studies.json instead of Supabase (for testing)
 """
-import argparse, html, json, os, re, sys, unicodedata, urllib.parse, urllib.request
+import argparse, html, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
 from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -134,6 +136,78 @@ def work_main(key, c, index):
             f'<script type="application/json" id="case3-data">{data}</script></main>')
 
 
+# ---------------------------------------------------------------- photo sizes
+# Work photos uploaded in /admin are kept full size on Supabase (about 2000 px). With --images DIR the build
+# makes 800 px and 1400 px WebP copies of each one (once: DIR is a cache kept between deploys), serves them
+# from /img/w/ and records them as photo.sm / photo.md, so phones load the small copy and the full-screen
+# view still opens the original. Without Pillow or --images, nothing changes.
+SIZES = {'sm': 800, 'md': 1400}
+IMG_OPTS = {}
+
+
+def make_sizes(out, cases, pub):
+    cache = IMG_OPTS.get('cache')
+    if not cache:
+        return 0
+    try:
+        from PIL import Image
+    except ImportError:
+        print('build_posts: Pillow not installed; photos keep one size.', file=sys.stderr)
+        return 0
+    import hashlib, io
+    from concurrent.futures import ThreadPoolExecutor
+    os.makedirs(cache, exist_ok=True)
+    jobs = {}
+    for k in pub:
+        c = cases[k]
+        for p in (c.get('photos') or []) + ([c['cover']] if isinstance(c.get('cover'), dict) else []):
+            u = (p or {}).get('url') or ''
+            if u.startswith('https://') and '/storage/v1/object/public/' in u and not p.get('sm'):
+                jobs.setdefault(u, []).append(p)
+
+    def one(u):
+        h = hashlib.sha1(u.encode()).hexdigest()[:16]
+        names = {k: f'{h}-{w}.webp' for k, w in SIZES.items()}
+        if not all(os.path.exists(os.path.join(cache, n)) for n in names.values()):
+            im = None
+            for wait in (0, 2, 6, 15):   # Supabase rate-limits bursts (HTTP 429): wait and try again
+                time.sleep(wait)
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'crt-build'}), timeout=60) as r:
+                        im = Image.open(io.BytesIO(r.read()))
+                        im.load()
+                    break
+                except Exception as e:
+                    err = str(e)
+            if im is None:
+                return u, None, err
+            im = im.convert('RGB') if im.mode not in ('RGB', 'RGBA') else im
+            for k, w in SIZES.items():
+                x = im.copy()
+                if x.width > w:
+                    x = x.resize((w, round(x.height * w / x.width)), Image.LANCZOS)
+                x.save(os.path.join(cache, names[k]), 'WEBP', quality=78, method=5)
+        return u, names, None
+
+    done = 0
+    dest = os.path.join(out, 'img', 'w')
+    os.makedirs(dest, exist_ok=True)
+    with ThreadPoolExecutor(4) as ex:
+        for u, names, err in ex.map(one, list(jobs)):
+            if err:
+                print(f'build_posts: photo skipped ({err}): {u}', file=sys.stderr)
+                continue
+            for k, n in names.items():
+                src, dst = os.path.join(cache, n), os.path.join(dest, n)
+                if not os.path.exists(dst):
+                    with open(src, 'rb') as a, open(dst, 'wb') as b:
+                        b.write(a.read())
+            for p in jobs[u]:
+                p['sm'], p['md'] = '/img/w/' + names['sm'], '/img/w/' + names['md']
+            done += 1
+    return done
+
+
 def build_work(out, content, today):
     seed = json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))
     cp = json.loads(rd(os.path.join(out, 'data', 'case-copy.json')))
@@ -153,6 +227,9 @@ def build_work(out, content, today):
     pub = [k for k, c in cases.items() if not c.get('deleted') and c.get('published') is not False
            and (url_of(c.get('cover')) or url_of(c.get('card')) or any(p and p.get('url') for p in c.get('photos') or []))]
     pub.sort(key=lambda k: (cases[k].get('order') if cases[k].get('order') is not None else 999, k))
+    sized = make_sizes(out, cases, pub)
+    if sized:
+        print(f'build_posts: {sized} photos have phone and laptop copies')
     index = [{'slug': k, 'page': True, 'title': cases[k].get('title'), 'kicker': cases[k].get('kicker'),
               'category': cases[k].get('category'), 'card': url_of(cases[k].get('card')) or url_of(cases[k].get('cover')),
               'cover': url_of(cases[k].get('cover')), 'published': True, 'order': cases[k].get('order'),
@@ -206,6 +283,16 @@ def build_work(out, content, today):
     return written, gone, cases, pub
 
 
+
+def small_of(c):
+    """The card picture: the work's card or cover, as its 800 px copy when the build made one."""
+    u = url_of(c.get('card')) or url_of(c.get('cover')) or next((p['url'] for p in c.get('photos') or [] if p and p.get('url')), '')
+    for p in (c.get('photos') or []) + [c.get('cover') or {}]:
+        if isinstance(p, dict) and p.get('url') == u and p.get('sm'):
+            return p['sm']
+    return u
+
+
 def card_html(key, c, existing):
     if key in existing:   # keep the hand-optimised image (local srcset) of cards that already exist
         a = existing[key]
@@ -213,7 +300,7 @@ def card_html(key, c, existing):
         a = re.sub(r'data-d="[^"]*"', f'data-d="{esc(d)}"', a, count=1)
         return re.sub(r'data-s="[^"]*"', f'data-s="{esc(" ".join(c.get("industries") or []))}"', a, count=1)
     slug = MOVED.get(key, key)
-    img = url_of(c.get('card')) or url_of(c.get('cover')) or next((p['url'] for p in c.get('photos') or [] if p and p.get('url')), '')
+    img = small_of(c)
     d = ' '.join(c.get('services') or []) or 'photography'
     return (f'<a class="wk-card" href="../{slug}/index.html" data-slug="{esc(key)}" data-d="{esc(d)}" data-s="{esc(" ".join(c.get("industries") or []))}">'
             f'<div class="wk-img"><img src="{esc(img)}" alt="" width="600" height="750" loading="lazy" decoding="async"></div>'
@@ -412,7 +499,7 @@ def build_services(out, content, cases, pub, today):
         cards = ''
         for k in keys:
             c = cases[k]
-            img = url_of(c.get('card')) or url_of(c.get('cover'))
+            img = small_of(c)
             cards += (f'<li><a class="cs2-more-card" href="../{MOVED.get(k, k)}/index.html"><span class="cs2-more-img">'
                       f'<img src="{esc(img)}" alt="{esc(c["title"])}: {esc((c.get("kicker") or "").lower())} by CRT" width="600" height="750" loading="lazy" decoding="async"></span>'
                       f'<span class="cs2-more-body"><strong>{esc(c["title"])}</strong><span class="cs2-label">{esc(c.get("kicker"))}</span></span></a></li>')
@@ -472,8 +559,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
     ap.add_argument('--offline', action='store_true')
+    ap.add_argument('--images', metavar='CACHE_DIR', help='make phone/laptop copies of admin photos (needs Pillow)')
     a = ap.parse_args()
     out = os.path.abspath(a.out)
+    IMG_OPTS['cache'] = a.images
     if a.offline:
         content = {'case_studies': json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))}
     else:
