@@ -1651,7 +1651,7 @@ document.addEventListener('click', e => {
       const photos = allPhotos.filter(p => { const k = base(p.url); if(seen.has(k)) return false; seen.add(k); return true; });
       const vids = caseVideos(c), video = videosHTML(vids);
       const galTitle = T(c.gallery_title, 120) && !/^the work, up close\.?$/i.test(T(c.gallery_title)) ? T(c.gallery_title, 120) : '';
-      const rv = c.review && T(c.review.quote) ? c.review : null;
+      const rv = null;   // 2026-12-09 (Alain): client reviews show on the home page only, not on work pages
       const credits = (c.credits || []).filter(x => x && T(x.name) && T(x.role));
       const ph = (title, hint) => preview ? `<div class="ph-box"><span>${esc(title)}</span><small>${esc(hint)}</small></div>` : '';
       const more = (index || []).filter(x => x.slug !== slug && x.published !== false && x.title && ((x.card && safeUrl(x.card)) || (x.cover && safeUrl(x.cover))));

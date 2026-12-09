@@ -318,3 +318,19 @@ html.look-new body main section.hero-v3 .h3-pic img:not(#z):not(#y){inset:auto 0
 @media (min-width:700px){html.look-new body main section.hero-home.hero-v3:not(#z):not(#y)::after{background:linear-gradient(to top,rgba(11,15,28,.92) 0%,rgba(11,15,28,.78) 22%,rgba(11,15,28,.5) 36%,rgba(11,15,28,0) 52%)!important}}
 html.look-new body main section.hero-v3 .h3-pic:not(#z):not(#y),html.look-new body main section.hero-v3 .h3-pic img:not(#z):not(#y){z-index:0!important}
 html.look-new body main section.hero-v3 .h3-txt:not(#z):not(#y){z-index:2!important}
+/* 2026-12-09 (Alain): client logos under the hero show their colour on hover (any logo, linked or not) */
+html body .lm-slot:hover img:not([src*=norrsken]):not(.is-white){filter:none!important;opacity:1!important}
+html body .lm-slot:hover img.is-white{filter:invert(1)!important;opacity:1!important}
+html body .lm-slot:hover img[src*=norrsken]{opacity:.9!important}
+/* 2026-12-09 (Alain): home "Our services" in 2 columns; each row's photo shows in black and white, colour on hover */
+html.look-new body .svl-row:not(#z):not(#y){grid-template-columns:96px 1fr auto!important;grid-template-areas:"thumb name arrow" "thumb desc arrow" "thumb price arrow"!important;column-gap:16px;min-height:88px;padding:16px 8px!important;align-items:center}
+html.look-new body .svl-thumb:not(#z):not(#y){display:block!important;grid-area:thumb;align-self:center;width:96px!important;height:72px!important;object-fit:cover;border-radius:8px;opacity:1!important;filter:grayscale(1);transition:filter .15s ease}
+html.look-new body .svl-row:is(:hover,:focus-visible,:active) .svl-thumb:not(#z):not(#y){filter:none}
+html.look-new body .svl-price:not(#z):not(#y){text-align:left!important;margin-top:4px}
+@media (min-width:700px){
+ html.look-new body .svl-list:not(#z):not(#y){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;border-bottom:0}
+ html.look-new body .svl-list li:not(#z):not(#y){border-bottom:1px solid rgba(38,51,95,.12)}
+ html.look-new body .svl-list li:nth-child(n+3):not(#z):not(#y){border-top:0}}
+@media (min-width:900px){
+ html.look-new body .svl-row:not(#z):not(#y){grid-template-columns:160px 1fr auto!important;min-height:152px;padding:16px!important}
+ html.look-new body .svl-thumb:not(#z):not(#y){width:160px!important;height:120px!important}}
