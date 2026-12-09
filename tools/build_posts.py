@@ -122,7 +122,7 @@ def cover_preload(c, img):
         return f'<link rel="preload" as="image" data-seo href="{esc(img)}" fetchpriority="high">' if img else ''
     if cv.get('sm'):
         ss = f'{cv["sm"]} 800w, ' + (f'{cv["md"]} 1400w, ' if cv.get('md') else '') + f'{u} 2000w'
-        return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 760px) 100vw, 50vw" fetchpriority="high">'
+        return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 760px) 266px, 100vw" fetchpriority="high">'
     return f'<link rel="preload" as="image" data-seo href="{esc(u)}" fetchpriority="high">'
 
 
@@ -135,11 +135,11 @@ def static_cover(c):
     eyebrow = ' · '.join(esc(x) for x in [title if head else '', kicker] if x).replace(' · ', '<span aria-hidden="true"> · </span>')
     h = head or title
     words = h.rsplit(' ', 1)
-    h1 = f'{esc(words[0])} <em class="acc">{esc(words[1])}</em>' if len(words) == 2 else esc(h)
+    h1 = esc(h)   # 2026-12-09: no coloured word in headlines
     img = ''
     if u:
-        ss = (f' srcset="{esc(cv["sm"])} 800w, ' + (f'{esc(cv["md"])} 1400w, ' if cv.get('md') else '') + f'{esc(u)} 2000w" sizes="(max-width: 760px) 100vw, 50vw"') if cv.get('sm') else ''
-        img = (f'<figure class="cv-pic"><img src="{esc(u)}"{ss} alt="{esc(title)}" fetchpriority="high" decoding="async"'
+        ss = (f' srcset="{esc(cv["sm"])} 800w, ' + (f'{esc(cv["md"])} 1400w, ' if cv.get('md') else '') + f'{esc(u)} 2000w" sizes="(max-width: 760px) 266px, 100vw"') if cv.get('sm') else ''
+        img = (f'<figure class="cv-pic"><img src="{esc(u)}"{ss} alt="{esc(title)}" fetchpriority="high"'
                f' style="object-position:{esc(cv.get("pos") or "50% 50%")}"></figure>')
     return (f'<section class="cs3-hero cv cs3-static"><div class="cv-text">' + (f'<p class="cs3-client cv-label">{eyebrow}</p>' if eyebrow else '')
             + f'<h1>{h1}</h1>' + (f'<p class="cs3-lead cv-lead">{esc(c["summary"])}</p>' if c.get('summary') else '') + f'</div>{img}</section>')
@@ -155,12 +155,14 @@ def work_main(key, c, index):
     facts = ''.join(f'<div><dt>{l}</dt><dd>{esc(f[k])}</dd></div>' for l, k in
                     [('Client', 'client'), ('Type', 'type'), ('Location', 'location'), ('Date', 'date'), ('Services', 'services')] if f.get(k))
     text = ''.join(f'<p>{esc(c[k])}</p>' for k in ['summary', 'brief', 'approach'] if c.get(k))
-    photos = ''.join(f'<img src="{esc(p["url"])}" alt="{esc(p.get("caption") or title)}" loading="lazy"'
+    # The photo list before site.js draws the gallery: each photo waits (data-dsrc) until the page has loaded and it is
+    # near the screen, so it never competes with the cover photo (LCP). site.js usually replaces the list first.
+    photos = ''.join(f'<img src="{BLANK}" data-dsrc="{esc((SIZED.get(p["url"]) or {}).get("sm") or p["url"])}" alt="{esc(p.get("caption") or title)}" loading="lazy"'
                      + (f' width="{int(p["w"])}" height="{int(p["h"])}"' if p.get('w') and p.get('h') else '') + '>'
                      for p in c.get('photos') or [] if p and p.get('url'))
     art = (f'<article class="cs3-ssr"><p class="cs2-crumb"><a href="../work/index.html">← All work</a><span>·</span>{esc(c.get("kicker"))}</p>'
            f'<p class="cs2-client">{esc(title)}</p><h1>{esc(head)}</h1>'
-           + (f'<img{focus} src="{esc(cimg)}" alt="{esc(title)}" loading="lazy">' if cimg else '')
+           + (f'<img{focus} src="{BLANK}" data-dsrc="{esc(cimg)}" alt="{esc(title)}" loading="lazy">' if cimg else '')
            + f'<dl>{facts}</dl>{text}<div>{photos}</div></article>')
     data = jdump({'case': c, 'index': index})
     return (f'<main class="case-page cs2 cs3" id="main" data-case3="{esc(key)}">{static_cover(c)}{art}'
@@ -174,6 +176,7 @@ def work_main(key, c, index):
 # view still opens the original. Without Pillow or --images, nothing changes.
 SIZES = {'sm': 800, 'md': 1400}
 IMG_OPTS = {}
+BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 SIZED = {}   # photo URL -> {'sm': '/img/w/…-800.webp', 'md': …}
 
 
@@ -196,6 +199,9 @@ def make_sizes(out, cases, pub):
             u = (p or {}).get('url') or ''
             if u.startswith('https://') and '/storage/v1/object/public/' in u and not p.get('sm'):
                 jobs.setdefault(u, []).append(p)
+    for u in EXTRA_PHOTOS:   # offer covers and hero photos from /admin: same copies, used by site.js via crtSized()
+        if u.startswith('https://') and '/storage/v1/object/public/' in u:
+            jobs.setdefault(u, []).append({})
 
     def one(u):
         # named after the photo's Supabase path, so site.js can find a copy from the URL alone (crtSized)
@@ -414,7 +420,7 @@ def build_work_grid(out, cases, pub):
         existing.setdefault(m.group(1), re.sub(r' fetchpriority="high"', ' loading="lazy"', m.group(0)))
     first = True
     for g in GROUPS:
-        keys = [k for k in pub if g in [cases[k].get('category')] + list(cases[k].get('sections') or [])]
+        keys = [k for k in pub if k not in OFF_GRID and g in [cases[k].get('category')] + list(cases[k].get('sections') or [])]
         cards = ''.join(card_html(k, cases[k], existing) for k in keys)
         cards = re.sub(r'(<img\b[^>]*?)\s(?:loading|fetchpriority)="[^"]*"', r'\1', cards)   # start clean (attributes piled up on rebuilds)
         while re.search(r'<img\b[^>]*\s(?:loading|fetchpriority)="', cards):
@@ -490,6 +496,28 @@ def absu(u):
     return SITE + u if str(u).startswith('/') else str(u)
 
 
+def home_prices(out):
+    """Home "Our services" list: each row's "From ... RWF" is copied from that service page's own price (sv-price),
+    so a price changed on a service page shows on the home page too. A page without a price leaves the row as it is."""
+    hp = os.path.join(out, 'index.html')
+    if not os.path.exists(hp):
+        return 0
+    t, n = rd(hp), 0
+
+    def one(m):
+        nonlocal n
+        sp = os.path.join(out, m.group(2), 'index.html')
+        pm = re.search(r'<p class="sv-price">([^<]{3,60})</p>', rd(sp)) if os.path.exists(sp) else None
+        if not pm:
+            return m.group(0)
+        n += 1
+        return f'{m.group(1)}{pm.group(1)}</span>'
+    t2 = re.sub(r'(<span class="svl-price" data-from="([\w-]+)">)[^<]*</span>', one, t)
+    if t2 != t:
+        wr(hp, t2)
+    return n
+
+
 def build_offers(out, content, today):
     items = content.get('cms_offers') or {}
     items = items.get('items', items) if isinstance(items, dict) else items
@@ -528,7 +556,10 @@ def build_offers(out, content, today):
             name, _, det = str(line).partition(': ')
             det = det or (fb.get('incl') or {}).get(name.strip(), '')
             lis += f'<li><span class="op-n">{i + 1:02d}</span><div><h3>{esc(name.strip())}</h3>' + (f'<p>{esc(det.strip())}</p>' if det else '') + '</div></li>'
-        main = (f'<main id="main" data-offer-page><section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="{esc(rel(hero))}" alt="" fetchpriority="high" decoding="async">'
+        hz = SIZED.get(hero)   # admin photo with deploy copies: phones load the 800 px copy (same srcset as site.js draws)
+        hss = f'{hz["sm"]} 800w, {hz["md"]} 1400w, {hero} 2000w' if hz else ''
+        main = (f'<main id="main" data-offer-page><section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="{esc(rel(hero))}"'
+                + (f' srcset="{esc(hss)}" sizes="100vw"' if hss else '') + ' alt="" fetchpriority="high">'
                 f'<div class="ts-top">' + (f'<span class="offer-page-badge">{esc(o["badge"])}</span>' if o.get('badge') else '')
                 + f'<h1>{esc(o["title"])}</h1>' + (f'<p>{esc(o.get("hook"))}</p>' if o.get('hook') else '') + '</div>'
                 f'<div class="ts-bottom"><div class="ts-facts op-hp">{price_html}</div><div class="ts-cta">'
@@ -557,7 +588,8 @@ def build_offers(out, content, today):
         page = tpl
         for k, v in {'title': esc(title), 'desc': esc(desc), 'url': url, 'image': esc(img),
                      'robots': '' if live else '<meta name="robots" content="noindex">',
-                     'preload': f'<link rel="preload" as="image" data-seo href="{esc(rel(hero))}" fetchpriority="high">',
+                     'preload': (f'<link rel="preload" as="image" data-seo href="{esc(hz["sm"])}" imagesrcset="{esc(hss)}" imagesizes="100vw" fetchpriority="high">' if hss
+                                 else f'<link rel="preload" as="image" data-seo href="{esc(rel(hero))}" fetchpriority="high">'),
                      'jsonld_offer': f'<script type="application/ld+json" data-seo="offer">{jdump(svc)}</script>',
                      'jsonld_crumbs': f'<script type="application/ld+json" data-seo="crumbs">{jdump(crumbs)}</script>',
                      'main': main, 'fallback': f'<script type="application/json" data-offer-fallback>{jdump(fallback)}</script>',
@@ -638,11 +670,7 @@ def build_services(out, content, cases, pub, today):
                              + (f' data-prefill-offer="{esc(x["prefill"])}" data-prefill-service="{esc(sv.get("name"))}"' if x.get('prefill') else '')
                              + f' href="{esc(x["book"])}">Book</a></div></article>' for x in pl.get('items') or [])
                    + '</div></div></section>') if pl else ''
-        e = sv.get('end') or {}
-        end = (f'<section class="bk-end" id="inquiry"><div class="bk-end-in"><h2>{esc(e.get("title") or "Tell us what you’re")} <em>{esc(e.get("em") or "making.")}</em></h2>'
-               f'<p>{esc(e.get("text") or "Choose your package and see the price on the spot.")}</p><div class="bk-end-cta">'
-               f'<a class="btn bk-end-wa" href="https://wa.me/250796356035?text=Hi%20CRT%20Media%20Agency%2C%20I%27d%20like%20to%20start%20a%20project." target="_blank" rel="noopener" data-track="end_whatsapp">Chat on WhatsApp</a>'
-               f'<a class="btn secondary bk-end-book" href="{esc(e.get("book") or h["book"])}" data-track="end_book">Book</a></div></div></section>')
+        end = ''   # 2026-12-09: the closing call to action is the footer's (Tell us what you’re making.)
         url = f'{SITE}/{slug}/'
         seo = sv.get('seo') or {}
         title = seo.get('title') or f'{sv.get("name")} in Kigali | CRT Media Agency'
@@ -709,6 +737,13 @@ def apply_fixes(out, content):
     if not m:
         return 0
     fixes, n = json.loads(m.group(1)), 0
+    cases = content.get('case_studies')
+    if isinstance(cases, dict):   # one object keyed by work slug
+        for f in fixes:
+            it = cases.get(f['match'].get('key')) if f['col'] == 'case_studies' else None
+            if isinstance(it, dict) and all(it.get(k) == v for k, v in f['when'].items()):
+                cases[f['match']['key']] = {**it, **f['set']}
+                n += 1
     for key in ('cms_seo', 'cms_offers', 'cms_hero'):
         col = key[4:]
         box = content.get(key)
@@ -821,7 +856,8 @@ def og_images(out, content=None):
             new_u, nw, nh = f'{SITE}/{rel}', 1200, 630
             made += 1
         t = re.search(r'<title>([^<]*)</title>', h)
-        alt = (t.group(1).split(' | ')[0] if t else 'CRT Media Agency') + ' — CRT Media Agency, Kigali'
+        alt = html.unescape(t.group(1)).strip() if t else 'CRT Media Agency, Kigali'   # the page title describes the page and its picture
+        alt = esc(alt)
         h = re.sub(r'(<meta property="og:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
         h = re.sub(r'(<meta name="twitter:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
         h = re.sub(r'<meta property="og:image:(?:width|height|alt)" content="[^"]*">', '', h)
@@ -834,23 +870,129 @@ def og_images(out, content=None):
     return made
 
 
+CLEAN_HREF = re.compile(r'(\shref=)(["\'])((?:https://(?:www\.)?crt\.rw/)?(?![a-z][a-z0-9+.-]*:|//|#)[^"\'<>]*?)(?:(?<=/)|(?<=["\']))index\.html(?=[?#"\'])')
+ICONS = ('<link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">'
+         '<link rel="manifest" href="/site.webmanifest">')
+
+
+def clean_links(out):
+    """Internal links point at folders (/book/), never at /book/index.html. Runs at deploy on every page,
+    so pages added later get it too. The source keeps index.html links so the site also opens from a folder."""
+    n = 0
+    for dp, dn, fn in os.walk(out):
+        if os.path.relpath(dp, out).split(os.sep)[0] == 'admin':
+            dn[:] = []
+            continue
+        for f in fn:
+            if not f.endswith('.html'):
+                continue
+            fp = os.path.join(dp, f)
+            t = rd(fp)
+            t2, k = CLEAN_HREF.subn(lambda m: m.group(1) + m.group(2) + (m.group(3) or './'), t)
+            if 'favicon.svg' in t2 and 'site.webmanifest' not in t2:   # PNG icons + manifest next to the SVG icon
+                t2 = re.sub(r'(<link rel="icon" href="[^"]*favicon\.svg"[^>]*>)', r'\1' + ICONS, t2, count=1)
+            if t2 != t:
+                wr(fp, t2)
+                n += k
+    return n
+
+
+SKIP_TEXT = ('script', 'style', 'textarea', 'code', 'pre', 'noscript')
+APOS = re.compile(r"(?<=[A-Za-z])(?:'|&#x27;|&#39;|&apos;)(?=[A-Za-z])")
+
+
+def curly(t):
+    """Curly apostrophes in visible text (Diane's -> Diane’s). Tags, attributes, scripts and styles are left alone."""
+    parts = re.split(r'(<!--.*?-->|<[^>]*>)', t, flags=re.S)
+    skip, n = None, 0
+    for i in range(0, len(parts), 2):
+        if i:
+            tag = re.match(r'<(/?)([a-zA-Z]+)', parts[i - 1])
+            if tag:
+                name = tag.group(2).lower()
+                if skip and tag.group(1) and name == skip:
+                    skip = None
+                elif not skip and not tag.group(1) and name in SKIP_TEXT:
+                    skip = name
+        if not skip:
+            parts[i], k = APOS.subn('\u2019', parts[i])
+            n += k
+    return ''.join(parts), n
+
+
+def typography(out):
+    """Every built page gets curly apostrophes; the deploy fails if one is still straight (a bug in this step)."""
+    fixed, left = 0, []
+    for dp, dn, fn in os.walk(out):
+        if os.path.relpath(dp, out).split(os.sep)[0] == 'admin':
+            dn[:] = []
+            continue
+        for f in fn:
+            if f.endswith('.html'):
+                fp = os.path.join(dp, f)
+                t = rd(fp)
+                t2, k = curly(t)
+                if k:
+                    wr(fp, t2)
+                    fixed += k
+                if curly(t2)[1]:
+                    left.append(os.path.relpath(fp, out))
+    return fixed, left
+
+
+def type_check(out):
+    """CRT type system (final plan 2026-12-09): only 7 sizes exist. Every font-size in site.min.css must be one of
+    var(--t-display|title1|title2|lead|body|small|label) (or inherit / 0); anything else fails the deploy."""
+    css = rd(os.path.join(out, 'site.min.css'))
+    ok = re.compile(r'^(var\(--t-(display|title1|title2|lead|body|small|label)\)|inherit|0)$')
+    bad = [v.strip() for v in re.findall(r'font-size\s*:\s*([^;}!]+)', css) if not ok.match(v.strip())]
+    for v in re.findall(r'[;{]\s*font\s*:\s*([^;}]+)', css):
+        if re.sub(r'\s*!important$', '', v.strip()) != 'inherit' and not re.match(r'^(\d{3}\s+)?var\(--t-\w+\)', v.strip()):
+            bad.append('font:' + v.strip())
+    return bad
+
+
 def main():
+    rc = build()
+    out = os.path.abspath(ARGS.out)
+    if os.path.realpath(out) != os.path.realpath(os.path.join(ROOT, 'docs')):
+        print(f'build_posts: {clean_links(out)} internal links now end in / instead of index.html')
+        bad = type_check(out)
+        if bad:
+            print('build_posts: font sizes outside the CRT type system in site.min.css: ' + ', '.join(bad[:8]), file=sys.stderr)
+            return 1
+        fixed, left = typography(out)
+        print(f'build_posts: {fixed} straight apostrophes made curly')
+        if left:
+            print('build_posts: straight apostrophes left in ' + ', '.join(left), file=sys.stderr)
+            return 1
+    return rc
+
+
+def build():
+    global ARGS
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
     ap.add_argument('--offline', action='store_true')
     ap.add_argument('--images', metavar='CACHE_DIR', help='make phone/laptop copies of admin photos (needs Pillow)')
-    a = ap.parse_args()
+    a = ARGS = ap.parse_args()
     out = os.path.abspath(a.out)
     IMG_OPTS['cache'] = a.images
     if a.offline:
         content = {'case_studies': json.loads(rd(os.path.join(out, 'data', 'case-studies.json')))}
     else:
         try:
-            content = fetch_content(out, ['case_studies', 'cms_seo', 'cms_offers', 'cms_services'])
+            content = fetch_content(out, ['case_studies', 'cms_seo', 'cms_offers', 'cms_services', 'cms_hero'])
         except Exception as e:
             print(f'build_posts: Supabase not reachable ({e}); keeping the committed pages.', file=sys.stderr)
             return 0
     fx = apply_fixes(out, content)
+    for key in ('cms_offers', 'cms_hero'):   # every admin photo of an offer or hero slide (cover, hero, proof_img, image)
+        box = content.get(key)
+        for it in (box.get('items') if isinstance(box, dict) else box) or []:
+            for v in (it.values() if isinstance(it, dict) else []):
+                if isinstance(v, str) and re.search(r'/storage/v1/object/public/[\w./-]+\.(?:webp|jpe?g|png)$', v, re.I):
+                    EXTRA_PHOTOS.add(v)
     if fx:
         print(f'build_posts: {fx} admin fixes from site.js applied')
     if not content.get('case_studies'):
@@ -859,6 +1001,7 @@ def main():
     written, gone, cases, pub = build_work(out, content, date.today().isoformat())
     print(f'build_posts: {len(written)} work pages built; {len(gone)} turned into redirects: {", ".join(gone) or "none"}')
     print('build_posts: service pages built:', ', '.join(build_services(out, content, cases, pub, date.today().isoformat())))
+    print(f'build_posts: home services list prices: {home_prices(out)} from the service pages')
     if content.get('cms_offers'):
         b, h, g = build_offers(out, content, date.today().isoformat())
         print(f'build_posts: offers on: {", ".join(b) or "none"}; off (noindex): {", ".join(h) or "none"}; redirected: {", ".join(g) or "none"}')
@@ -869,6 +1012,10 @@ def main():
         print(f'build_posts: {og} share images cropped to 1200x630')
     return 0
 
+
+ARGS = None
+OFF_GRID = {'work-crt-rw'}   # published works that are not cards on /work/ (same list as CRT_OFF_GRID in site.js)
+EXTRA_PHOTOS = set()
 
 if __name__ == '__main__':
     sys.exit(main())

@@ -3,23 +3,23 @@
 ## Goal
 Minimal design with one continuous page flow, only useful pages, more bookings, better Kigali SEO, faster mobile, easier upkeep.
 
-## Status (2026-12-08)
-- [x] Research: how the site is built, page inventory, CMS dependencies, booking flow, SEO, speed, mobile screenshots.
-- [x] Setup: CLAUDE.md, progress.md, planning/PLAN.md (this PR).
-- [x] Plan approved (2026-12-08).
-- [x] Phase 1 (PR, branch `claude/phase1-cleanup`): 5 pages retired with redirects, 2 work URLs renamed, sitemap, WhatsApp-first buttons, stats removed, schema, old look deleted, deploy file simplified. **Waiting for merge.**
-- [x] Phase 2 (PR, branch `claude/phase2-templates-speed`): one template per post category (work, offers, services) built from /admin at deploy + daily; CSS 66 → 58 KB gzip with identical rendering. **Waiting for merge.**
-- [x] Phase 2 live (2026-12-08).
-- [x] Phase 2b: automatic at every deploy: site.js minified (84 → 54 KB gzip), admin photos get 800/1400 px copies (work page on a phone 7.7 → 3.3 MB).
-- [ ] Monthly content plan: Alain wants changes before switching it on.
-- [ ] Admin 'Services' section (not decided).
-- [ ] Phase 3 (chosen next): minimal continuous redesign, corporate first, page by page.
+## Status (2026-12-09)
+- [x] Research, setup, plan, Phase 1 (clean-up), Phase 2 (one template per post type, built at deploy + daily), Phase 2b (minify, photo copies): live.
+- [x] Audit v5 technical (PRs #21, #22): CSS split per page type, 1200×630 share images, /work/ card loading, Privacy/Terms image: live.
+- [x] **Final plan locked 2026-12-09** (`planning/FINAL-PLAN.md`), approved by Alain ("2, go ahead").
+- [x] Final plan Phase 1 technical: PR #24 (branch `claude/final-tech`).
+- [x] Final plan Phase 2 design + type system: PR #23 (branch `claude/audit-v5-design`, includes #24). Checked: 49 pages × 390/768/1440, no JS errors, 404s or sideways scroll; hero contrast ≥5.7:1; phone LCP ≤2.5 s on the 46 pages measured; home 543 KB.
+- [ ] **Go live: merge PR #23 (ships #24 too), then check the deploy and crt.rw.** Waiting for Alain's go.
+- [ ] After go-live: 30-day design freeze (reopen only for a bug, click-count numbers or new work).
+- [ ] Alain/team: click-count baseline (last 14 days WhatsApp / Call / Book from /admin, button counts: only the team can read it); a Rwanda Mining Week photo with people; a ≥3000 px Payaza original if one exists; About page behind-the-scenes photos.
+- [ ] Monthly content plan: Alain wants changes before switching it on. Admin 'Services' section: not decided.
 
 ## Decisions
 - 2026-12-08: Keep the hand-written static setup (no generator/framework): it works with the admin's runtime overlay, costs nothing to host, and a migration would break `page_edits`.
 - 2026-12-08 (Alain): retire 5 pages, keep Monthly content plan as the main business offer, client-handle naming for work, same look tighter flow, WhatsApp first, Business → Events → Print → Weddings, logos up top, no results numbers, delete old look, simplify deploy file. Full table: planning/PLAN.md §0.
 - 2026-12-08 (Alain): offers, work and services are posts, not pages: one template per category, new admin items never get a hand-made page. Built at deploy + daily so every post has its own indexable URL.
 - 2026-12-08: A real CSS split per template waits for Phase 3 (the redesign rewrites those styles anyway; doing it twice wastes time).
+- 2026-12-09 (final plan): no cookie bar (tracking on, opt-out on /privacy/); gold only in the logo; 7-size type system enforced at deploy; footer with the closing call to action on every page; no floating bar.
 - 2026-12-08: Removed pages always get a redirect stub (noindex + canonical + meta refresh) and leave the sitemap.
 
 ## Open questions for Alain
