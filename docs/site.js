@@ -2918,6 +2918,47 @@ window.crtCMS.after(function(){
   if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
+// v28 One way to book (Alain 2026-12-09): every page offers WhatsApp or a 20-minute call; only "Not sure what you
+// need?" links lead to the Book page (/book/). Any other Book link, now or added later, is turned into one of the two:
+// beside a WhatsApp button it becomes "Book a 20-minute call"; alone (a package card) it becomes "Book on WhatsApp",
+// with a message that names the package. Text links keep their words and open WhatsApp. Every WhatsApp button shows
+// the WhatsApp icon.
+const CRT_WA_ICON = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>';
+(function(){
+  const onBook = /^\/book\//.test(location.pathname);   // the Book page itself keeps its own links
+  const KEEP = '.svl-ask, [data-book-ok], [data-booking-link], .header-book, .sp-bag, [data-builder], [data-book], .bk-app';
+  const WA = t => 'https://wa.me/250796356035?text=' + encodeURIComponent('Hi CRT Media Agency, ' + t);
+  const isBook = a => { try{ const u = new URL(a.getAttribute('href'), location.href); return u.origin === location.origin && /^\/book\/?(index\.html)?$/.test(u.pathname); }catch(e){ return false; } };
+  const isWa = a => /(^|\/\/)(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\//.test(a.getAttribute('href') || '');
+  function about(a){
+    const card = a.closest('.package-card, article, li, .op-card, .sv-hero, section');
+    const h = card && card.querySelector('h3, h2, h1, .op-card-name');
+    const page = (document.querySelector('main h1') || {}).textContent || document.title.split('|')[0];
+    const sec = a.closest('section'), sh = sec && sec.querySelector('h2'), clean = x => (x || '').replace(/\s+/g, ' ').trim().replace(/\s\d+$/, '').replace(/[.!?]+$/, '');
+    const what = [clean(h && h.textContent), clean(sh && sh !== h && sh.textContent) || clean(page)].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i).join(', ').slice(0, 100);
+    return what ? 'I’d like to book: ' + what + '.' : 'I’d like to start a project.';
+  }
+  function fix(a){
+    if(onBook || a.dataset.oneWay || !isBook(a) || a.closest(KEEP)) return;
+    a.dataset.oneWay = '1';
+    const box = a.parentElement, pair = box && [...box.querySelectorAll(':scope > a')].some(x => x !== a && isWa(x));
+    const tr = a.dataset.track || '';
+    if(a.classList.contains('btn') && pair){
+      a.href = '/call/'; a.textContent = 'Book a 20-minute call'; if(tr) a.dataset.track = tr + '_call';
+      a.removeAttribute('target'); a.removeAttribute('data-prefill-offer'); a.removeAttribute('data-prefill-service');
+    } else {
+      a.href = WA(about(a)); a.target = '_blank'; a.rel = 'noopener'; if(tr) a.dataset.track = tr + '_whatsapp';
+      a.removeAttribute('data-prefill-offer'); a.removeAttribute('data-prefill-service');
+      if(a.classList.contains('btn')) a.textContent = 'Book on WhatsApp';
+    }
+  }
+  function icon(a){ if(a.querySelector('.wa-ico') || !isWa(a)) return; if(!(a.classList.contains('btn') || a.classList.contains('header-wa'))) return;
+    const d = a.querySelector('.hw-dot, .action-dot'); if(d) d.remove(); a.insertAdjacentHTML('afterbegin', CRT_WA_ICON); }
+  const run = root => { if(!root || root.nodeType !== 1) return; const l = root.matches('a[href]') ? [root] : [...root.querySelectorAll('a[href]')]; l.forEach(a => { fix(a); icon(a); }); };
+  const go = () => { run(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(run))).observe(document.body, {childList: true, subtree: true}); };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+
 // v27 Reviews rotation (2026-12-09): the review cards keep their design; 2 are in view on desktop, 1 on phones with
 // the next one peeking. Swipe, the arrows, dots and a pause button. It moves on by itself every 8 s while on screen,
 // pauses on hover, touch or focus, stops for good after the visitor's first interaction, and never moves with reduced
@@ -3385,7 +3426,7 @@ document.addEventListener('error', e => {
   if(book && !document.querySelector('.site-header .header-wa')){
     const a = document.createElement('a');
     a.className = 'header-wa'; a.href = wa; a.target = '_blank'; a.rel = 'noopener'; a.dataset.track = 'header_whatsapp';
-    a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span><span class="hw-long">Chat on WhatsApp</span><span class="hw-short">WhatsApp</span>';
+    a.innerHTML = CRT_WA_ICON + '<span class="hw-long">Chat on WhatsApp</span><span class="hw-short">WhatsApp</span>';
     const g = document.createElement('span'); g.className = 'header-acts';
     book.parentNode.insertBefore(g, book); g.append(a, book);
   }
