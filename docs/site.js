@@ -2918,30 +2918,31 @@ window.crtCMS.after(function(){
   if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
-// v27 Reviews carousel (final plan 2026-12-09): 2 cards in view on desktop, 1 on phones with the next one peeking.
-// Swipe, arrows, dots and a pause button. Each card opens with its strongest line (the first sentence, or its first
-// clause when the sentence is long) in a larger size; the words stay exactly as written, with a full stop added
-// where one is missing. It moves on by itself every 8 s while on screen, pauses on hover, touch or focus, stops for
-// good after the visitor's first interaction, and never moves with reduced motion (WCAG 2.2.2).
+// v27 Reviews rotation (2026-12-09): the review cards keep their design; 2 are in view on desktop, 1 on phones with
+// the next one peeking. Swipe, the arrows, dots and a pause button. It moves on by itself every 8 s while on screen,
+// pauses on hover, touch or focus, stops for good after the visitor's first interaction, and never moves with reduced
+// motion (WCAG 2.2.2). A long review gets "Read more", which opens it in place (cards stay one size).
 (function(){
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const escH = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  function split(q){
-    if(q.dataset.rvSplit) return; q.dataset.rvSplit = '1';
-    let t = q.textContent.replace(/\s+/g, ' ').trim().replace(/^[“"]\s*/, '').replace(/\s*[”"]$/, '');
-    if(/[\w)]$/.test(t)) t += '.';
-    const m = t.match(/^(.+?[.!?])(\s+.*)?$/); let pull = m ? m[1] : t, rest = m && m[2] ? m[2].trim() : '';
-    const w = pull.split(' ');
-    if(w.length > 20){ const k = w.findIndex((x, i) => i >= 6 && i < w.length - 4 && /,$/.test(x)); if(k > 0){ rest = (w.slice(k + 1).join(' ') + (rest ? ' ' + rest : '')).trim(); pull = w.slice(0, k + 1).join(' '); } }
-    q.innerHTML = rest ? `<span class="rv-pull">“${escH(pull)}</span> <span class="rv-rest">${escH(rest)}”</span>` : `<span class="rv-pull">“${escH(pull)}”</span>`;
+  function fit(list){
+    list.querySelectorAll('.rv3-card blockquote').forEach(q => {
+      const card = q.closest('.rv3-card'); if(card.classList.contains('is-open')) return;
+      let b = card.querySelector('.rv3-more');
+      const over = q.scrollHeight - q.clientHeight > 2;
+      if(over && !b){ b = document.createElement('button'); b.type = 'button'; b.className = 'rv3-more'; b.textContent = 'Read more';
+        b.addEventListener('click', () => { card.classList.add('is-open'); b.remove(); }); q.after(b); }
+      else if(!over && b) b.remove();
+    });
   }
   document.querySelectorAll('[data-testimonials]').forEach(sec => {
     const list = sec.querySelector('[data-testimonials-list]'); if(!list) return;
     sec.classList.add('rv-car');
     const ctrl = document.createElement('div'); ctrl.className = 'rv-ctrl';
-    ctrl.innerHTML = '<button type="button" class="rv-arrow" data-rv-go="-1" aria-label="Previous reviews">‹</button><div class="rv-dots"></div><button type="button" class="rv-arrow" data-rv-go="1" aria-label="Next reviews">›</button><button type="button" class="rv-pause" aria-pressed="false"><span class="sr-only">Pause the reviews</span></button>';
+    ctrl.innerHTML = '<div class="rv-dots"></div><button type="button" class="rv-pause" aria-pressed="false"><span class="sr-only">Pause the reviews</span></button>';
     list.after(ctrl);
-    const oldNav = sec.querySelector('[data-rv-nav]'); if(oldNav) oldNav.remove();   // the arrows live under the cards now
+    const nav = sec.querySelector('[data-rv-nav]');   // the card row's own arrows (top right)
+    if(nav) nav.addEventListener('click', e => { const a = e.target.closest('[data-rv-step]'); if(!a) return; stop(); go(page + +a.dataset.rvStep, true); });
     const dots = ctrl.querySelector('.rv-dots'), pauseB = ctrl.querySelector('.rv-pause');
     let auto = !RM, hold = false, seen = false, timer = 0, page = 0;
     const cards = () => [...list.querySelectorAll('.rv3-card')];
@@ -2955,7 +2956,7 @@ window.crtCMS.after(function(){
       const n = pages();
       if(dots.children.length !== n){ dots.innerHTML = Array.from({length: n}, (_, i) => `<button type="button" class="rv-dot" data-rv-dot="${i}" aria-label="Show reviews ${i + 1} of ${n}"></button>`).join(''); }
       [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === page ? 'true' : 'false'));
-      ctrl.hidden = n < 2;
+      ctrl.hidden = n < 2; if(nav) nav.hidden = n < 2;
       pauseB.hidden = RM; pauseB.setAttribute('aria-pressed', String(!auto)); pauseB.firstChild.textContent = auto ? 'Pause the reviews' : 'Play the reviews'; pauseB.classList.toggle('is-paused', !auto);
     }
     function arm(){ clearTimeout(timer); if(auto && !hold && seen && pages() > 1) timer = setTimeout(() => { if(!document.hidden) go(page + 1, true); arm(); }, 8000); }
@@ -2974,12 +2975,12 @@ window.crtCMS.after(function(){
     let sT; list.addEventListener('scroll', () => { clearTimeout(sT); sT = setTimeout(() => { const cs = cards(), x = list.scrollLeft; let best = 0;
       cs.forEach((c, i) => { if(Math.abs(c.offsetLeft - list.firstElementChild.offsetLeft - x) < Math.abs(cs[best].offsetLeft - list.firstElementChild.offsetLeft - x)) best = i; });
       page = Math.min(pages() - 1, Math.round(best / per())); paint(); }, 80); }, {passive: true});
-    if('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; if(seen) arm(); else clearTimeout(timer); }), {threshold: 0.4}).observe(sec);
+    if('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; if(seen) arm(); else clearTimeout(timer); }), {threshold: 0, rootMargin: '-20% 0px -20% 0px'}).observe(list);   // the cards are on screen (works on tall phone sections too)
     else { seen = true; arm(); }
-    const prep = () => { list.querySelectorAll('.rv3-card blockquote').forEach(split); list.querySelectorAll('.rv3-more').forEach(b => b.remove()); page = 0; paint(); };
+    const prep = () => { fit(list); page = 0; paint(); };
     new MutationObserver(() => requestAnimationFrame(prep)).observe(list, {childList: true});   // reviews redrawn from /admin
-    window.addEventListener('resize', () => requestAnimationFrame(() => { paint(); go(page, false); }));
-    prep();
+    window.addEventListener('resize', () => requestAnimationFrame(() => { fit(list); paint(); go(page, false); }));
+    prep(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(list));
   });
 })();
 

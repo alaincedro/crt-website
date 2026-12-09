@@ -224,15 +224,7 @@ html.look-new body .svl-ask a:not(#z){display:inline-flex;align-items:center;gap
 /* ---- Reviews carousel (item 24) */
 html.look-new body .rv-car .rv3-grid:not(#z){display:flex!important;flex-wrap:nowrap!important;gap:16px!important;overflow-x:auto!important;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0!important;margin:0!important;grid-template-columns:none!important}
 html.look-new body .rv-car .rv3-grid:not(#z)::-webkit-scrollbar{display:none}
-html.look-new body .rv-car .rv3-card:not(#z){flex:0 0 calc(100% - 40px)!important;width:auto!important;max-width:none!important;scroll-snap-align:start;display:flex;flex-direction:column;gap:16px;padding:24px!important;border-radius:16px;background:var(--c-soft)!important;border:0!important;box-shadow:none!important;min-height:0!important;height:auto!important}
-html.look-new body .rv-car .rv3-card blockquote:not(#z){margin:0!important;max-height:none!important;overflow:visible!important;-webkit-line-clamp:unset!important;display:block!important;font-style:normal!important}
-html.look-new body .rv-car .rv-pull:not(#z){display:block;font-size:var(--t-title2);font-weight:650;line-height:1.2;letter-spacing:-.005em;color:var(--c-ink)}
-html.look-new body .rv-car .rv-rest:not(#z){display:block;margin-top:12px;font-size:var(--t-body);line-height:1.5;color:var(--c-grey)}
-html.look-new body .rv-car .rv3-foot:not(#z){margin-top:auto}
-html.look-new body .rv-car .rv3-av:not(#z){display:none!important}
-html.look-new body .rv-car .rv3-who strong:not(#z){display:block;font-size:var(--t-body);font-weight:600;color:var(--c-ink)}
-html.look-new body .rv-car .rv3-who :is(.rv3-title,.rv3-co):not(#z){display:block;font-size:var(--t-small);color:var(--c-grey);letter-spacing:.005em}
-html.look-new body .rv-car .rv3-more:not(#z),html.look-new body .rv-car .rv3-top:empty:not(#z){display:none!important}
+html.look-new body .rv-car .rv3-card:not(#z){flex:0 0 calc(100% - 40px)!important;width:auto!important;max-width:none!important;scroll-snap-align:start}
 html.look-new body .rv-ctrl:not(#z){display:flex;align-items:center;justify-content:center;gap:8px;margin-top:20px}
 html.look-new body .rv-ctrl[hidden]:not(#z){display:none}
 html.look-new body .rv-arrow:not(#z),html.look-new body .rv-pause:not(#z){width:44px;height:44px;border-radius:50%;border:1px solid var(--c-line);background:#fff;color:var(--c-ink);font-size:var(--t-title2);line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
@@ -318,9 +310,6 @@ html.look-new body .svl-list:not(#z):not(#y){display:block!important;width:100%!
 html.look-new body .svl-list li:not(#z):not(#y){display:block!important;width:100%!important}
 html.look-new body .svl-row:not(#z):not(#y){width:100%!important;box-sizing:border-box}
 html.look-new body footer.ft4 .ft4-links a:not(#z):not(#y){font-size:var(--t-small)!important;font-weight:400!important;letter-spacing:.005em!important;line-height:1.45!important}
-html.look-new body .rv-car :is(.rv3-av,.rvx-av):not(#z):not(#y){display:none!important}
-html.look-new body .rv-car:not(#z)::before,html.look-new body .rv-car:not(#z)::after{content:none!important;display:none!important}
-html.look-new body .home-words .hx-words-h:not(#z):not(#y){font-size:var(--t-title1)!important;font-weight:700!important;line-height:1.1!important;letter-spacing:-.01em!important;color:var(--c-ink)!important}
 html.look-new body main section.hero-v3 .h3-pic img:not(#z):not(#y){inset:auto 0 0 0!important;top:auto!important;bottom:0!important;left:0!important;right:0!important;transform:none!important;translate:none!important;aspect-ratio:auto!important;max-height:none!important;margin:0!important}
 /* home hero on phones: the photo's phone crop (assets/home/hero-*-phone.webp) is exactly the framing of the rule above
    (122% box, 44% 100%), cut from the original at full resolution, so it fills the hero anchored at the bottom */
