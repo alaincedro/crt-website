@@ -20,6 +20,10 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
   - To change a post's design, edit its template (and `site.js`, which draws the full work/offer page in the browser).
 - **Styles:** `docs/site.min.css` (one file for all pages; 314 KB / 58 KB gzip after the 2026-12-08 clean-up: dead selectors removed, duplicate rules merged).
   - `<html class="look-new">` turns on the current look (the old look and its `?look=old` switch were removed 2026-12-08).
+  - **Final design (locked 2026-12-09, `planning/FINAL-PLAN.md`; frozen 30 days after release: reopen only for a bug, click-count numbers or new work).** The last block of site.min.css ("Final plan") holds it: home hero `.hero-v3`, `.how3`, services list `.svl`, reviews carousel `.rv-car`, footer `.ft4`, case opening `section.cs3-hero.cv`, /work/ chips.
+  - **Type system:** only 7 sizes: `var(--t-display|title1|title2|lead|body|small|label)` (fluid 390→1440 px). The deploy fails on any other font-size in site.min.css (`type_check` in build_posts.py). Min 15 px readable text; 12 px only for caps labels. Weights 400 / 600–650 / 700.
+  - **Colour:** deep navy `#19213e` text, brand navy `#26335f`, magenta `#d4195a` for buttons and links only, grey `#5b6478`, light grey `#f5f5f7`. No gold in the interface (logo only), no coloured words in headlines.
+  - **Footer** is the same on every page (`<footer class="footer ft ft4">`, closing line + 4 columns); no separate navy "Tell us what you’re making" box, no floating Chat/Call/Book bar.
 - **Behaviour:** `docs/site.js` (~3,250 lines, every page): menu, booking/enquiry form → Supabase `leads` + WhatsApp, prices, offers, case studies, analytics (GA4 `G-J6F328BM6H`, Meta Pixel, Cloudflare), cookie banner, CMS layer.
 - **CMS = runtime overlay, not a generator.** `/admin` (Supabase-backed) saves to table `site_content`. `site.js` fetches it in the browser and patches the static HTML:
   - `page_edits` — text/img/link swaps matched by **page path + exact original text/src/href**. If you change a page's wording, image path or URL, the matching admin edit silently stops applying.
@@ -46,7 +50,7 @@ Static site for CRT Media Agency (Kigali): photography, video, branding, social 
 - Every indexable page: unique `<title>`, meta description, canonical, OG tags, JSON-LD (`ProfessionalService` + `BreadcrumbList`; work pages `CreativeWork`).
 - New or removed page → update `docs/sitemap.xml`, the menu/footer links, and leave a redirect stub for removed URLs.
 - Images: WebP, sized variants (`-600`, `-800`), `alt` on every image, `loading="lazy"` below the fold. Big media lives on Supabase Storage.
-- Brand: navy `#26335f`, magenta, gold (from the logo). Copy style: short, plain, no promise lines.
+- Brand: navy `#26335f` / deep navy `#19213e`, magenta (buttons and links). Gold stays in the logo only. Copy style: short, plain, no promise lines.
 
 ## Commands
 - Build posts: `python3 tools/build_posts.py` (add `--offline` to use docs/data/case-studies.json only). Never run `--images` into `docs/`: the photo copies are made at deploy, not committed.

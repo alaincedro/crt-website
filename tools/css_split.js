@@ -71,8 +71,12 @@ async function preloadCovers(browser, port, rels){
       try{
         await pg.goto(`http://127.0.0.1:${port}/${rel.replace(/index\.html$/, '')}`, {waitUntil: 'load', timeout: 45000});
         await pg.waitForTimeout(600);
+        // offer pages: the whole page as site.js draws it from /admin (with its data-drawn signature), so it shows at once
+        const om = await pg.evaluate(() => { const m = document.querySelector('main[data-offer-page][data-drawn]'); return m ? m.outerHTML : ''; });
+        const ms = html.indexOf('<main id="main" data-offer-page'), me = ms < 0 ? -1 : html.indexOf('</main>', ms);
+        if(om && ms > 0 && me > ms && !/[?&]o=/.test(rel)){ html = html.slice(0, ms) + om + html.slice(me + '</main>'.length); fs.writeFileSync(f, html); laid++; }
         // the hero as site.js lays it out (cover template): saved into the page, so it shows before the script runs
-        const sec = await pg.evaluate(() => { const s = document.querySelector('main>section.cv:not(.cs3-hero):not(.hero-home)'); return s && s === document.querySelector('main>section') ? s.outerHTML : ''; });
+        const sec = om ? '' : await pg.evaluate(() => { const s = document.querySelector('main>section.cv:not(.cs3-hero):not(.hero-home)'); return s && s === document.querySelector('main>section') ? s.outerHTML : ''; });
         const mi = html.indexOf('<main'), m = mi < 0 ? null : html.slice(mi).match(/<section class="([^"]*)"[^>]*>/);
         const st = m ? mi + m.index : -1, en = st < 0 ? -1 : html.indexOf('</section>', st);
         if(sec && m && st > 0 && en > st && !/\bcv\b/.test(m[1]) && /\b(page-hero|landing-hero|sv-hero|ab2-hero|st-head|legal-hero|op-hero)\b/.test(m[1])

@@ -51,7 +51,9 @@ function crtDefer(html, keep){
     return a + attrs.replace(/\ssrc="([^"]*)"/, ` src="${CRT_BLANK}" data-dsrc="$1"`).replace(/\ssrcset="/, ' data-dsrcset="') + '>';
   });
 }
-const CRT_COVER_SIZES = '(max-width: 760px) 266px, 50vw';
+// Works that stay published (own page, linked from their service page) but are not cards on /work/ (2026-12-09)
+const CRT_OFF_GRID = new Set(['work-crt-rw']);
+const CRT_COVER_SIZES = '(max-width: 760px) 266px, 50vw', CRT_CASE_COVER_SIZES = '(max-width: 760px) 266px, 100vw';
 function crtDsrc(img){ return img.getAttribute('data-dsrc') || img.getAttribute('src') || ''; }
 (function(){
   const show = img => { if(!img.dataset.dsrc) return; if(img.dataset.dsrcset) img.srcset = img.dataset.dsrcset; img.src = img.dataset.dsrc; img.removeAttribute('data-dsrc'); img.removeAttribute('data-dsrcset'); };
@@ -249,13 +251,19 @@ window.crtCMS = (function(){
       `<p class="op-save"><span>You save <b>${esc(fmt(save) + per)}</b></span><em>${pct}% off</em></p></div>`
       : `<p class="op-price">${o.price && o.price_label ? `<small>${esc(o.price_label)}</small>` : ''}<strong>${esc(priceTxt)}</strong></p>`;
     const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
-    main.innerHTML =
+    const opHTML =
       // 1 · hero (the site's cover): name, one line, the price, the two buttons, the photo
       `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(heroSS)}" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" ${A} data-track="lp_whatsapp">Chat on WhatsApp</a><a class="ts-ghost" href="${B}" data-track="lp_primary_cta">Book</a></div></div></section>` +
       // 2 · the deal: everything included on the left, the price card on the right, in view while you read
       `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
       `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" ${A} data-track="end_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${B}" data-track="end_book">Book</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
-    if(window.crtCoverTemplate) window.crtCoverTemplate(main.querySelector('main>section.op-hero'));   // redrawn after the cover layout ran: apply it again
+    // the deploy saves the drawn page (tools/css_split.js) with this signature: when the offer hasn't changed since,
+    // the page is already right and isn't drawn again (no second paint, no layout jump)
+    let sig = 5381; for(let i = 0; i < opHTML.length; i++) sig = (sig * 33 + opHTML.charCodeAt(i)) >>> 0;
+    if(main.dataset.drawn !== String(sig)){
+      main.innerHTML = opHTML; main.dataset.drawn = String(sig);
+      if(window.crtCoverTemplate) window.crtCoverTemplate(main.querySelector('main>section.op-hero'));   // redrawn after the cover layout ran: apply it again
+    }
     document.querySelectorAll('.site-header .header-book').forEach(a => { a.href = url(book); });
     const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
     document.querySelectorAll('.mobile-booking').forEach(el => { el.hidden = false; const a = el.querySelector('a'); if(a) a.href = url(book); });
@@ -385,14 +393,15 @@ window.crtCMS = (function(){
       const inp = el.querySelector('[data-cms-date]'), out = el.querySelector('.cms-date-out');
       const run = () => { const v = inp.value; el.classList.remove('is-free', 'is-limited', 'is-booked'); if(!v){ out.textContent = ''; return; } const st = state(v, svcOf()); el.classList.add(say[st][0]); out.innerHTML = '<i aria-hidden="true"></i><span><b>' + esc(nice(v)) + say[st][1] + '</b> ' + say[st][2] + '</span>';
         const f = document.querySelector('[data-book-form] [name="date"]'); if(f && el.closest('[data-book]') && (!f.value || f.dataset.cmsSet || /^\d{4}-\d\d-\d\d$/.test(f.value))){ f.dataset.cmsSet = 1; f.value = new Date(v + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'}); }
-        const b = el.parentElement.querySelector('.bk-end-cta .btn[href*="book"]'); if(b){ const u = new URL(b.href, location.href); u.searchParams.set('date', v); b.href = u.href; } };
+        const b = el.parentElement.querySelector('.bk-end-cta .btn[href*="book"], .ft4-cta-a a[href*="book"]'); if(b){ const u = new URL(b.href, location.href); u.searchParams.set('date', v); b.href = u.href; } };
       inp.addEventListener('change', run); inp.addEventListener('input', run);
       document.addEventListener('change', e => { if(e.target.name === 'bk-s') run(); });
       const q = new URLSearchParams(location.search).get('date'); if(q && /^\d{4}-\d\d-\d\d$/.test(q)){ inp.value = q; run(); setTimeout(run, 0); window.addEventListener('load', run); }
     };
     const f = document.querySelector('[data-book-form] [name="date"]');
     if(f && !document.querySelector('[data-book] .cms-date')) f.closest('.field').insertAdjacentHTML('beforebegin', box('cms-date-book', 'Check your date'));
-    document.querySelectorAll('.bk-end .bk-end-cta').forEach(c => { if(!/weddings|events/.test((c.querySelector('.btn[href*="book"]') || {}).href || '') || c.parentElement.querySelector('.cms-date')) return; c.insertAdjacentHTML('beforebegin', box('cms-date-end', 'Is your date free?')); });
+    // Weddings and Events pages: "Is your date free?" sits in the footer's call to action (2026-12-09; it was in the closing box)
+    document.querySelectorAll('footer .ft4-cta-a').forEach(c => { if(!/^\/(weddings|events)\//.test(location.pathname.replace(/index\.html$/, '')) || c.parentElement.querySelector('.cms-date')) return; c.insertAdjacentHTML('beforebegin', box('cms-date-end', 'Is your date free?')); });
     document.querySelectorAll('.cms-date').forEach(wire);
   }
 
@@ -426,15 +435,16 @@ window.crtCMS = (function(){
     const S = sec._cmsHero || (sec._cmsHero = {i: 0, timer: 0, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, hold: false});
     clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
     const draw = c => {
-      if(h1 && c.title) h1.innerHTML = esc(c.title) + (c.title_sub ? ` <span class="h1-for">${esc(c.title_sub)}</span>` : '');
-      if(lead){ lead.innerHTML = esc(c.lead || '').replace(/\*([^*]+)\*/g, '<span class="hl-gold">$1</span>'); lead.hidden = !c.lead; }   // *words* = gold
-      if(btn && c.cta){ btn.textContent = c.cta; if(c.cta_link) btn.href = url(c.cta_link); }
+      // 2026-12-09 final plan: the hero is one photo, one headline and one line. Admin text shows as plain words (no
+      // second headline line, no coloured *words*); the buttons stay WhatsApp + "See the work".
+      if(h1 && c.title) h1.textContent = String(c.title).replace(/\*/g, '').trim();
+      if(lead && c.lead){ lead.textContent = String(c.lead).replace(/\*/g, '').trim(); lead.hidden = false; }
       if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image;
         // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
         const S0 = S.orig || (S.orig = {src: img.getAttribute('src'), srcset: img.getAttribute('srcset')}), pth = u => { try{ return new URL(u, location.href).pathname; }catch(e){ return u; } };
         if(pth(url(c.image)) === pth(S0.src)){ if(S0.srcset) img.setAttribute('srcset', S0.srcset); img.src = S0.src; }
-        else { if(img.parentElement && img.parentElement.tagName === 'PICTURE') img.parentElement.querySelectorAll('source').forEach(x => x.remove());   // the phone-only copy belongs to the page's own photo
-          img.removeAttribute('srcset'); img.src = url(c.image); }
+        else { if(img.parentElement && img.parentElement.tagName === 'PICTURE'){ img.parentElement.querySelectorAll('source').forEach(x => x.remove()); img.parentElement.classList.remove('h3-crop'); }   // the phone crop belongs to the page's own photo
+          img.removeAttribute('srcset'); const z = crtSized(c.image); if(z){ img.srcset = z.md + ' 1400w, ' + url(c.image) + ' 2000w'; img.sizes = '100vw'; } img.src = url(c.image); }
         img.alt = c.image_alt || img.alt || ''; }
       sec.setAttribute('data-cms', c.id || '');
       sec.querySelectorAll('.cms-hero-dot').forEach((d, i) => { const now = i === S.i; d.classList.remove('is-on'); if(now){ d.style.setProperty('--hero-ms', ms() + 'ms'); void d.offsetWidth; d.classList.add('is-on'); } d.setAttribute('aria-current', now ? 'true' : 'false'); });   // restarts the line's fill
@@ -933,6 +943,9 @@ document.addEventListener('click', e => {
   // Bottom action bar on every page: "Chat on WhatsApp" + the page's main action.
   // Replaces the old floating WA circle and phone-only enquiry button.
   (function(){
+    // 2026-12-09 final plan: no floating Chat/Call/Book bar on any page (one action at a time: the header and the
+    // page's own buttons). The old floating buttons in the HTML are removed too. The code below stays for reference.
+    document.querySelectorAll('.whatsapp-float,.mobile-booking').forEach(el => el.remove()); return;
     if(document.querySelector('[data-builder],[data-book]')){ document.querySelectorAll('.whatsapp-float,.mobile-booking').forEach(el => el.remove()); return; } // the builder has its own summary bar with the booking action
     const oldMain = document.querySelector('.mobile-booking a');
     const oldWa = document.querySelector('.whatsapp-float');
@@ -1272,7 +1285,7 @@ document.addEventListener('click', e => {
       const src = img.getAttribute('src') || '', z = crtSized(src), loc = /^(\.\.)?\/?assets\/.+\.webp$/.test(src.replace(/^\.\.\//, '/')) && !/-\d{3,4}\.webp$/.test(src);
       if(!img.getAttribute('srcset')){ if(z) img.srcset = z.sm + ' 800w, ' + (z.md ? z.md + ' 1400w, ' : '') + src + ' 2000w'; else if(loc) img.srcset = src.replace(/\.webp$/, '-800.webp') + ' 800w, ' + src + ' 1600w'; }
       // phones take the 800 px copy (sharp at 2x; the 1400 px one cost a second of LCP); same value as the deploy's preload
-      if(img.getAttribute('srcset')) img.sizes = CRT_COVER_SIZES;
+      if(img.getAttribute('srcset')) img.sizes = sec.classList.contains('cs3-hero') ? CRT_CASE_COVER_SIZES : CRT_COVER_SIZES;   // case covers run full width
       pic.appendChild(img); }
     sec.textContent = ''; sec.appendChild(text); if(img) sec.appendChild(pic);
     sec.classList.add('cv'); if(!img) sec.classList.add('cv-nopic');
@@ -1324,6 +1337,7 @@ document.addEventListener('click', e => {
     const nav = document.createElement('nav'); nav.className = 'crumbs'; nav.setAttribute('aria-label', 'Breadcrumb');
     nav.innerHTML = '<ol>' + trail.map(([n, h], i)=> '<li>' + (h && i < trail.length - 1 ? `<a href="${u(h)}">${n.replace(/&/g,'&amp;')}</a>` : `<span aria-current="page">${n.replace(/&/g,'&amp;')}</span>`) + '</li>').join('') + '</ol>';
     const top = f.querySelector('.footer-top'), logo = top && top.querySelector('.footer-logo');
+    if(f.classList.contains('ft4')) return;   // 2026-12-09 footer: no breadcrumb row (the JSON-LD breadcrumbs stay)
     if(f.classList.contains('ft')){ nav.querySelector('ol').insertAdjacentHTML('afterbegin', `<li><a href="${u('/')}">CRT</a></li>`); f.prepend(nav); }   // v23 footer: CRT › section › page, on top
     else if(logo){
       if(!logo.closest('a')){ const home = document.createElement('a'); home.href = u('/'); home.className = 'footer-home'; home.setAttribute('aria-label', 'CRT Media Agency home'); logo.replaceWith(home); home.appendChild(logo); }
@@ -1656,8 +1670,8 @@ document.addEventListener('click', e => {
       const off = c.category === 'photoshoots' ? ['Book a photoshoot', '', 'custom', ''] : c.category === 'weddings' ? OFFER.weddings : c.category === 'events' && !['branding', 'graphic-design'].includes(sv[0]) ? OFFER.events : OFFER[sv[0]] || OFFER.photography;
       const bookUrl = u('/book/') + '?s=' + off[2] + (off[3] ? '&p=' + off[3] : '');
       const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p>${off[1] ? `<p class="cs3-card-p">${esc(off[1])}</p>` : ''}
-        <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${esc(bookUrl)}" data-track="case_card_book">Book</a>
-        <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">Or book a free 20-minute call ›</a></aside>`;
+        <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
+        <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">or book a 20-minute call <span aria-hidden="true">›</span></a></aside>`;   // one action per decision (2026-12-09): no separate Book button
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       const keepImg = main.querySelector('.cs3-static .cv-pic img');   // the cover written into the page: reused, so it isn't fetched and painted twice
@@ -2065,16 +2079,18 @@ window.workTypes = function(services, industries, group, kicker){
         e.sections = (Array.isArray(e.sections) ? e.sections : []).map(k => k === old ? x.category : k); });
       let changed = false;
       if(live){
-        const slugOf = a => a.dataset.slug || crtKeySlug((((a.getAttribute('href') || '').match(/(work-[\w-]+)\/index\.html|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || ''));
+        const slugOf = a => a.dataset.slug || crtKeySlug((((a.getAttribute('href') || '').match(/(work-[\w-]+)\/(?:index\.html)?(?:$|[?#])|[?&]s=([\w-]+)/) || []).slice(1).find(Boolean) || ''));
         const have = new Set();
         all.querySelectorAll('.wk-card').forEach(a => {
-          const sl = slugOf(a), e = live[sl]; have.add(sl); if(!e) return;
+          const sl = slugOf(a), e = live[sl]; have.add(sl);
+          if(CRT_OFF_GRID.has(sl)){ a.remove(); changed = true; return; }
+          if(!e) return;
           if(e.deleted || e.published === false){ a.remove(); changed = true; return; }
           if(Array.isArray(e.services) && e.services.length){ a.dataset.d = e.services.filter(okId).join(' '); changed = true; }
           if(Array.isArray(e.industries)){ a.dataset.s = e.industries.filter(okId).join(' '); changed = true; }
         });
         Object.keys(live).sort((x, y) => (live[x].order ?? 999) - (live[y].order ?? 999)).forEach(sl => {
-          const e = live[sl]; if(!e || e.v !== 2 || e.deleted || e.published === false || have.has(sl) || !e.title) return;
+          const e = live[sl]; if(!e || e.v !== 2 || e.deleted || e.published === false || have.has(sl) || !e.title || CRT_OFF_GRID.has(sl)) return;
           if(!safe((e.card && e.card.url) || (e.cover && e.cover.url) || ((e.photos || [])[0] || {}).url || '')) return;
           const grid = document.querySelector('#wk-' + (e.category || 'business') + ' .wk-grid') || document.querySelector('.wk-all .wk-grid'); if(!grid) return;
           const im = safe((e.card && e.card.url) || (e.cover && e.cover.url) || ((e.photos || [])[0] || {}).url || '');
@@ -2902,36 +2918,69 @@ window.crtCMS.after(function(){
   if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
-// v18 Reviews: cards stay one size; a long review gets "Read the full review", which opens it in place.
+// v27 Reviews carousel (final plan 2026-12-09): 2 cards in view on desktop, 1 on phones with the next one peeking.
+// Swipe, arrows, dots and a pause button. Each card opens with its strongest line (the first sentence, or its first
+// clause when the sentence is long) in a larger size; the words stay exactly as written, with a full stop added
+// where one is missing. It moves on by itself every 8 s while on screen, pauses on hover, touch or focus, stops for
+// good after the visitor's first interaction, and never moves with reduced motion (WCAG 2.2.2).
 (function(){
-  const list = document.querySelector('[data-testimonials-list]'); if(!list) return;
-  function fit(){
-    list.querySelectorAll('.rv3-card blockquote').forEach(q => {
-      const card = q.closest('.rv3-card'); if(card.classList.contains('is-open')) return;
-      let b = card.querySelector('.rv3-more');
-      const over = q.scrollHeight - q.clientHeight > 2;
-      if(over && !b){ b = document.createElement('button'); b.type = 'button'; b.className = 'rv3-more'; b.textContent = 'Read more';
-        b.addEventListener('click', () => { card.classList.add('is-open'); b.remove(); }); q.after(b); }
-      else if(!over && b) b.remove();
-    });
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const escH = x => String(x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  function split(q){
+    if(q.dataset.rvSplit) return; q.dataset.rvSplit = '1';
+    let t = q.textContent.replace(/\s+/g, ' ').trim().replace(/^[“"]\s*/, '').replace(/\s*[”"]$/, '');
+    if(/[\w)]$/.test(t)) t += '.';
+    const m = t.match(/^(.+?[.!?])(\s+.*)?$/); let pull = m ? m[1] : t, rest = m && m[2] ? m[2].trim() : '';
+    const w = pull.split(' ');
+    if(w.length > 20){ const k = w.findIndex((x, i) => i >= 6 && i < w.length - 4 && /,$/.test(x)); if(k > 0){ rest = (w.slice(k + 1).join(' ') + (rest ? ' ' + rest : '')).trim(); pull = w.slice(0, k + 1).join(' '); } }
+    q.innerHTML = rest ? `<span class="rv-pull">“${escH(pull)}</span> <span class="rv-rest">${escH(rest)}”</span>` : `<span class="rv-pull">“${escH(pull)}”</span>`;
   }
-  // v26 one compact row (Airbnb / Google review strips): who the reviews come from, and arrows when the row scrolls.
-  const sec = list.closest('[data-testimonials]'), sum = sec && sec.querySelector('[data-rv-sum]'), nav = sec && sec.querySelector('[data-rv-nav]');
-  function bar(){
-    const cards = list.querySelectorAll('.rv3-card');
-    if(sum){
-      const cos = [...new Set([...cards].map(c => (c.querySelector('.rv3-co') || {}).textContent).filter(Boolean))];
-      const n = cards.length, all = cos.length > 4 ? cos.slice(0, 3).join(', ') + ' and more' : cos.length > 1 ? cos.slice(0, -1).join(', ') + ' and ' + cos[cos.length - 1] : cos.join('');
-      sum.textContent = n ? n + (n === 1 ? ' review' : ' reviews') + (all ? ' from ' + all : '') : ''; sum.hidden = !n;
+  document.querySelectorAll('[data-testimonials]').forEach(sec => {
+    const list = sec.querySelector('[data-testimonials-list]'); if(!list) return;
+    sec.classList.add('rv-car');
+    const ctrl = document.createElement('div'); ctrl.className = 'rv-ctrl';
+    ctrl.innerHTML = '<button type="button" class="rv-arrow" data-rv-go="-1" aria-label="Previous reviews">‹</button><div class="rv-dots"></div><button type="button" class="rv-arrow" data-rv-go="1" aria-label="Next reviews">›</button><button type="button" class="rv-pause" aria-pressed="false"><span class="sr-only">Pause the reviews</span></button>';
+    list.after(ctrl);
+    const oldNav = sec.querySelector('[data-rv-nav]'); if(oldNav) oldNav.remove();   // the arrows live under the cards now
+    const dots = ctrl.querySelector('.rv-dots'), pauseB = ctrl.querySelector('.rv-pause');
+    let auto = !RM, hold = false, seen = false, timer = 0, page = 0;
+    const cards = () => [...list.querySelectorAll('.rv3-card')];
+    const per = () => matchMedia('(min-width: 900px)').matches ? 2 : 1;
+    const pages = () => Math.max(1, Math.ceil(cards().length / per()));
+    function go(p, smooth){
+      const n = pages(); page = (p + n) % n; const c = cards()[page * per()]; if(!c) return;
+      list.scrollTo({left: c.offsetLeft - list.firstElementChild.offsetLeft, behavior: smooth && !RM ? 'smooth' : 'auto'}); paint();
     }
-    if(nav) nav.hidden = list.scrollWidth - list.clientWidth < 4;
-  }
-  if(nav) nav.addEventListener('click', e => { const b = e.target.closest('[data-rv-step]'); if(!b) return;
-    const c = list.querySelector('.rv3-card'), w = c ? c.offsetWidth + 12 : list.clientWidth;
-    list.scrollBy({left: +b.dataset.rvStep * w, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); });
-  new MutationObserver(() => requestAnimationFrame(() => { fit(); bar(); })).observe(list, {childList: true});
-  window.addEventListener('resize', () => requestAnimationFrame(() => { fit(); bar(); }));
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else fit();
+    function paint(){
+      const n = pages();
+      if(dots.children.length !== n){ dots.innerHTML = Array.from({length: n}, (_, i) => `<button type="button" class="rv-dot" data-rv-dot="${i}" aria-label="Show reviews ${i + 1} of ${n}"></button>`).join(''); }
+      [...dots.children].forEach((d, i) => d.setAttribute('aria-current', i === page ? 'true' : 'false'));
+      ctrl.hidden = n < 2;
+      pauseB.hidden = RM; pauseB.setAttribute('aria-pressed', String(!auto)); pauseB.firstChild.textContent = auto ? 'Pause the reviews' : 'Play the reviews'; pauseB.classList.toggle('is-paused', !auto);
+    }
+    function arm(){ clearTimeout(timer); if(auto && !hold && seen && pages() > 1) timer = setTimeout(() => { if(!document.hidden) go(page + 1, true); arm(); }, 8000); }
+    const stop = () => { auto = false; clearTimeout(timer); paint(); };
+    ctrl.addEventListener('click', e => {
+      const a = e.target.closest('[data-rv-go]'), d = e.target.closest('[data-rv-dot]'), p = e.target.closest('.rv-pause');
+      if(p){ auto = !auto; paint(); arm(); return; }   // the button is the visitor's own play/pause switch
+      if(a){ stop(); go(page + +a.dataset.rvGo, true); }
+      if(d){ stop(); go(+d.dataset.rvDot, true); }
+    });
+    list.addEventListener('pointerdown', stop); list.addEventListener('wheel', e => { if(Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, {passive: true});
+    list.addEventListener('keydown', stop);
+    sec.addEventListener('mouseenter', () => { hold = true; clearTimeout(timer); }); sec.addEventListener('mouseleave', () => { hold = false; arm(); });
+    sec.addEventListener('touchstart', () => { hold = true; clearTimeout(timer); }, {passive: true}); sec.addEventListener('touchend', () => { hold = false; arm(); }, {passive: true});
+    sec.addEventListener('focusin', () => { hold = true; clearTimeout(timer); }); sec.addEventListener('focusout', () => { hold = false; arm(); });
+    let sT; list.addEventListener('scroll', () => { clearTimeout(sT); sT = setTimeout(() => { const cs = cards(), x = list.scrollLeft; let best = 0;
+      cs.forEach((c, i) => { if(Math.abs(c.offsetLeft - list.firstElementChild.offsetLeft - x) < Math.abs(cs[best].offsetLeft - list.firstElementChild.offsetLeft - x)) best = i; });
+      page = Math.min(pages() - 1, Math.round(best / per())); paint(); }, 80); }, {passive: true});
+    if('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => { seen = e.isIntersecting; if(seen) arm(); else clearTimeout(timer); }), {threshold: 0.4}).observe(sec);
+    else { seen = true; arm(); }
+    const prep = () => { list.querySelectorAll('.rv3-card blockquote').forEach(split); list.querySelectorAll('.rv3-more').forEach(b => b.remove()); page = 0; paint(); };
+    new MutationObserver(() => requestAnimationFrame(prep)).observe(list, {childList: true});   // reviews redrawn from /admin
+    window.addEventListener('resize', () => requestAnimationFrame(() => { paint(); go(page, false); }));
+    prep();
+  });
 })();
 
 // v24 Home showcase (2026-11-24): pick what you need, see the price, real work and clients' words together.
@@ -3338,5 +3387,12 @@ document.addEventListener('error', e => {
     a.innerHTML = '<span class="hw-dot" aria-hidden="true"></span><span class="hw-long">Chat on WhatsApp</span><span class="hw-short">WhatsApp</span>';
     const g = document.createElement('span'); g.className = 'header-acts';
     book.parentNode.insertBefore(g, book); g.append(a, book);
+  }
+  // Home (2026-12-09): one action at a time. While the hero (with its own WhatsApp button) is on screen, the header
+  // shows only the logo and the menu; its WhatsApp button fades in once the hero has scrolled out of view.
+  const hero = document.querySelector('main > .hero-home'), root = document.documentElement;
+  if(hero && 'IntersectionObserver' in window){
+    root.classList.add('hero-on');
+    new IntersectionObserver(es => es.forEach(e => root.classList.toggle('hero-on', e.isIntersecting)), {rootMargin: '-64px 0px 0px 0px'}).observe(hero);
   }
 })();
