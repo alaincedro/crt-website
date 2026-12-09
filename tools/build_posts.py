@@ -416,6 +416,9 @@ def build_work_grid(out, cases, pub):
     for g in GROUPS:
         keys = [k for k in pub if g in [cases[k].get('category')] + list(cases[k].get('sections') or [])]
         cards = ''.join(card_html(k, cases[k], existing) for k in keys)
+        cards = re.sub(r'(<img\b[^>]*?)\s(?:loading|fetchpriority)="[^"]*"', r'\1', cards)   # start clean (attributes piled up on rebuilds)
+        while re.search(r'<img\b[^>]*\s(?:loading|fetchpriority)="', cards):
+            cards = re.sub(r'(<img\b[^>]*?)\s(?:loading|fetchpriority)="[^"]*"', r'\1', cards)
         cards = re.sub(r'<img(?![^>]*\bloading=)', '<img loading="lazy"', cards)   # every card waits until it is near the screen…
         cards = re.sub(r'sizes="[^"]*"', 'sizes="(max-width: 760px) 50vw, (max-width: 1200px) 33vw, 25vw"', cards)
         if first and cards:   # …except the first row (2 on phones, 4 on desktop); the very first card loads first
@@ -722,6 +725,115 @@ def apply_fixes(out, content):
     return n
 
 
+def busiest_box(im, ratio):
+    """Crop box of the given width:height ratio, placed where the picture has the most detail (edge energy),
+    so a share image keeps the people or product rather than sky or foliage. Ties go to the upper part."""
+    from PIL import ImageFilter, ImageOps
+    w, h = im.size
+    small = ImageOps.grayscale(im).resize((max(1, w // 8), max(1, h // 8))).filter(ImageFilter.FIND_EDGES)
+    sw, sh = small.size
+    px = small.load()
+    if w / h > ratio:   # too wide: slide horizontally
+        cw = round(h * ratio); scw = max(1, round(cw / 8))
+        cols = [sum(px[x, y] for y in range(sh)) for x in range(sw)]
+        best = max(range(0, max(1, sw - scw + 1)), key=lambda i: (sum(cols[i:i + scw]), -abs(i - (sw - scw) / 2)))
+        left = min(w - cw, best * 8)
+        return (left, 0, left + cw, h)
+    ch = round(w / ratio); sch = max(1, round(ch / 8))
+    rows = [sum(px[x, y] for x in range(sw)) for y in range(sh)]
+    best = max(range(0, max(1, sh - sch + 1)), key=lambda i: (sum(rows[i:i + sch]), -i))
+    top = min(h - ch, best * 8)
+    return (0, top, w, top + ch)
+
+
+def og_images(out, content=None):
+    """Share images (WhatsApp, LinkedIn, Facebook previews) must be 1200x630. At deploy, every page whose share
+    image isn't about 1.9:1 gets a 1200x630 crop (kept in the image cache, so each is made once), and the page's
+    share tags say the real size and carry an alt text. Only with --images (it needs Pillow and the cache)."""
+    cache = IMG_OPTS.get('cache')
+    if not cache:
+        return 0
+    try:
+        from PIL import Image
+    except ImportError:
+        return 0
+    import hashlib, io
+    os.makedirs(os.path.join(cache, 'og'), exist_ok=True)
+    os.makedirs(os.path.join(out, 'assets', 'og', 'p'), exist_ok=True)
+    made, src_cache = 0, {}
+    items = (content or {}).get('cms_seo') or {}
+    items = items.get('items', items) if isinstance(items, dict) else items
+    seo_img = {x.get('path'): x.get('image') for x in items or [] if isinstance(x, dict) and x.get('image')}
+
+    def load(u):
+        if u in src_cache:
+            return src_cache[u]
+        im = None
+        try:
+            if u.startswith(SITE + '/'):
+                lp = os.path.join(out, u[len(SITE) + 1:].split('?')[0])
+                if os.path.exists(lp):
+                    im = Image.open(lp); im.load()
+            elif u.startswith('https://') and '/storage/v1/object/public/' in u:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'crt-build'}), timeout=60) as r:
+                    im = Image.open(io.BytesIO(r.read())); im.load()
+        except Exception as e:
+            print(f'build_posts: share image not read ({e}): {u}', file=sys.stderr)
+        src_cache[u] = im
+        return im
+
+    for root, dirs, files in os.walk(out):
+        dirs[:] = [d for d in dirs if d not in ('admin', 'img', 'assets', 'data', 'css', 'overlay', 'patch')]
+        if 'index.html' not in files:
+            continue
+        p = os.path.join(root, 'index.html')
+        h = rd(p)
+        if 'http-equiv="refresh"' in h:
+            continue
+        m = re.search(r'<meta property="og:image" content="([^"]+)">', h)
+        if not m:
+            continue
+        u = html.unescape(m.group(1))
+        path = '/' + os.path.relpath(root, out).replace(os.sep, '/').strip('.').strip('/') + '/'
+        path = '/' if path == '//' else path
+        if seo_img.get(path):   # the share image chosen in /admin → Pages (SEO), if any
+            u = seo_img[path] if seo_img[path].startswith('http') else SITE + seo_img[path]
+        im = load(u)
+        if im is None:
+            continue
+        w, hgt = im.size
+        new_u, nw, nh = u, w, hgt
+        if not (w >= 1200 and abs(w / hgt - 1200 / 630) < 0.06):
+            key = hashlib.sha1(u.encode()).hexdigest()[:16]
+            cp = os.path.join(cache, 'og', key + '.jpg')
+            if not os.path.exists(cp):
+                x = im.convert('RGB')
+                tr = 1200 / 630
+                x = x.crop(busiest_box(x, tr))   # the band with the most detail: faces, products, text
+                x = x.resize((1200, 630), Image.LANCZOS)
+                for q in (84, 76, 68):
+                    x.save(cp, 'JPEG', quality=q, optimize=True, progressive=True)
+                    if os.path.getsize(cp) <= 200 * 1024:
+                        break
+            rel = 'assets/og/p/' + key + '.jpg'
+            with open(cp, 'rb') as a, open(os.path.join(out, rel), 'wb') as b:
+                b.write(a.read())
+            new_u, nw, nh = f'{SITE}/{rel}', 1200, 630
+            made += 1
+        t = re.search(r'<title>([^<]*)</title>', h)
+        alt = (t.group(1).split(' | ')[0] if t else 'CRT Media Agency') + ' — CRT Media Agency, Kigali'
+        h = re.sub(r'(<meta property="og:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
+        h = re.sub(r'(<meta name="twitter:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
+        h = re.sub(r'<meta property="og:image:(?:width|height|alt)" content="[^"]*">', '', h)
+        h = re.sub(r'<meta name="twitter:image:alt" content="[^"]*">', '', h)
+        tags = (f'<meta property="og:image:width" content="{nw}"><meta property="og:image:height" content="{nh}">'
+                f'<meta property="og:image:alt" content="{alt}"><meta name="twitter:image:alt" content="{alt}">')
+        tag = f'<meta property="og:image" content="{esc(new_u)}">'
+        h = h.replace(tag, tag + tags, 1)
+        wr(p, h)
+    return made
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs'))
@@ -752,6 +864,9 @@ def main():
         print(f'build_posts: offers on: {", ".join(b) or "none"}; off (noindex): {", ".join(h) or "none"}; redirected: {", ".join(g) or "none"}')
     if SIZED:
         print(f'build_posts: {add_srcset(out)} more pictures on other pages use the smaller copies')
+    og = og_images(out, content)
+    if og:
+        print(f'build_posts: {og} share images cropped to 1200x630')
     return 0
 
 
