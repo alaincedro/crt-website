@@ -334,3 +334,7 @@ html.look-new body .svl-price:not(#z):not(#y){text-align:left!important;margin-t
 @media (min-width:900px){
  html.look-new body .svl-row:not(#z):not(#y){grid-template-columns:160px 1fr auto!important;min-height:152px;padding:16px!important}
  html.look-new body .svl-thumb:not(#z):not(#y){width:160px!important;height:120px!important}}
+/* WhatsApp buttons carry the WhatsApp icon (2026-12-09, replaces the dot) */
+html.look-new body :is(.btn,.header-wa) .wa-ico:not(#z){width:1.15em;height:1.15em;flex:none;margin:0;display:inline-block;vertical-align:-.2em}
+html.look-new body :is(.btn,.header-wa):has(.wa-ico):not(#z){display:inline-flex;align-items:center;justify-content:center;gap:8px!important}
+html.look-new body .header-wa .hw-dot:not(#z){display:none}
