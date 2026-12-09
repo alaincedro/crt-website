@@ -103,3 +103,33 @@ html.look-new body .consent .btn.small:not(#z){min-height:44px!important;padding
 }
 /* Case studies: the built-in cover shows at once; the page keeps its height until site.js has drawn the rest */
 html.js main[data-case3]:not(.is-drawn){min-height:200vh}
+/* Audit v5 (2026-12-09): hero 2 lines on phones, buttons in the top 3/4 of the screen; gold highlight in the hero line */
+html.look-new body main section.hero-home.hero-v2 .hl-gold{color:var(--crt-gold,#edb232)}
+@media (max-width:760px){
+html.look-new body main section.hero-home.hero-v2 .hm-grid:not(#z){min-height:min(66svh,560px)!important}
+html.look-new body main section.hero-home.hero-v2 .hm-copy:not(#z){padding-bottom:28px!important}
+html.look-new body main section.hero-home.hero-v2 h1:not(#z){font-size:40px!important;line-height:1.05!important}
+html.look-new body main section.hero-home.hero-v2 .lead:not(#z){margin-top:12px!important}
+html.look-new body main section.hero-home.hero-v2 .hm-actions:not(#z){margin-top:20px;gap:10px}
+html.look-new body main section.hero-home.hero-v2 .hm-actions .btn:not(.hm-ghost):not(#z){min-height:52px!important;padding:0 20px!important}
+html.look-new body main section.hero-home.hero-v2 .hm-actions .btn.hm-ghost:not(#z){min-height:48px!important;padding:0 18px!important;align-self:center}
+}
+/* Audit v5: one left edge (header, hero text and sections share var(--max)); card titles on the image edge;
+   section headings left; no lone last cards */
+@media (min-width:761px){html.look-new body .site-header:not(#z){padding-left:max(24px,calc((100% - var(--max,1180px))/2))!important;padding-right:max(24px,calc((100% - var(--max,1180px))/2))!important}
+html.look-new body main section.hero-home.hero-v2 .hm-copy:not(#z){margin-left:max(24px,calc((100% - var(--max,1180px))/2))!important}
+}
+/* Hero photo: the <picture> and its <source> take no room in the text row at any width */
+html.look-new body main section.hero-home.hero-v2 .hm-grid>picture.hm-pic:not(#z){display:contents}
+html.look-new body main section.hero-home.hero-v2 .hm-grid>picture.hm-pic>source:not(#z){display:none!important}
+html.look-new body main section.hero-home.hero-v2 .hm-grid:not(#z){column-gap:0!important}
+html.look-new body .wk-card .wk-body:not(#z){padding-left:0!important;padding-right:0!important}
+html.look-new body .feat-head:not(#z){display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;justify-content:space-between!important;text-align:left!important;gap:8px 16px;margin-left:0;margin-right:0}
+html.look-new body .feat-head h2:not(#z){margin:0!important;text-align:left!important}
+html body .home-wk:not(#z){grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media (max-width:1000px){html body .home-wk:not(#z){grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html body .home-wk .wk-card:nth-child(5):not(#z){display:block}
+@media (max-width:760px){html body #services .hw-row[data-hw-row] .hw-card:last-child:nth-child(odd):not(#z){grid-column:1/-1}
+html body #services .hw-row[data-hw-row] .hw-card:last-child:nth-child(odd) .hw-img:not(#z){aspect-ratio:16/9!important}}
+/* Audit v5: no one-word last lines in paragraphs and headings */
+html.look-new body main p,html.look-new body main h1,html.look-new body main h2,html.look-new body main h3{text-wrap:pretty}

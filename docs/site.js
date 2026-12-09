@@ -1,8 +1,14 @@
 // Image fallback: if a resized variant (e.g. -800) is missing, drop srcset so the full image loads.
 (function(){
-  function fix(img){ if(img && img.tagName === 'IMG' && img.getAttribute('srcset') && !img.dataset.srcsetFallback){ img.dataset.srcsetFallback = '1'; img.removeAttribute('srcset'); img.removeAttribute('sizes'); } }
+  function fix(img){
+    if(!img || img.tagName !== 'IMG' || img.dataset.srcsetFallback) return;
+    const pic = img.parentElement && img.parentElement.tagName === 'PICTURE' ? img.parentElement.querySelectorAll('source') : [];
+    if(!img.getAttribute('srcset') && !pic.length) return;
+    img.dataset.srcsetFallback = '1'; pic.forEach(x => x.remove()); img.removeAttribute('srcset'); img.removeAttribute('sizes');
+    if(pic.length || img.currentSrc !== img.src) img.src = img.getAttribute('src');   // load the plain file
+  }
   document.addEventListener('error', e => fix(e.target), true);
-  function scan(){ document.querySelectorAll('img[srcset]').forEach(i => { if(i.complete && i.naturalWidth === 0) fix(i); }); }
+  function scan(){ document.querySelectorAll('img[srcset], picture img').forEach(i => { if(i.complete && i.naturalWidth === 0) fix(i); }); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
   window.addEventListener('load', scan);
 })();
@@ -17,7 +23,7 @@ document.addEventListener('click', e => { const l = e.target.closest && e.target
 // Admin fixes in code (Alain, 2026-12-08): small corrections laid over the admin's saved content
 // (site_content cms_*). Each applies ONLY while the admin still holds the old value ("when"), so an edit made
 // later in /admin always wins. tools/build_posts.py reads this same list (between the markers) for built pages.
-const CRT_FIXES = /*FIXES*/[{"col": "seo", "match": {"path": "/"}, "when": {"title": "CRT Media Agency | Photography, Video & Branding in Kigali, Rwanda"}, "set": {"title": "CRT Media Agency | Photo, Video & Branding in Kigali"}}, {"col": "seo", "match": {"path": "/offers/"}, "when": {"title": "Offers and Prices: Business, Events & Weddings in Kigali | CRT Media Agency"}, "set": {"title": "Offers & Prices in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/print/"}, "when": {"title": "Print: business, event and wedding print in Kigali | CRT Media Agency"}, "set": {"title": "Print in Kigali: Banners, Roll-ups & More | CRT"}}, {"col": "seo", "match": {"path": "/weddings/"}, "when": {"title": "Wedding Photographer & Videographer in Kigali | CRT Media Agency"}, "set": {"title": "Wedding Photographer & Videographer in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/social-media-content/"}, "when": {"title": "Social Media Management & Content in Kigali | CRT Media Agency"}, "set": {"title": "Social Media Management in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/offer-monthly-content/"}, "when": {"title": "Monthly content plan | CRT Media Agency, Kigali"}, "set": {"title": "Monthly Content for Companies in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-wedding-early-booking/"}, "when": {"title": "Book early, save 30% | CRT Media Agency, Kigali"}, "set": {"title": "Book Your Wedding in December, Save 30% | CRT"}}, {"col": "offers", "match": {"id": "offer-wedding-early-booking"}, "when": {"title": "Book a wedding this december, save 30%"}, "set": {"title": "Book your wedding in December, save 30%", "hook": "Book any wedding package before 31 December and save 30%.", "end": "2026-12-31"}}, {"col": "offers", "match": {"id": "offer-monthly-content"}, "when": {"title": "Monthly content plan", "live": false}, "set": {"title": "Monthly content for companies", "badge": "For businesses", "hook": "Your brand posted every week, without hiring a content team.", "incl": ["Monthly content calendar", "12 Reels or short videos a month", "Captions, hashtags and a monthly report"], "page_incl": ["Monthly content calendar: Agreed with you before anything goes out.", "12 Reels or short videos: Three a week, filmed and edited by us.", "Captions and hashtags: Written for your customers.", "Monthly report: What worked, and next month’s plan."], "cta": "Chat about a plan", "spotlight": true, "bar": true, "live": true}}, {"col": "hero", "match": {"id": "default"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}, "first": true}, {"col": "hero", "match": {"id": "photos-videos-and-branding"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-5p07"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-d6m5"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "default"}, "when": {"image": "https://www.crt.rw/assets/work/cases/rwanda-mining-week/site-presswall.webp"}, "set": {"image": "/assets/work/cases/old-mutual/04.webp", "image_alt": "A speaker at Old Mutual’s year-end staff party, photographed by CRT"}}, {"col": "hero", "match": {"id": "default"}, "when": {"title": "Branding, Photos  & videos", "title_sub": "for events & businesses"}, "set": {"title": "Photos, video and branding", "title_sub": "for businesses and events."}}, {"col": "seo", "match": {"path": "/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795470525585-xqiac.webp"}, "set": {"image": "/assets/work/cases/old-mutual/04.webp"}}, {"col": "seo", "match": {"path": "/work/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795473630457-tti8h.webp"}, "set": {"image": "/assets/work/cases/sanlam-allianz-agents-day/01.webp"}}]/*END*/;
+const CRT_FIXES = /*FIXES*/[{"col": "seo", "match": {"path": "/"}, "when": {"title": "CRT Media Agency | Photography, Video & Branding in Kigali, Rwanda"}, "set": {"title": "CRT Media Agency | Photo, Video & Branding in Kigali"}}, {"col": "seo", "match": {"path": "/offers/"}, "when": {"title": "Offers and Prices: Business, Events & Weddings in Kigali | CRT Media Agency"}, "set": {"title": "Offers & Prices in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/print/"}, "when": {"title": "Print: business, event and wedding print in Kigali | CRT Media Agency"}, "set": {"title": "Print in Kigali: Banners, Roll-ups & More | CRT"}}, {"col": "seo", "match": {"path": "/weddings/"}, "when": {"title": "Wedding Photographer & Videographer in Kigali | CRT Media Agency"}, "set": {"title": "Wedding Photographer & Videographer in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/social-media-content/"}, "when": {"title": "Social Media Management & Content in Kigali | CRT Media Agency"}, "set": {"title": "Social Media Management in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/offer-monthly-content/"}, "when": {"title": "Monthly content plan | CRT Media Agency, Kigali"}, "set": {"title": "Monthly Content for Companies in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-wedding-early-booking/"}, "when": {"title": "Book early, save 30% | CRT Media Agency, Kigali"}, "set": {"title": "Book Your Wedding in December, Save 30% | CRT"}}, {"col": "offers", "match": {"id": "offer-wedding-early-booking"}, "when": {"title": "Book a wedding this december, save 30%"}, "set": {"title": "Book your wedding in December, save 30%", "hook": "Book any wedding package before 31 December and save 30%.", "end": "2026-12-31"}}, {"col": "offers", "match": {"id": "offer-monthly-content"}, "when": {"title": "Monthly content plan", "live": false}, "set": {"title": "Monthly content for companies", "badge": "For businesses", "hook": "Your brand posted every week, without hiring a content team.", "incl": ["Monthly content calendar", "12 Reels or short videos a month", "Captions, hashtags and a monthly report"], "page_incl": ["Monthly content calendar: Agreed with you before anything goes out.", "12 Reels or short videos: Three a week, filmed and edited by us.", "Captions and hashtags: Written for your customers.", "Monthly report: What worked, and next month’s plan."], "cta": "Chat about a plan", "spotlight": true, "bar": true, "live": true}}, {"col": "hero", "match": {"id": "default"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}, "first": true}, {"col": "hero", "match": {"id": "photos-videos-and-branding"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-5p07"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-d6m5"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "default"}, "when": {"image": "https://www.crt.rw/assets/work/cases/rwanda-mining-week/site-presswall.webp"}, "set": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-payaza/photo-mx696rny14-mx6976yf4sd.webp", "image_alt": "The Payaza team at work at Norrsken House Kigali, photographed by CRT"}}, {"col": "hero", "match": {"id": "default"}, "when": {"title": "Branding, Photos  & videos", "title_sub": "for events & businesses"}, "set": {"title": "Photos, video and branding.", "title_sub": "", "lead": "For *businesses and events* in Kigali, Rwanda and beyond."}}, {"col": "seo", "match": {"path": "/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795470525585-xqiac.webp"}, "set": {"image": "/assets/work/cases/old-mutual/04.webp"}}, {"col": "seo", "match": {"path": "/work/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795473630457-tti8h.webp"}, "set": {"image": "/assets/work/cases/sanlam-allianz-agents-day/01.webp"}}]/*END*/;
 function crtFix(col, items){
   if(!Array.isArray(items)) return items;
   let out = items.map(it => {
@@ -391,7 +397,7 @@ window.crtCMS = (function(){
     clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
     const draw = c => {
       if(h1 && c.title) h1.innerHTML = esc(c.title) + (c.title_sub ? ` <span class="h1-for">${esc(c.title_sub)}</span>` : '');
-      if(lead){ lead.textContent = c.lead || ''; lead.hidden = !c.lead; }
+      if(lead){ lead.innerHTML = esc(c.lead || '').replace(/\*([^*]+)\*/g, '<span class="hl-gold">$1</span>'); lead.hidden = !c.lead; }   // *words* = gold
       if(btn && c.cta){ btn.textContent = c.cta; if(c.cta_link) btn.href = url(c.cta_link); }
       if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image;
         // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
@@ -736,11 +742,11 @@ document.addEventListener('click', e => {
   const PUBLIC_EMAIL = 'hello@crt.rw';
   const GA_ID = 'G-J6F328BM6H';
   const META_PIXEL_ID = '1506800021342255';
-  // Tracking only loads after the visitor accepts the cookie notice (Rwanda data
-  // protection law, Law No. 058/2021). With both IDs empty, no notice is shown.
+  // Tracking (GA4 + Meta Pixel) loads on every page by default (Alain, 2026-12-09: no cookie bar). A visitor who
+  // turns it off on the Privacy page (#cookies) is remembered as 'no' and nothing loads for them.
   const CONSENT_KEY = 'crt_consent';
   const getConsent = ()=>{ try{ return localStorage.getItem(CONSENT_KEY); }catch(e){ return null; } };
-  const setConsent = v=>{ try{ localStorage.setItem(CONSENT_KEY, v); }catch(e){} };
+  const setConsent = v=>{ try{ if(v === null) localStorage.removeItem(CONSENT_KEY); else localStorage.setItem(CONSENT_KEY, v); }catch(e){} };
   function loadTracking(){
     if(GA_ID){
       const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s);
@@ -751,35 +757,14 @@ document.addEventListener('click', e => {
       fbq('init', META_PIXEL_ID); fbq('track','PageView');
     }
   }
-  if((GA_ID || META_PIXEL_ID) && !window.__CRT_EDIT){
-    const choice = getConsent();
-    if(choice === 'yes') loadTracking();
-    else if(choice !== 'no'){
-      const bar = document.createElement('div');
-      bar.className = 'consent'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Cookie notice');
-      bar.innerHTML = '<p>Cookies help us see what works. <a href="/privacy/#cookies">Privacy</a></p>'+
-        '<div class="consent-actions"><button type="button" class="btn small ghost" data-c="no">Decline</button><button type="button" class="btn small" data-c="yes">Accept</button></div>';
-      bar.addEventListener('click', e=>{
-        const b = e.target.closest('[data-c]'); if(!b) return;
-        setConsent(b.dataset.c); bar.remove();
-        if(b.dataset.c === 'yes') loadTracking();
-      });
-      // The notice is a slim bar docked to the bottom edge. It lifts the floating buttons instead of covering them,
-      // and on the home page it waits for the first scroll so it never sits over the three price cards on arrival.
-      const root = document.documentElement;
-      const dock = ()=>{ root.style.setProperty('--consent-h', bar.offsetHeight + 'px'); };
-      const show = ()=>{ if(bar.isConnected || getConsent() !== null) return; document.body.appendChild(bar); root.classList.add('has-consent'); dock(); window.addEventListener('resize', dock); };
-      bar.addEventListener('click', e=>{ if(e.target.closest('[data-c]')){ root.classList.remove('has-consent'); root.style.removeProperty('--consent-h'); window.removeEventListener('resize', dock); } });
-      if(document.querySelector('.hero-paths,.cat3,.hsv')){
-        const onScroll = ()=>{ if(window.scrollY > 200){ window.removeEventListener('scroll', onScroll); show(); } };
-        window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
-      } else show();
-    }
-  }
-  // Privacy page: "Choose again" clears the saved cookie choice and shows the notice again.
+  if((GA_ID || META_PIXEL_ID) && !window.__CRT_EDIT && getConsent() !== 'no') loadTracking();
+  // Privacy page: one button turns tracking off (or back on) for this browser.
+  const resetBtns = document.querySelectorAll('[data-consent-reset]');
+  const label = ()=> resetBtns.forEach(b=>{ b.textContent = getConsent() === 'no' ? 'Turn tracking back on' : 'Turn tracking off'; });
+  label();
   document.addEventListener('click', e=>{
     if(!e.target.closest('[data-consent-reset]')) return;
-    try{ localStorage.removeItem(CONSENT_KEY); }catch(err){}
+    setConsent(getConsent() === 'no' ? null : 'no');
     location.reload();
   });
   const trackLead = (label)=>{
@@ -1334,7 +1319,7 @@ document.addEventListener('click', e => {
               const li = document.createElement('li'); li.className = 'rv3-card';
               const top = document.createElement('div'); top.className = 'rv3-top';
               if(t.tag){ const tg = document.createElement('span'); tg.className = 'rv3-tag'; tg.textContent = String(t.tag).slice(0, 40); top.appendChild(tg); }
-              const q = document.createElement('blockquote'); q.textContent = '“' + String(t.quote).slice(0, 400) + '”';
+              const q = document.createElement('blockquote'); const raw = String(t.quote).trim(); let qt = raw.slice(0, 400); if(raw.length <= 400 && /[\w)]$/.test(qt)) qt += '.'; q.textContent = '“' + qt + '”';   // a review without a closing full stop gets one
               const foot = document.createElement('div'); foot.className = 'rv3-foot';
               const who = document.createElement('div'); who.className = 'rv3-who';
               const b = document.createElement('strong'); b.textContent = t.name; who.appendChild(b);
@@ -2857,6 +2842,23 @@ window.crtCMS.after(function(){
       apply();
     }).catch(() => {});
   ['crt:case-drawn', 'crt:work-list'].forEach(ev => document.addEventListener(ev, () => setTimeout(apply, 0)));
+})();
+
+// v26 Typography (2026-12-09): admin text often has straight apostrophes ("Diane's"); visible text gets the curly one
+// (Diane’s). Text nodes only (never attributes, links or form fields), so it is safe for content added later.
+(function(){
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE|NOSCRIPT|INPUT|SELECT|OPTION)$/;
+  const fix = root => {
+    if(!root) return;
+    if(root.nodeType === 3){ if(root.data.indexOf("'") > -1 && root.parentElement && !SKIP.test(root.parentElement.tagName) && !root.parentElement.closest('[contenteditable]')) { const n = root.data.replace(/(\w)'(\w)/g, '$1\u2019$2'); if(n !== root.data) root.data = n; } return; }
+    if(root.nodeType !== 1 || SKIP.test(root.tagName) || root.closest('[contenteditable]')) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const list = []; let t; while((t = w.nextNode())) if(t.data.indexOf("'") > -1) list.push(t);
+    list.forEach(fix);
+  };
+  let q = [], busy = false;
+  const run = () => { busy = false; const l = q; q = []; l.forEach(fix); };
+  const go = () => { fix(document.body); new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => q.push(n))); if(q.length && !busy){ busy = true; requestAnimationFrame(run); } }).observe(document.body, {childList: true, subtree: true}); };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();
 
 // v18 Reviews: cards stay one size; a long review gets "Read the full review", which opens it in place.

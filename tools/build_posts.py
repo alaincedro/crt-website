@@ -821,7 +821,8 @@ def og_images(out, content=None):
             new_u, nw, nh = f'{SITE}/{rel}', 1200, 630
             made += 1
         t = re.search(r'<title>([^<]*)</title>', h)
-        alt = (t.group(1).split(' | ')[0] if t else 'CRT Media Agency') + ' — CRT Media Agency, Kigali'
+        alt = html.unescape(t.group(1)).strip() if t else 'CRT Media Agency, Kigali'   # the page title describes the page and its picture
+        alt = esc(alt)
         h = re.sub(r'(<meta property="og:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
         h = re.sub(r'(<meta name="twitter:image" content=")[^"]+(">)', lambda mm: mm.group(1) + esc(new_u) + mm.group(2), h, count=1)
         h = re.sub(r'<meta property="og:image:(?:width|height|alt)" content="[^"]*">', '', h)
