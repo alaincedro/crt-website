@@ -23,7 +23,7 @@ document.addEventListener('click', e => { const l = e.target.closest && e.target
 // Admin fixes in code (Alain, 2026-12-08): small corrections laid over the admin's saved content
 // (site_content cms_*). Each applies ONLY while the admin still holds the old value ("when"), so an edit made
 // later in /admin always wins. tools/build_posts.py reads this same list (between the markers) for built pages.
-const CRT_FIXES = /*FIXES*/[{"col": "seo", "match": {"path": "/"}, "when": {"title": "CRT Media Agency | Photography, Video & Branding in Kigali, Rwanda"}, "set": {"title": "CRT Media Agency | Photo, Video & Branding in Kigali"}}, {"col": "seo", "match": {"path": "/offers/"}, "when": {"title": "Offers and Prices: Business, Events & Weddings in Kigali | CRT Media Agency"}, "set": {"title": "Offers & Prices in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/print/"}, "when": {"title": "Print: business, event and wedding print in Kigali | CRT Media Agency"}, "set": {"title": "Print in Kigali: Banners, Roll-ups & More | CRT"}}, {"col": "seo", "match": {"path": "/weddings/"}, "when": {"title": "Wedding Photographer & Videographer in Kigali | CRT Media Agency"}, "set": {"title": "Wedding Photographer & Videographer in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/social-media-content/"}, "when": {"title": "Social Media Management & Content in Kigali | CRT Media Agency"}, "set": {"title": "Social Media Management in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/offer-monthly-content/"}, "when": {"title": "Monthly content plan | CRT Media Agency, Kigali"}, "set": {"title": "Monthly Content for Companies in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-wedding-early-booking/"}, "when": {"title": "Book early, save 30% | CRT Media Agency, Kigali"}, "set": {"title": "Book Your Wedding in December, Save 30% | CRT"}}, {"col": "offers", "match": {"id": "offer-wedding-early-booking"}, "when": {"title": "Book a wedding this december, save 30%"}, "set": {"title": "Book your wedding in December, save 30%", "hook": "Book any wedding package before 31 December and save 30%.", "end": "2026-12-31"}}, {"col": "offers", "match": {"id": "offer-monthly-content"}, "when": {"title": "Monthly content plan", "live": false}, "set": {"title": "Monthly content for companies", "badge": "For businesses", "hook": "Your brand posted every week, without hiring a content team.", "incl": ["Monthly content calendar", "12 Reels or short videos a month", "Captions, hashtags and a monthly report"], "page_incl": ["Monthly content calendar: Agreed with you before anything goes out.", "12 Reels or short videos: Three a week, filmed and edited by us.", "Captions and hashtags: Written for your customers.", "Monthly report: What worked, and next month’s plan."], "cta": "Chat about a plan", "spotlight": true, "bar": true, "live": true}}, {"col": "hero", "match": {"id": "default"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}, "first": true}, {"col": "hero", "match": {"id": "photos-videos-and-branding"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-5p07"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-d6m5"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "default"}, "when": {"image": "https://www.crt.rw/assets/work/cases/rwanda-mining-week/site-presswall.webp"}, "set": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-payaza/photo-mx696rny14-mx6976yf4sd.webp", "image_alt": "The Payaza team at work at Norrsken House Kigali, photographed by CRT"}}, {"col": "hero", "match": {"id": "default"}, "when": {"title": "Branding, Photos  & videos", "title_sub": "for events & businesses"}, "set": {"title": "Photos, video and branding.", "title_sub": "", "lead": "For *businesses and events* in Kigali, Rwanda and beyond."}}, {"col": "seo", "match": {"path": "/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795470525585-xqiac.webp"}, "set": {"image": "/assets/work/cases/old-mutual/04.webp"}}, {"col": "seo", "match": {"path": "/work/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795473630457-tti8h.webp"}, "set": {"image": "/assets/work/cases/sanlam-allianz-agents-day/01.webp"}}]/*END*/;
+const CRT_FIXES = /*FIXES*/[{"col": "seo", "match": {"path": "/"}, "when": {"title": "CRT Media Agency | Photography, Video & Branding in Kigali, Rwanda"}, "set": {"title": "CRT Media Agency | Photo, Video & Branding in Kigali"}}, {"col": "seo", "match": {"path": "/offers/"}, "when": {"title": "Offers and Prices: Business, Events & Weddings in Kigali | CRT Media Agency"}, "set": {"title": "Offers & Prices in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/print/"}, "when": {"title": "Print: business, event and wedding print in Kigali | CRT Media Agency"}, "set": {"title": "Print in Kigali: Banners, Roll-ups & More | CRT"}}, {"col": "seo", "match": {"path": "/weddings/"}, "when": {"title": "Wedding Photographer & Videographer in Kigali | CRT Media Agency"}, "set": {"title": "Wedding Photographer & Videographer in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/social-media-content/"}, "when": {"title": "Social Media Management & Content in Kigali | CRT Media Agency"}, "set": {"title": "Social Media Management in Kigali | CRT Media Agency"}}, {"col": "seo", "match": {"path": "/offer-monthly-content/"}, "when": {"title": "Monthly content plan | CRT Media Agency, Kigali"}, "set": {"title": "Monthly Content for Companies in Kigali | CRT"}}, {"col": "seo", "match": {"path": "/offer-wedding-early-booking/"}, "when": {"title": "Book early, save 30% | CRT Media Agency, Kigali"}, "set": {"title": "Book Your Wedding in December, Save 30% | CRT"}}, {"col": "offers", "match": {"id": "offer-wedding-early-booking"}, "when": {"title": "Book a wedding this december, save 30%"}, "set": {"title": "Book your wedding in December, save 30%", "hook": "Book any wedding package before 31 December and save 30%.", "end": "2026-12-31"}}, {"col": "offers", "match": {"id": "offer-monthly-content"}, "when": {"title": "Monthly content plan", "live": false}, "set": {"title": "Monthly content for companies", "badge": "For businesses", "hook": "Your brand posted every week, without hiring a content team.", "incl": ["Monthly content calendar", "12 Reels or short videos a month", "Captions, hashtags and a monthly report"], "page_incl": ["Monthly content calendar: Agreed with you before anything goes out.", "12 Reels or short videos: Three a week, filmed and edited by us.", "Captions and hashtags: Written for your customers.", "Monthly report: What worked, and next month’s plan."], "cta": "Chat about a plan", "spotlight": true, "bar": true, "live": true}}, {"col": "hero", "match": {"id": "default"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}, "first": true}, {"col": "hero", "match": {"id": "photos-videos-and-branding"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-5p07"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "new-d6m5"}, "when": {"cta": "Book your date"}, "set": {"cta": "Chat on WhatsApp", "cta_link": "https://wa.me/250796356035"}}, {"col": "hero", "match": {"id": "default"}, "when": {"image": "https://www.crt.rw/assets/work/cases/rwanda-mining-week/site-presswall.webp"}, "set": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/case-studies/work-payaza/photo-mx696rny14-mx6976yf4sd.webp", "image_alt": "The Payaza team at work at Norrsken House Kigali, photographed by CRT"}}, {"col": "hero", "match": {"id": "default"}, "when": {"title": "Branding, Photos  & videos", "title_sub": "for events & businesses"}, "set": {"title": "Photos, video and branding.", "title_sub": "", "lead": "For *businesses and events* in Kigali, Rwanda and beyond."}}, {"col": "seo", "match": {"path": "/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795470525585-xqiac.webp"}, "set": {"image": "/assets/work/cases/old-mutual/04.webp"}}, {"col": "seo", "match": {"path": "/work/"}, "when": {"image": "https://xwymonxbaokdjhywqydu.supabase.co/storage/v1/object/public/media/site/cms/seo/1795473630457-tti8h.webp"}, "set": {"image": "/assets/work/cases/sanlam-allianz-agents-day/01.webp"}}, {"col": "case_studies", "match": {"key": "work-alice-s-graduation"}, "when": {"title": "Alice's Graduation"}, "set": {"title": "Alice’s graduation"}}, {"col": "case_studies", "match": {"key": "work-alice-and-jessica-s-graduation"}, "when": {"title": "Alice and Jessica's Graduation"}, "set": {"title": "Alice and Jessica’s graduation"}}, {"col": "case_studies", "match": {"key": "work-doreen-s-bridal-shower"}, "when": {"title": "Doreen's Bridal Shower Photoshoot"}, "set": {"title": "Doreen’s bridal shower photoshoot"}}, {"col": "case_studies", "match": {"key": "work-bridal-shower-cheers"}, "when": {"title": "Cheers to the Bride-to-Be"}, "set": {"title": "Cheers to the bride-to-be"}}, {"col": "case_studies", "match": {"key": "work-bridal-shower-diane"}, "when": {"title": "Diane's bridal shower"}, "set": {"title": "Diane’s bridal shower"}}, {"col": "case_studies", "match": {"key": "work-idra-s-pre-birthday-shoot"}, "when": {"title": "Idra's pre-birthday shoot"}, "set": {"title": "Idra’s pre-birthday shoot"}}]/*END*/;
 function crtFix(col, items){
   if(!Array.isArray(items)) return items;
   let out = items.map(it => {
@@ -34,6 +34,35 @@ function crtFix(col, items){
   CRT_FIXES.filter(x => x.col === col && x.first).forEach(x => { const i = out.findIndex(it => it && Object.keys(x.match).every(k => it[k] === x.match[k])); if(i > 0) out = [out[i]].concat(out.slice(0, i), out.slice(i + 1)); });
   return out;
 }
+// Case studies are one object keyed by work slug: a fix {"col":"case_studies","match":{"key":slug},"when":{...},"set":{...}}.
+function crtFixCases(live){
+  if(!live || typeof live !== 'object') return live;
+  CRT_FIXES.filter(x => x.col === 'case_studies' && live[x.match.key]).forEach(x => { const it = live[x.match.key];
+    if(Object.keys(x.when).every(k => it[k] === x.when[k])) live[x.match.key] = Object.assign({}, it, x.set); });
+  return live;
+}
+// Gallery photos after the third wait until they are near the screen (2026-12-09: pages stay under 1.5 MB on phones;
+// the browser's own lazy loading starts far too early). The address waits in data-dsrc / data-dsrcset.
+const CRT_BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+function crtDefer(html, keep){
+  let n = 0; keep = keep == null ? 3 : keep;
+  return String(html).replace(/(<figure class="cs-tile[^>]*>\s*<img)([^>]*)>/g, (m, a, attrs) => {
+    if(n++ < keep || !/\ssrc="/.test(attrs)) return m;
+    return a + attrs.replace(/\ssrc="([^"]*)"/, ` src="${CRT_BLANK}" data-dsrc="$1"`).replace(/\ssrcset="/, ' data-dsrcset="') + '>';
+  });
+}
+const CRT_COVER_SIZES = '(max-width: 760px) 266px, 50vw';
+function crtDsrc(img){ return img.getAttribute('data-dsrc') || img.getAttribute('src') || ''; }
+(function(){
+  const show = img => { if(!img.dataset.dsrc) return; if(img.dataset.dsrcset) img.srcset = img.dataset.dsrcset; img.src = img.dataset.dsrc; img.removeAttribute('data-dsrc'); img.removeAttribute('data-dsrcset'); };
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ io.unobserve(e.target); show(e.target); } }), {rootMargin: '600px 0px'}) : null;
+  const scan = root => (root.querySelectorAll ? root.querySelectorAll('img[data-dsrc]') : []).forEach(i => io ? io.observe(i) : show(i));
+  window.crtShowDeferred = show;
+  // starts after the page's load event, so the main photo (LCP) never shares the connection with these
+  const go = () => { scan(document); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(x => { if(x.nodeType === 1){ if(x.matches('img[data-dsrc]')) io ? io.observe(x) : show(x); else scan(x); } }))).observe(document.body, {childList: true, subtree: true}); };
+  if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  window.addEventListener('beforeprint', () => document.querySelectorAll('img[data-dsrc]').forEach(show));
+})();
 // Phone/laptop copies made at deploy (tools/build_posts.py): an admin photo at
 // …/storage/v1/object/public/<path>.webp has copies at /img/w/<path>-800.webp and -1400.webp; a Drive video poster
 // /img/w/v-<id>.webp has /img/w/v-<id>-800.webp. A missing copy falls back to the original (srcset fallback above).
@@ -159,10 +188,10 @@ window.crtCMS = (function(){
       const spot = null, rest = show.slice().sort((a, b) => (b.spotlight ? 1 : 0) - (a.spotlight ? 1 : 0));
       const catName = {business: 'Business', events: 'Events', weddings: 'Weddings'};
       let html = '';
-      if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}" alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
-      html += '<div class="offer2-grid" data-cms>' + rest.map(o => `<article class="offer2" data-cat="${esc(o.cat)}"><a class="offer2-cover${/\.svg$/.test(o.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(o)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(o.cover))}" alt="" loading="lazy" width="800" height="500" decoding="async"></a><div class="offer2-body">${o.badge ? `<div class="spot-tags"><span class="spot-badge">${esc(o.badge)}</span><span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span></div>` : `<span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span>`}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3><p class="offer2-hook">${esc(o.hook)}</p><p class="offer2-price">${price(o)}</p>${incl(o, 'offer2-incl')}${proof(o, 'offer2-proof')}<div class="offer2-actions"><a class="btn" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(o.cta || 'See the offer')}</a><a class="offer2-wa" href="${wa(o.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp" aria-label="Ask about ${esc(o.title)} on WhatsApp">Ask on WhatsApp ↗</a></div></div></article>`).join('') + '</div>';
+      if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}"${crtSrcset(spot.cover, '(max-width: 760px) 100vw, 60vw')} alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
+      html += '<div class="offer2-grid" data-cms>' + rest.map(o => `<article class="offer2" data-cat="${esc(o.cat)}"><a class="offer2-cover${/\.svg$/.test(o.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(o)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(o.cover))}"${crtSrcset(o.cover, '(max-width: 760px) 100vw, 33vw')} alt="" loading="lazy" width="800" height="500" decoding="async"></a><div class="offer2-body">${o.badge ? `<div class="spot-tags"><span class="spot-badge">${esc(o.badge)}</span><span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span></div>` : `<span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span>`}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3><p class="offer2-hook">${esc(o.hook)}</p><p class="offer2-price">${price(o)}</p>${incl(o, 'offer2-incl')}${proof(o, 'offer2-proof')}<div class="offer2-actions"><a class="btn" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(o.cta || 'See the offer')}</a><a class="offer2-wa" href="${wa(o.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp" aria-label="Ask about ${esc(o.title)} on WhatsApp">Ask on WhatsApp ↗</a></div></div></article>`).join('') + '</div>';
       root.querySelectorAll('.offer-spotlight,.offer2-grid,.offer-none').forEach(el => el.remove());
-      root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/index.html">Book any package ›</a></p>');
+      root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/">Book any package ›</a></p>');
       const n = c => show.filter(o => c === 'all' || o.cat === c).length;
       root.querySelectorAll('[data-filter]').forEach(t => { const b = t.querySelector('b'); if(b) b.textContent = n(t.dataset.filter); t.hidden = t.dataset.filter !== 'all' && !n(t.dataset.filter); });
       const fr = root.closest('[data-offer-filter]'); if(fr) fr.classList.add('cms-ready');
@@ -210,6 +239,7 @@ window.crtCMS = (function(){
     const pct = save ? Math.round(save / o.was * 100) : 0;
     const per = o.per ? ' / ' + o.per : '', wasTxt = save ? fmt(o.was) + per : '';
     const big = /\.(webp|jpe?g|png)$/i.test(hero) ? hero.replace(/-800(\.\w+)$/, '$1') : hero, small = big.replace(/(\.\w+)$/, '-800$1');
+    const heroZ = crtSized(big), heroSS = heroZ ? `${heroZ.sm} 800w, ${heroZ.md} 1400w, ${url(big)} 2000w` : `${url(small)} 800w, ${url(big)} 1600w`;   // admin photos: the deploy's copies
     const B = esc(url(book)), A = `href="${wa}" target="_blank" rel="noopener"`;
     // the price, said once in the hero (the offer price, the usual price crossed out, the saving) and in full in the card
     const heroPrice = `<div class="ts-facts op-hp"><p>${!save && o.price && o.price_label ? `<small>${esc(o.price_label)}</small>` : ''}<strong>${esc(priceTxt)}</strong>${save ? `<s><span class="sr-only">Usual price </span>${esc(wasTxt)}</s><em>Save ${pct}%</em>` : ''}</p></div>`;
@@ -221,7 +251,7 @@ window.crtCMS = (function(){
     const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
     main.innerHTML =
       // 1 · hero (the site's cover): name, one line, the price, the two buttons, the photo
-      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(url(small))} 800w, ${esc(url(big))} 1600w" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" ${A} data-track="lp_whatsapp">Chat on WhatsApp</a><a class="ts-ghost" href="${B}" data-track="lp_primary_cta">Book</a></div></div></section>` +
+      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(heroSS)}" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" ${A} data-track="lp_whatsapp">Chat on WhatsApp</a><a class="ts-ghost" href="${B}" data-track="lp_primary_cta">Book</a></div></div></section>` +
       // 2 · the deal: everything included on the left, the price card on the right, in view while you read
       `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
       `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" ${A} data-track="end_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${B}" data-track="end_book">Book</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
@@ -667,6 +697,15 @@ document.addEventListener('click', e => {
     a.href = 'https://web.whatsapp.com/send?phone=' + num + (u.searchParams.get('text') ? '&text=' + encodeURIComponent(u.searchParams.get('text')) : '');
     a.target = '_blank'; a.rel = 'noopener'; }catch(err){}
 }, true);
+// Clean URLs (2026-12-09): on the web, internal links point at folders (/book/), never /book/index.html. The deploy
+// rewrites the built pages; this covers links drawn later from admin content. Opened from a folder (file:), links stay.
+(function(){
+  if(location.protocol === 'file:') return;
+  const fix = root => { if(!root || root.nodeType !== 1) return; const l = root.matches && root.matches('a[href*="index.html"]') ? [root] : []; root.querySelectorAll && l.push(...root.querySelectorAll('a[href*="index.html"]'));
+    l.forEach(a => { const h = a.getAttribute('href'); try{ const z = new URL(h, location.href); if(z.origin !== location.origin || !/(^|\/)index\.html$/.test(z.pathname)) return; a.setAttribute('href', h.replace(/(^|\/)index\.html(?=[?#]|$)/, (m, p) => p || './')); }catch(e){} }); };
+  const go = () => { fix(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(fix))).observe(document.body, {childList: true, subtree: true}); };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
 (function(){
   // The site works straight from a folder (no server), so links are built relative
   // to the folder that holds this script. u('/contact#inquiry') -> .../contact/index.html#inquiry
@@ -676,8 +715,9 @@ document.addEventListener('click', e => {
     if(!p || p[0] !== '/') return p;
     const m = p.match(/^([^?#]*)(.*)$/); let path = m[1];
     if(path === '/' && location.protocol !== 'file:') return new URL(m[2], ROOT).href;   // home is crt.rw/, never /index.html
-    if(path === '/' || path.endsWith('/')) path += 'index.html';
-    else if(!/\.[a-z0-9]+$/i.test(path.split('/').pop())) path += '/index.html';
+    const file = location.protocol === 'file:';   // opened from a folder: link the file; on the web: clean folder URLs (/book/)
+    if(path === '/' || path.endsWith('/')){ if(file) path += 'index.html'; }
+    else if(!/\.[a-z0-9]+$/i.test(path.split('/').pop())) path += file ? '/index.html' : '/';
     return new URL(path.slice(1) + m[2], ROOT).href;
   };
   // '.../business/index.html' -> '/business' (used to match menu entries)
@@ -1231,7 +1271,8 @@ document.addEventListener('click', e => {
       // the cover fills half the screen on desktop, all of it on phones: give it a smaller copy to pick from
       const src = img.getAttribute('src') || '', z = crtSized(src), loc = /^(\.\.)?\/?assets\/.+\.webp$/.test(src.replace(/^\.\.\//, '/')) && !/-\d{3,4}\.webp$/.test(src);
       if(!img.getAttribute('srcset')){ if(z) img.srcset = z.sm + ' 800w, ' + (z.md ? z.md + ' 1400w, ' : '') + src + ' 2000w'; else if(loc) img.srcset = src.replace(/\.webp$/, '-800.webp') + ' 800w, ' + src + ' 1600w'; }
-      if(img.getAttribute('srcset')) img.sizes = '(max-width: 760px) 100vw, 50vw';
+      // phones take the 800 px copy (sharp at 2x; the 1400 px one cost a second of LCP); same value as the deploy's preload
+      if(img.getAttribute('srcset')) img.sizes = CRT_COVER_SIZES;
       pic.appendChild(img); }
     sec.textContent = ''; sec.appendChild(text); if(img) sec.appendChild(pic);
     sec.classList.add('cv'); if(!img) sec.classList.add('cv-nopic');
@@ -1504,7 +1545,7 @@ document.addEventListener('click', e => {
     // 3 units of width per unit of height (≈ 2 landscapes or 4 portraits) on wide screens, fewer on phones.
     function tourGrid(photos){
       return `<div class="cs-gallery pt-just">${photos.map(p => { const big = safeUrl(p.url), sm = p.sm && safeUrl(p.sm), cap = T(p.caption, 160), a = p.w && p.h ? +(p.w / p.h).toFixed(4) : 0.8;
-        return `<figure class="cs-tile pt-t pt-m" data-a="${a}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${p.md && safeUrl(p.md) ? esc(safeUrl(p.md)) + ' 1400w, ' : ''}${esc(big)} ${+p.w > 1400 ? +p.w : 1600}w" sizes="(max-width: 760px) 100vw, 50vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; }).join('')}</div>`;
+        return `<figure class="cs-tile pt-t pt-m" data-a="${a}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${p.md && safeUrl(p.md) ? esc(safeUrl(p.md)) + ' 1400w, ' : ''}${esc(big)} ${+p.w > 1400 ? +p.w : 1600}w" sizes="(max-width: 760px) 50vw, 33vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${p.w ? ` width="${+p.w}" height="${+p.h}"` : ''}></figure>`; }).join('')}</div>`;
     }
     // social media: designed posts, flyers and posters ("graphics") apart from the photos; a dashboard group of "design" or a file named post/flyer/poster marks one
     const isGraphic = p => p.group === 'design' || p.group !== 'photo' && /(^|[\/_-])(post|flyer|poster|graphic|story|design)[^\/]*$/i.test(String(p.url || '').split('?')[0]);
@@ -1555,7 +1596,7 @@ document.addEventListener('click', e => {
       }
       return rows.map(r => r.map(([t, k]) => {
         const big = safeUrl(t.p.url), sm = t.p.sm && safeUrl(t.p.sm), cap = T(t.p.caption, 160);
-        return `<figure class="cs-tile cs2-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${t.p.md && safeUrl(t.p.md) ? esc(safeUrl(t.p.md)) + ' 1400w, ' : ''}${esc(big)} ${+t.p.w > 1400 ? +t.p.w : 1600}w" sizes="(max-width: 760px) 100vw, 50vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${t.p.w ? ` width="${+t.p.w}" height="${+t.p.h}"` : ''}>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
+        return `<figure class="cs-tile cs2-t ${k}" tabindex="0" role="button" data-lb="1" aria-label="Open photo${cap ? ': ' + esc(cap) : ''}"><img src="${esc(big)}"${sm ? ` srcset="${esc(sm)} 800w, ${t.p.md && safeUrl(t.p.md) ? esc(safeUrl(t.p.md)) + ' 1400w, ' : ''}${esc(big)} ${+t.p.w > 1400 ? +t.p.w : 1600}w" sizes="(max-width: 760px) 50vw, 33vw" data-full="${esc(big)}"` : ''} alt="${esc(cap)}" loading="lazy" decoding="async"${t.p.w ? ` width="${+t.p.w}" height="${+t.p.h}"` : ''}>${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`;
       }).join('')).join('');
     }
     // v20 Branding work: photos of the printed pieces in use and the design files sit in two groups.
@@ -1588,7 +1629,7 @@ document.addEventListener('click', e => {
       const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (() => { const b = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''); return (c.photos || []).some(p => p && safeUrl(p.url) && (!cover || b(p.url) !== b(cover.url))); })() ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
-      const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${cover.md && safeUrl(cover.md) ? esc(safeUrl(cover.md)) + ' 1400w, ' : ''}${esc(safeUrl(cover.url))} 2000w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" decoding="async" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
+      const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${cover.md && safeUrl(cover.md) ? esc(safeUrl(cover.md)) + ' 1400w, ' : ''}${esc(safeUrl(cover.url))} 2000w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
       const facts = [[K.facts[0], T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], [K.facts[1], f.location], [K.facts[2], kind === 'wedding' || kind === 'event' ? f.date : (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], [K.facts[3], f.services]].filter(([, v]) => T(v));
       const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
       const base = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''), seen = new Set(cover ? [base(cover.url)] : []);
@@ -1620,7 +1661,7 @@ document.addEventListener('click', e => {
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       const keepImg = main.querySelector('.cs3-static .cv-pic img');   // the cover written into the page: reused, so it isn't fetched and painted twice
-      main.innerHTML = `
+      main.innerHTML = crtDefer(`
 <section class="cs3-hero"><div class="cs2-wrap">
   <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
   ${(() => { const ey = [T(c.headline) ? T(c.title, 120) : '', T(c.kicker, 80)].filter(Boolean); return ey.length ? `<p class="cs3-client">${ey.map(esc).join('<span aria-hidden="true"> · </span>')}</p>` : ''; })()}
@@ -1638,7 +1679,7 @@ ${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span cla
 ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
   return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 45vw, 256px')} alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong>${s.kicker ? `<span class="cs2-label">${esc(s.kicker)}</span>` : ''}</span></a></li>`; }).join('')}</ul>
-  <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`;
+  <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`);
       if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
       if(keepImg){ const ni = main.querySelector('.cs3-cover img'); if(ni && ni.src === keepImg.src){ ['srcset', 'sizes', 'alt', 'style'].forEach(k => { const v = ni.getAttribute(k); if(v == null) keepImg.removeAttribute(k); else keepImg.setAttribute(k, v); }); ni.replaceWith(keepImg); } }
       main.classList.add('is-drawn');
@@ -1717,7 +1758,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
         try{
           const r = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}});
           const rows = r.ok ? await r.json() : [], by = k => ((rows || []).find(x => x.key === k) || {}).value;
-          live = by('case_studies') || null; if(by('work_categories')) workCats = by('work_categories');
+          live = crtFixCases(by('case_studies')) || null; if(by('work_categories')) workCats = by('work_categories');
         }catch(e){}
       }
       const own = live && live[slug];
@@ -1821,9 +1862,9 @@ document.querySelectorAll('[data-year]').forEach(el=>{ el.textContent = new Date
   const SEL = '.cs-gallery .cs-tile:not(.ph-tile) img';
   let box, imgEl, countEl, capEl, list = [], idx = 0, lastFocus = null;
   const big = img => {
-    const ss = img.getAttribute('srcset');
+    const ss = img.getAttribute('srcset') || img.getAttribute('data-dsrcset');
     if(ss){ const best = ss.split(',').map(s=>s.trim().split(/\s+/)).sort((a,b)=>parseInt(b[1])-parseInt(a[1]))[0]; if(best) return new URL(best[0], location.href).href; }
-    return img.dataset.full || (img.currentSrc || img.src).replace(/-800(\.\w+)$/, '$1');
+    return img.dataset.full || (img.dataset.dsrc || img.currentSrc || img.src).replace(/-800(\.\w+)$/, '$1');
   };
   function build(){
     box = document.createElement('div');
@@ -2014,7 +2055,7 @@ window.workTypes = function(services, industries, group, kicker){
   fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=key,value&key=in.(case_studies,work_categories)', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
     .then(r => r.ok ? r.json() : []).then(async rows => {
       const by = k => ((rows || []).find(x => x.key === k) || {}).value;
-      const live = by('case_studies'), cats = by('work_categories');
+      const live = crtFixCases(by('case_studies')), cats = by('work_categories');
       if(!live && !cats) return;
       // a newer copy round can move a work to another section (e.g. Photoshoots) before the dashboard is opened
       const cp = await copyP;
@@ -2253,7 +2294,7 @@ window.workTypes = function(services, industries, group, kicker){
   if(!document.querySelector('.hero-home')) return;
   const SEL = '.svc-grid, .deals-grid, .card-grid.four';   // reviews always show in full // the work bento shows in full; its header links to all work
   // Collections with a full page of their own: "See more" goes there instead of expanding in place.
-  const PAGE = {'bento': ['work/index.html', 'See all our work']};
+  const PAGE = {'bento': ['work/', 'See all our work']};
   const state = new WeakMap();
   function apply(grid){
     const items = [...grid.children].filter(el => el.nodeType === 1);
@@ -3068,7 +3109,7 @@ window.crtCMS.after(function(){
 document.addEventListener('click', e => {
   const m = e.target.closest && e.target.closest('[data-mosaic]'); if(!m) return;
   const want = m.dataset.mosaic.split('/').pop().replace(/-\d{3,4}(?=\.)/, '');
-  const fig = [...document.querySelectorAll('.cs3-gallery .cs-tile[data-lb] img')].find(i => (i.getAttribute('src') || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, '') === want);
+  const fig = [...document.querySelectorAll('.cs3-gallery .cs-tile[data-lb] img')].find(i => crtDsrc(i).split('/').pop().replace(/-\d{3,4}(?=\.)/, '') === want);
   if(fig) fig.closest('.cs-tile').click(); else { const g = document.getElementById('cs3-gallery'); if(g) g.scrollIntoView({behavior: 'smooth'}); }
 });
 
