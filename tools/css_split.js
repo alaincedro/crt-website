@@ -58,6 +58,70 @@ function serve(){
   return new Promise(res => srv.listen(0, '127.0.0.1', () => res(srv)));
 }
 
+// Cover photos (2026-12-09): on pages without a photo of their own, site.js adds the cover picture after it runs,
+// so the browser finds the page's biggest image late (LCP). Each page is opened once; when its cover photo isn't in
+// the page's HTML, a preload with the same srcset/sizes goes into <head>, so the photo starts loading with the page.
+async function preloadCovers(browser, port, rels){
+  const ctx = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  let added = 0, laid = 0;
+  try{
+    for(const rel of rels){
+      const f = path.join(SITE, rel); let html = fs.readFileSync(f, 'utf8');
+      const pg = await ctx.newPage();
+      try{
+        await pg.goto(`http://127.0.0.1:${port}/${rel.replace(/index\.html$/, '')}`, {waitUntil: 'load', timeout: 45000});
+        await pg.waitForTimeout(600);
+        // the hero as site.js lays it out (cover template): saved into the page, so it shows before the script runs
+        const sec = await pg.evaluate(() => { const s = document.querySelector('main>section.cv:not(.cs3-hero):not(.hero-home)'); return s && s === document.querySelector('main>section') ? s.outerHTML : ''; });
+        const mi = html.indexOf('<main'), m = mi < 0 ? null : html.slice(mi).match(/<section class="([^"]*)"[^>]*>/);
+        const st = m ? mi + m.index : -1, en = st < 0 ? -1 : html.indexOf('</section>', st);
+        if(sec && m && st > 0 && en > st && !/\bcv\b/.test(m[1]) && /\b(page-hero|landing-hero|sv-hero|ab2-hero|st-head|legal-hero|op-hero)\b/.test(m[1])
+           && !html.slice(st + 8, en).includes('<section')){
+          html = html.slice(0, st) + sec + html.slice(en + '</section>'.length); fs.writeFileSync(f, html); laid++;
+        }
+        const c = await pg.evaluate(() => { const i = document.querySelector('main>section.cv .cv-pic img'); return i && {src: i.getAttribute('src'), srcset: i.getAttribute('srcset') || '', sizes: i.getAttribute('sizes') || ''}; });
+        if(c && c.src && !/^data:/.test(c.src) && !html.includes('src="' + c.src + '"') && !/<link rel="preload" as="image"/.test(html)){
+          const e = x => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+          const tag = `<link rel="preload" as="image" href="${e(c.src)}"` + (c.srcset ? ` imagesrcset="${e(c.srcset)}" imagesizes="${e(c.sizes)}"` : '') + ' fetchpriority="high">';
+          html = html.replace(/<link rel="stylesheet"/, tag + '<link rel="stylesheet"');
+          if(html.includes(tag)){ fs.writeFileSync(f, html); added++; }
+        }
+      }catch(e){ console.log(`css_split: ${rel} cover not checked (${e.message.split('\n')[0]})`); }
+      await pg.close();
+    }
+  } finally { await ctx.close(); }
+  console.log(`css_split: ${laid} heroes saved in their cover layout; ${added} pages preload the cover photo site.js adds`);
+}
+
+// /offers/ (2026-12-09): the offer cards come from /admin, and the built-in cards stay hidden until they arrive (up to
+// 2.5 s on a slow phone). Here the page is opened once, site.js draws the admin's offers, and that section is saved
+// into the built page, so visitors see the right offers at once (site.js still redraws them with the newest data).
+// If anything is off, the page is left as it was.
+async function prerenderOffers(browser, port){
+  const f = path.join(SITE, 'offers', 'index.html');
+  if(!fs.existsSync(f)) return;
+  const html = fs.readFileSync(f, 'utf8');
+  const start = html.indexOf('<section class="section offers2" id="offers" data-offer-filter>'), end = start < 0 ? -1 : html.indexOf('</section>', start);
+  if(start < 0 || end < 0 || html.slice(start + 8, end).includes('<section')){ console.log('css_split: /offers/ not prerendered (section not found)'); return; }
+  const ctx = await browser.newContext({viewport: {width: 1280, height: 900}});
+  try{
+    const pg = await ctx.newPage();
+    await pg.goto(`http://127.0.0.1:${port}/offers/`, {waitUntil: 'load', timeout: 45000});
+    await pg.waitForSelector('[data-offer-filter].cms-ready', {timeout: 15000});
+    await pg.waitForTimeout(500);
+    const sec = await pg.evaluate(() => {
+      const s = document.querySelector('[data-offer-filter]').cloneNode(true);
+      if(!s.querySelector('[data-cms]')) return '';
+      s.querySelectorAll('article[data-cat][hidden]').forEach(a => a.removeAttribute('hidden'));   // the "All" tab shows everything
+      return s.outerHTML;
+    });
+    if(!sec || !/^<section class="section offers2[^"]*" id="offers" data-offer-filter/.test(sec)){ console.log('css_split: /offers/ not prerendered (no admin offers drawn)'); return; }
+    fs.writeFileSync(f, html.slice(0, start) + sec + html.slice(end + '</section>'.length));
+    console.log('css_split: /offers/ prerendered with the admin offers');
+  }catch(e){ console.log('css_split: /offers/ not prerendered (' + e.message.split('\n')[0] + ')'); }
+  finally{ await ctx.close(); }
+}
+
 (async () => {
   let postcss, chromium;
   try{ postcss = require('postcss'); }catch(e){ console.log('css_split: postcss missing, skipped'); return; }
@@ -81,6 +145,8 @@ function serve(){
   const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {});
   const used = {};
   try{
+    await prerenderOffers(browser, port);
+    await preloadCovers(browser, port, pages());
     for(const [type, rels] of Object.entries(check)){
       const hit = new Set();
       for(const [w, h, mobile, answered] of WIDTHS){
@@ -122,7 +188,8 @@ function serve(){
     fs.writeFileSync(path.join(SITE, 'css', type + '.css'), out);
     sizes[type] = Math.round(out.length / 1024) + ' KB';
   }
-  // each page: its type's small stylesheet blocks; the full one follows without blocking
+  // each page: its type's small stylesheet blocks; the full one follows without blocking, at low priority
+  // (media=print until it loads), so it never takes bandwidth from the main photo (LCP)
   let rewritten = 0;
   for(const [type, rels] of Object.entries(byType)){
     if(!sizes[type]) continue;
@@ -131,7 +198,7 @@ function serve(){
       const m = html.match(/<link rel="stylesheet" href="((?:\.\.\/)*)site\.min\.css(\?v=[A-Za-z0-9]+)?">/);
       if(!m) continue;
       const pre = m[1], v = m[2] || '';
-      html = html.replace(m[0], `<link rel="stylesheet" href="${pre}css/${type}.css${v}"><link rel="preload" as="style" href="${pre}site.min.css${v}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="${pre}site.min.css${v}"></noscript>`);
+      html = html.replace(m[0], `<link rel="stylesheet" href="${pre}css/${type}.css${v}"><link rel="stylesheet" href="${pre}site.min.css${v}" media="print" onload="this.onload=null;this.media='all'"><noscript><link rel="stylesheet" href="${pre}site.min.css${v}"></noscript>`);
       fs.writeFileSync(f, html); rewritten++;
     }
   }
