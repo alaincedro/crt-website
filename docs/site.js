@@ -219,6 +219,7 @@ window.crtCMS = (function(){
       // 2 · the deal: everything included on the left, the price card on the right, in view while you read
       `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
       `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" ${A} data-track="end_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${B}" data-track="end_book">Book</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
+    if(window.crtCoverTemplate) window.crtCoverTemplate(main.querySelector('main>section.op-hero'));   // redrawn after the cover layout ran: apply it again
     document.querySelectorAll('.site-header .header-book').forEach(a => { a.href = url(book); });
     const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
     document.querySelectorAll('.mobile-booking').forEach(el => { el.hidden = false; const a = el.querySelector('a'); if(a) a.href = url(book); });
