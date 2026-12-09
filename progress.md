@@ -9,8 +9,8 @@ Minimal design with one continuous page flow, only useful pages, more bookings, 
 - [x] **Final plan locked 2026-12-09** (`planning/FINAL-PLAN.md`), approved by Alain ("2, go ahead").
 - [x] Final plan Phase 1 technical: PR #24 (branch `claude/final-tech`).
 - [x] Final plan Phase 2 design + type system: PR #23 (branch `claude/audit-v5-design`, includes #24). Checked: 49 pages × 390/768/1440, no JS errors, 404s or sideways scroll; hero contrast ≥5.7:1; phone LCP ≤2.5 s on the 46 pages measured; home 543 KB.
-- [ ] **Go live: merge PR #23 (ships #24 too), then check the deploy and crt.rw.** Waiting for Alain's go.
-- [ ] After go-live: 30-day design freeze (reopen only for a bug, click-count numbers or new work).
+- [x] **Live 2026-12-09** (PR #23, includes #24; deploy run 48286756635 green; crt.rw home and a case page checked on phone and desktop).
+- [ ] 30-day design freeze until 2027-01-08 (reopen only for a bug, click-count numbers or new work).
 - [ ] Alain/team: click-count baseline (last 14 days WhatsApp / Call / Book from /admin, button counts: only the team can read it); a Rwanda Mining Week photo with people; a ≥3000 px Payaza original if one exists; About page behind-the-scenes photos.
 - [ ] Monthly content plan: Alain wants changes before switching it on. Admin 'Services' section: not decided.
 
