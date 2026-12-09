@@ -52,8 +52,11 @@ jobs:
           python3 tools/build_posts.py --out _site --images .imgcache
           # Minify site.js (the repo keeps the readable source). If that fails, the readable file ships.
           npx --yes terser@5.31.0 docs/site.js -c -m --comments false -o _site/site.min.tmp.js && mv _site/site.min.tmp.js _site/site.js || echo "terser failed: shipping the readable site.js"
+          # CSS split: each page type waits only for the CSS its pages use (css/<type>.css); the full
+          # site.min.css loads right after without blocking. If this fails, pages keep the full stylesheet.
+          npm i --no-save --prefix tools postcss@8.4.47 playwright-core@1.48.2 >/dev/null 2>&1 && CHROME_PATH="$(command -v google-chrome || command -v chromium)" NODE_PATH=tools/node_modules node tools/css_split.js _site || echo "css_split skipped: pages keep the full stylesheet"
           # Cache-busting: stamp this commit into the CSS/JS links.
-          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js|reviews\.css|reviews\.js|deck\.js)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
+          find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js|reviews\.css|reviews\.js|deck\.js|css/[a-z0-9-]+\.css)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
           touch _site/.nojekyll
           test -f _site/index.html
 
