@@ -338,3 +338,6 @@ html.look-new body .svl-price:not(#z):not(#y){text-align:left!important;margin-t
 html.look-new body :is(.btn,.header-wa) .wa-ico:not(#z){width:1.15em;height:1.15em;flex:none;margin:0;display:inline-block;vertical-align:-.2em}
 html.look-new body :is(.btn,.header-wa):has(.wa-ico):not(#z){display:inline-flex;align-items:center;justify-content:center;gap:8px!important}
 html.look-new body .header-wa .hw-dot:not(#z){display:none}
+/* reviews: smaller quote text, so the cards are shorter (2026-12-09) */
+html.look-new body .rv-car .rv3-card blockquote:not(#z):not(#y){font-size:var(--t-body)!important;line-height:1.5!important;letter-spacing:0!important}
+html.look-new body .rv-car .rv3-card:not(#z):not(#y){min-height:0!important;height:auto!important}
