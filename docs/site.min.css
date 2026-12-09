@@ -341,3 +341,13 @@ html.look-new body .header-wa .hw-dot:not(#z){display:none}
 /* reviews: smaller quote text, so the cards are shorter (2026-12-09) */
 html.look-new body .rv-car .rv3-card blockquote:not(#z):not(#y){font-size:var(--t-body)!important;line-height:1.5!important;letter-spacing:0!important}
 html.look-new body .rv-car .rv3-card:not(#z):not(#y){min-height:0!important;height:auto!important}
+/* How we work, the 250brands.com way (2026-12-09): light grey band, centred heading, 3 open columns; each step a large
+   faint number, an icon tile on the right, the name and the sentence */
+html.look-new body section.how3:not(#z):not(#y){background:var(--c-soft)!important}
+html.look-new body .how3 h2:not(#z):not(#y){text-align:center!important}
+html.look-new body .how3-list li:not(#z):not(#y){position:relative;border-top:0;padding:0 0 32px}
+html.look-new body .how3-n:not(#z):not(#y){font-size:var(--t-display);font-weight:700;line-height:1;letter-spacing:-.012em;color:rgba(38,51,95,.08)}
+html.look-new body .how3-ico:not(#z){position:absolute;top:0;right:0;width:48px;height:48px;border-radius:12px;background:rgba(38,51,95,.07);display:flex;align-items:center;justify-content:center;color:var(--c-navy)}
+html.look-new body .how3-ico svg:not(#z){width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+html.look-new body .how3-list h3:not(#z):not(#y){margin:20px 0 10px!important}
+@media (min-width:900px){html.look-new body .how3-list:not(#z):not(#y){gap:48px}html.look-new body .how3-list li:not(#z):not(#y){padding:0}}
