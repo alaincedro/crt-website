@@ -1200,3 +1200,5 @@ html body:not(#pd):not(#pd) .pd-case-credits{padding:56px max(24px,calc((100% - 
 html body:not(#pd):not(#pd) .pd-case-credits .pd-in{gap:16px!important;padding-top:32px!important;border-top:1px solid var(--pd-line)!important}
 html body:not(#pd):not(#pd) .pd-case-credits .pd-credits-h{margin:0!important;font:600 14px/1.43 "Archivo",sans-serif!important;letter-spacing:0!important;color:var(--pd-muted)!important;text-align:left!important;text-transform:none!important}
 @media (max-width:734px){html body:not(#pd):not(#pd) .pd-case-credits{padding:40px 20px 0!important}}
+/* one landscape video on a work page: full width, 16:9, like Pen's video block (1180 x 664, Alain 2026-12-10) */
+html body:not(#pd):not(#pd) .pd-case-film .pt-just>.pt-jrow:only-child:has(>.pt-m:only-child[data-a^="1."]),html body:not(#pd):not(#pd) .pd-case-film .pt-just>.pt-jrow:only-child:has(>.pt-m:only-child[data-a^="2"]),html body:not(#pd):not(#pd) .pd-case-film .pt-just>.pt-jrow:only-child:has(>.pt-m:only-child[data-a^="3"]){max-width:none!important;width:100%!important}
