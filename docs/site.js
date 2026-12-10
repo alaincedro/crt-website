@@ -1600,7 +1600,7 @@ document.addEventListener('click', e => {
       if(c.category === 'photoshoots') return 'shoot';
       if(s0 === 'branding' || s0 === 'graphic-design') return 'brand';
       if(s0 === 'social') return 'social';
-      if(s0 === 'web') return 'web';
+      if(s0 === 'web' || /\bwebsite/i.test(c.kicker || '')) return 'web';
       if(c.category === 'events') return 'event';
       return 'photo';
     }
@@ -1689,7 +1689,7 @@ document.addEventListener('click', e => {
       lastDraw = [c, index];
       if(!c || !c.title){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t here.</h1><p>It may have moved or been taken down.</p><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
       if(c.published === false && !preview){ main.innerHTML = `<section class="cs3-gone"><div class="cs2-wrap"><h1>This project isn’t public yet.</h1><a class="btn" href="${u('/work/')}">See all our work</a></div></section>`; return; }
-      const cat = CAT[c.category] || CAT.business, f = c.facts || {}, kind = kindOf(c), K = KINDS[kind];
+      const cat = CAT[c.category] || CAT.business, f = c.facts || {}, kind = kindOf(c), K = KINDS[kind]; main.dataset.kind = kind;
       const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (() => { const b = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''); return (c.photos || []).some(p => p && safeUrl(p.url) && (!cover || b(p.url) !== b(cover.url))); })() ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
@@ -1795,7 +1795,8 @@ ${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>M
       main.querySelectorAll('.pt-just').forEach(box => {
         const items = [...box.querySelectorAll('.pt-m')], W = box.clientWidth || main.clientWidth; if(!items.length || !W) return;
         const target = W < 560 ? 1.5 : W < 900 ? 2.2 : 3, rows = []; let row = [], sum = 0;
-        items.forEach(it => { const a = +it.dataset.a || 1; row.push(it); sum += a; if(sum >= target * 0.9){ rows.push([row, sum]); row = []; sum = 0; } });
+        const one = main.dataset.kind === 'web' && box.closest('.pd-case-gal');   // website works (Alain 2026-12-10): each landscape screen gets its own full-width row
+        items.forEach(it => { const a = +it.dataset.a || 1; if(one && a >= 1){ if(row.length){ rows.push([row, sum]); row = []; sum = 0; } rows.push([[it], target]); return; } row.push(it); sum += a; if(sum >= target * 0.9){ rows.push([row, sum]); row = []; sum = 0; } });
         if(row.length){ if(rows.length && sum < target * 0.45){ const l = rows[rows.length - 1]; l[0].push(...row); l[1] += sum; } else rows.push([row, sum]); }
         const frag = document.createDocumentFragment();
         rows.forEach(([r, s2]) => { const d = document.createElement('div'); d.className = 'pt-jrow';
