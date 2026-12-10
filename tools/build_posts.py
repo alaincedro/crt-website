@@ -627,6 +627,9 @@ def build_services(out, content, cases, pub, today):
         slug = sv.get('slug') or ''
         if not re.fullmatch(r'[a-z0-9-]+', slug) or sv.get('live') is False:
             continue
+        _ex = os.path.join(out, slug, 'index.html')   # Pen redesign (2026-12-10): a service page already in the new design stays as committed
+        if os.path.exists(_ex) and 'class="pd-hero"' in rd(_ex):
+            built.append(slug); continue
         h = sv['hero']; im = h.get('image') or {}
         more = h.get('more')
         hero = (f'<section class="sv-hero"><div class="sv-hero-in"><h1>{esc(h["title"])}</h1>'
