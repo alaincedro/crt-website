@@ -489,6 +489,10 @@
     ['images', 'Photos heading', 'The title above the photos on the page.', [['gallery_title','Heading','input',120,'The work, up close.']]],
     ['facts', '', '', [['facts.client','Client','input',120],['facts.location','Location','input',80,'e.g. Kigali'],['facts.date','Date','input',40,'e.g. June 2026'],['facts.services','Services','input',160,'e.g. Photography, video']]],
     ['story', '', '', [['brief','The brief (what the client needed)','textarea',600],['approach','What we did','textarea',600],['results.0','What we delivered · 1','input',140],['results.1','What we delivered · 2','input',140],['results.2','What we delivered · 3','input',140],['results.3','What we delivered · 4 (optional)','input',140]]],
+    // Pen design (2026-12-10): optional work-page blocks, shown only when filled in
+    ['story', 'Logo & identity (optional)', 'Shown as “The mark, the colours, the type.” on the work page once filled in.', [['identity.logo','Logo image link','input',400,'https://… (PNG or SVG)'],['identity.colours.0','Colour 1','input',9,'#26335F'],['identity.colours.1','Colour 2','input',9,'#26335F'],['identity.colours.2','Colour 3','input',9,'#26335F'],['identity.colours.3','Colour 4','input',9,'#26335F'],['identity.colours.4','Colour 5','input',9,'#26335F'],['identity.typeface','Typeface','input',40,'e.g. Poppins'],['identity.weights','Weights','input',60,'e.g. Semibold · Regular']]],
+    ['story', 'Social posts (optional)', 'Shown as “Cut for the feed, not just the website.” once at least one post is added.', [['social.handle','Account name','input',40,'e.g. oryxenergies'],['social.caption','Line under the heading','input',200,''],['social.posts.0','Post image link 1','input',400,'https://…'],['social.posts.1','Post image link 2','input',400,'https://…'],['social.posts.2','Post image link 3','input',400,'https://…'],['social.posts.3','Post image link 4','input',400,'https://…'],['social.posts.4','Post image link 5','input',400,'https://…'],['social.posts.5','Post image link 6','input',400,'https://…']]],
+    ['story', 'In use (optional)', 'Shown as “The identity, out in the world.” once filled in: photos of the work in place and the list of what was made.', [['inplace.photos.0','Photo link 1','input',400,'https://…'],['inplace.photos.1','Photo link 2','input',400,'https://…'],['inplace.photos.2','Photo link 3','input',400,'https://…'],['inplace.photos.3','Photo link 4','input',400,'https://…'],['inplace.deliverables.0','Deliverable 1','input',120,'e.g. Stage backdrop'],['inplace.deliverables.1','Deliverable 2','input',120,'e.g. Stage backdrop'],['inplace.deliverables.2','Deliverable 3','input',120,'e.g. Stage backdrop'],['inplace.deliverables.3','Deliverable 4','input',120,'e.g. Stage backdrop'],['inplace.deliverables.4','Deliverable 5','input',120,'e.g. Stage backdrop'],['inplace.deliverables.5','Deliverable 6','input',120,'e.g. Stage backdrop']]],
     ['where', '', '', [['category','Main section','category'],['cats','','cats']]]
   ];
   const getPath = (o, k) => k.split('.').reduce((v, x) => v == null ? v : v[x], o);
@@ -554,6 +558,13 @@
       setPath(entry, el.dataset.key, el.value.trim().slice(0, +el.maxLength > 0 ? +el.maxLength : 900));
     });
     entry.results = (entry.results || []).map(r => String(r || '').trim()).filter(Boolean).slice(0, 4);
+    // optional Pen blocks: keep only what was filled in; an empty block disappears from the saved work
+    [['identity', ['colours']], ['social', ['posts']], ['inplace', ['photos', 'deliverables']]].forEach(([k, lists]) => {
+      const o = entry[k]; if(!o || typeof o !== 'object') return;
+      lists.forEach(l => { o[l] = (Array.isArray(o[l]) ? o[l] : []).map(x => String(x || '').trim()).filter(Boolean); if(!o[l].length) delete o[l]; });
+      Object.keys(o).forEach(x => { if(o[x] === '' || o[x] == null) delete o[x]; });
+      if(!Object.keys(o).length || (k === 'social' && !o.posts) || (k === 'inplace' && !o.photos && !o.deliverables)) delete entry[k];
+    });
     if(quote){ const old = entry.review || {}; entry.review = {quote, name: $('#review-name').value.trim().slice(0, 80), role: $('#review-role').value.trim().slice(0, 100)}; if(old.logo && old.name === entry.review.name){ entry.review.logo = old.logo; entry.review.logo_alt = old.logo_alt || ''; } }
     else delete entry.review;
     entry.credits = credits.filter(c => c.name && c.role);

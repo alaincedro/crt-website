@@ -191,16 +191,33 @@ window.crtCMS = (function(){
       const catName = {business: 'Business', events: 'Events', weddings: 'Weddings'};
       let html = '';
       if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}"${crtSrcset(spot.cover, '(max-width: 760px) 100vw, 60vw')} alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
-      html += '<div class="offer2-grid" data-cms>' + rest.map(o => `<article class="offer2" data-cat="${esc(o.cat)}"><a class="offer2-cover${/\.svg$/.test(o.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(o)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(o.cover))}"${crtSrcset(o.cover, '(max-width: 760px) 100vw, 33vw')} alt="" loading="lazy" width="800" height="500" decoding="async"></a><div class="offer2-body">${o.badge ? `<div class="spot-tags"><span class="spot-badge">${esc(o.badge)}</span><span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span></div>` : `<span class="offer2-cat">${esc(o.label || catName[o.cat] || '')}</span>`}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3><p class="offer2-hook">${esc(o.hook)}</p><p class="offer2-price">${price(o)}</p>${incl(o, 'offer2-incl')}${proof(o, 'offer2-proof')}<div class="offer2-actions"><a class="btn" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(o.cta || 'See the offer')}</a><a class="offer2-wa" href="${wa(o.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp" aria-label="Ask about ${esc(o.title)} on WhatsApp">Ask on WhatsApp ↗</a></div></div></article>`).join('') + '</div>';
+      // Pen design (2026-12-10): colour cards (title, line, price, one button to the offer page), magenta and navy in turn
+      const pdLine = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.badge, o.price ? ((o.price_label ? o.price_label + ' ' : (o.badge ? 'from ' : 'From ')) + fmt(o.price) + (o.per ? ' / ' + o.per : '')) : '', off ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };
+      html += '<div class="offer2-grid pd-ogrid" data-cms>' + rest.map((o, i) => `<article class="offer2 pd-ocard${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}<span class="pd-osp"></span>${pdLine(o) ? `<p class="pd-oprice">${esc(pdLine(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></article>`).join('') + '</div>';
       root.querySelectorAll('.offer-spotlight,.offer2-grid,.offer-none').forEach(el => el.remove());
       root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/">Book any package ›</a></p>');
       const n = c => show.filter(o => c === 'all' || o.cat === c).length;
+      { const tb = root.querySelector('.offer-tabs'); if(tb) tb.hidden = show.length <= 4; }   // Pen design: filter tabs only when there are more than four offers
       root.querySelectorAll('[data-filter]').forEach(t => { const b = t.querySelector('b'); if(b) b.textContent = n(t.dataset.filter); t.hidden = t.dataset.filter !== 'all' && !n(t.dataset.filter); });
       const fr = root.closest('[data-offer-filter]'); if(fr) fr.classList.add('cms-ready');
       const cur = root.querySelector('[data-filter][aria-selected="true"]');
       if(cur && cur.dataset.filter !== 'all') root.querySelectorAll('article[data-cat]').forEach(a => { a.hidden = a.dataset.cat !== cur.dataset.filter; });
     }
     offerPage(list);
+    pdOfferLines(list);
+  }
+  // Pen design (2026-12-10): sentences about a section's live offer ("Book before 31 December and save 30%") follow
+  // admin → Offers: filled from the section's live offer with a saving, hidden when there is none.
+  function pdOfferLines(list){
+    document.querySelectorAll('[data-pd-offer]').forEach(el => {
+      const o = list.filter(on).find(x => x.cat === el.dataset.pdOffer && x.was && x.price && x.was > x.price);
+      if(!o){ el.hidden = true; return; }
+      const pct = Math.round((o.was - o.price) / o.was * 100);
+      let when = ''; try{ if(o.end) when = new Date(o.end + 'T12:00:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'long'}); }catch(e){}
+      const lead = when ? 'Book before ' + when + ' and save ' + pct + '%' : 'Save ' + pct + '%';
+      el.textContent = el.dataset.pdTpl === 'close' ? lead + ', from ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') + '.' : lead + '.';
+      el.hidden = false;
+    });
   }
 
   // ---- the offer page: ONE template for every offer, drawn from admin → Content → Offers. It serves the offer's
@@ -222,7 +239,7 @@ window.crtCMS = (function(){
     const o = list.find(x => slug ? (slugOf(x.link) || crtOfferSlug(x)) === slug : (q && String(x.id) === q));
     if(!o || !on(o)){
       const soon = o && o.start && day < o.start && o.live !== false;
-      main.innerHTML = `<section class="page-hero offer-gone" role="status"><h1>${soon ? 'This offer opens soon.' : 'This offer has ended.'}</h1><p class="lead">See what’s on today, or book any package with a clear price.</p><div class="cta-row"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/">Book a package</a></div></section>`;
+      main.innerHTML = `<section class="pd-hero offer-gone" role="status"><h1><span class="l1">This offer</span><span class="l2">${soon ? 'opens soon.' : 'has ended.'}</span></h1><p class="sub">See what’s on today, or book any package with a clear price.</p><div class="pd-actions"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/" data-book-ok>Book a package</a></div></section>`;
       document.title = (soon ? 'Offer opens soon' : 'Offer ended') + ' | CRT Media Agency';
       if(!document.querySelector('meta[name="robots"]')) document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="noindex">');
       document.querySelectorAll('.mobile-booking').forEach(el => el.hidden = true);
@@ -251,18 +268,30 @@ window.crtCMS = (function(){
       `<p class="op-save"><span>You save <b>${esc(fmt(save) + per)}</b></span><em>${pct}% off</em></p></div>`
       : `<p class="op-price">${o.price && o.price_label ? `<small>${esc(o.price_label)}</small>` : ''}<strong>${esc(priceTxt)}</strong></p>`;
     const CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>';
+    // Pen design (2026-12-10): cover (headline in two tones, line, photo) + navy price card; "What you get"; "More offers".
+    const acc2 = t => { t = String(t || ''); const i = t.lastIndexOf(','); if(i > 0 && i < t.length - 1) return [t.slice(0, i + 1), t.slice(i + 1).trim()]; const w = t.trim().split(/\s+/); return w.length > 1 ? [w.slice(0, -1).join(' '), w[w.length - 1]] : ['', t]; };
+    const [h1a, h1b] = acc2(o.title);
+    const CHEV = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
+    const others = list.filter(x => x !== o && on(x)).slice(0, 2);
+    const oLine = x => [x.badge, x.price ? ((x.price_label ? x.price_label + ' ' : '') + fmt(x.price) + (x.per ? ' / ' + x.per : '')) : ''].filter(Boolean).join(' · ');
     const opHTML =
-      // 1 · hero (the site's cover): name, one line, the price, the two buttons, the photo
-      `<section class="ts-hero ts-cover op-hero"><img class="ts-bg" src="${esc(url(big))}" srcset="${esc(heroSS)}" sizes="100vw" alt="" fetchpriority="high" decoding="async"><div class="ts-top">${o.badge ? `<span class="offer-page-badge">${esc(o.badge)}</span>` : ''}<h1>${esc(o.title)}</h1><p>${esc(o.hook)}</p></div><div class="ts-bottom">${heroPrice}<div class="ts-cta"><a class="btn" ${A} data-track="lp_whatsapp">Chat on WhatsApp</a><a class="ts-ghost" href="${B}" data-track="lp_primary_cta">Book</a></div></div></section>` +
-      // 2 · the deal: everything included on the left, the price card on the right, in view while you read
-      `<section class="op-deal" id="inquiry"><div class="op-wrap op-deal-in"><div class="op-deal-main"><h2 class="op-h2">What’s included.</h2>${inc.length ? `<ol class="op-list">${inc.map(([t, d], i) => `<li><span class="op-n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</div></li>`).join('')}</ol>` : ''}</div>` +
-      `<aside class="op-card"><p class="op-card-name">${esc(o.title)}</p>${cmp}${o.price_note ? `<p class="op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="op-ends">${CAL}Book by ${esc(longDate(o.end))}</p>` : ''}<a class="btn" ${A} data-track="end_whatsapp">Chat on WhatsApp</a><a class="btn secondary" href="${B}" data-track="end_book">Book</a><a class="op-more" href="/offers/">See all offers ›</a></aside></div></section>`;
+      `<section class="pd-op-cover"><div class="pd-op-in"><div class="pd-op-story">${o.badge ? `<span class="pd-op-badge">${esc(o.badge)}</span>` : ''}` +
+      `<h1 class="pd-op-h1">${h1a ? `<span>${esc(h1a)}</span>` : ''}<span class="pd-op-acc">${esc(h1b)}</span></h1>${o.hook ? `<p class="pd-op-lead">${esc(o.hook)}</p>` : ''}` +
+      `<figure class="pd-op-photo op-hero"><img src="${esc(url(big))}" srcset="${esc(heroSS)}" sizes="(max-width: 734px) 92vw, 640px" alt="" fetchpriority="high" decoding="async"></figure></div>` +
+      `<aside class="pd-op-card" id="inquiry">${o.price && o.price_label ? `<p class="pd-op-lbl">${esc(o.price_label)}</p>` : ''}<p class="pd-op-price">${esc(priceTxt)}</p>` +
+      `${save ? `<p class="pd-op-save"><span><span class="sr-only">Usual price: </span>Instead of ${esc(wasTxt)}</span><em>Save ${esc(fmt(save) + per)}</em></p>` : ''}` +
+      `${o.price_note ? `<p class="pd-op-note">${esc(o.price_note)}</p>` : ''}${o.end ? `<p class="pd-op-end">Book by ${esc(longDate(o.end))}</p>` : ''}<hr>` +
+      `<a class="btn pd-op-book" href="${B}" data-book-ok data-track="end_book">Book now</a><a class="pd-op-wa" ${A} data-track="end_whatsapp"><svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15h-.01a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.24-8.24 8.24zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg><span>Ask on WhatsApp</span></a></aside></div></section>` +
+      (inc.length ? `<section class="pd-op-get"><div class="pd-op-wrap"><div class="pd-op-head"><h2><span>What you get.</span><span class="pd-op-acc">Nothing left out.</span></h2>` +
+        `${save ? `<p>The usual price is ${esc(wasTxt)}. With this offer it’s ${esc(priceTxt)}, so you keep ${esc(fmt(save) + per)}.</p>` : ''}</div>` +
+        `<ol class="pd-op-grid">${inc.map(([t, d], i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><h3>${esc(t)}</h3>${d ? `<p>${esc(d)}</p>` : ''}</li>`).join('')}</ol></div></section>` : '') +
+      (others.length ? `<section class="pd-op-more"><div class="pd-op-wrap"><div class="pd-op-morehead"><h2><span>Not quite right?</span><span class="pd-op-acc">More offers.</span></h2><a class="pd-op-quiet" href="/offers/">See all offers ${CHEV}</a></div>` +
+        `<div class="pd-op-row">${others.map((x, i) => `<a class="pd-op-offer${i % 2 ? ' is-magenta' : ''}" href="${esc(url(pageOf(x)))}" data-track="op_more_offer"><span class="t">${esc(x.title)}</span>${x.hook ? `<span class="d">${esc(x.hook)}</span>` : ''}<span class="sp"></span>${oLine(x) ? `<span class="p">${esc(oLine(x))}</span>` : ''}<span class="c">${esc(String(x.cta || 'See the offer').replace(/\s*[→›]\s*$/, ''))}</span></a>`).join('')}</div></div></section>` : '');
     // the deploy saves the drawn page (tools/css_split.js) with this signature: when the offer hasn't changed since,
     // the page is already right and isn't drawn again (no second paint, no layout jump)
     let sig = 5381; for(let i = 0; i < opHTML.length; i++) sig = (sig * 33 + opHTML.charCodeAt(i)) >>> 0;
     if(main.dataset.drawn !== String(sig)){
       main.innerHTML = opHTML; main.dataset.drawn = String(sig);
-      if(window.crtCoverTemplate) window.crtCoverTemplate(main.querySelector('main>section.op-hero'));   // redrawn after the cover layout ran: apply it again
     }
     document.querySelectorAll('.site-header .header-book').forEach(a => { a.href = url(book); });
     const hd = document.querySelector('.site-header'); if(hd) document.documentElement.style.setProperty('--hdr', Math.round(Math.max(0, hd.getBoundingClientRect().bottom)) + 'px');
@@ -274,14 +303,24 @@ window.crtCMS = (function(){
   // ---- links to offers, everywhere (menus, footer, cards, guides): a deleted, hidden or ended offer disappears
   const HIDE = el => { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-cms-off', ''); };
   function liveOffers(){ const l = items('offers'); return l ? l.filter(on) : null; }
-  function offerOff(h){ const s = slugOf(h), l = s && liveOffers(); return !!l && !l.some(o => slugOf(o.link) === s); }
+  // an offer link that is no longer live: /offer-<name>/ whose offer is off, or /offer/?o=<id> for an offer that is off or gone
+  function offerOff(h){
+    const l = liveOffers(); if(!l) return false;
+    const s = slugOf(h); if(s) return !l.some(o => slugOf(o.link) === s);
+    try{ const x = new URL(String(h || ''), location.href); if(/\/offer\/?(index\.html)?$/.test(x.pathname) && x.searchParams.get('o')) return !l.some(o => String(o.id) === x.searchParams.get('o')); }catch(e){}
+    return false;
+  }
   function sweep(){
     document.querySelectorAll('[data-cms-off]').forEach(el => { el.style.removeProperty('display'); el.removeAttribute('data-cms-off'); });
     if(!items('offers')) return;
     document.querySelectorAll('a[href]').forEach(a => {
       if(a.closest('[data-cms], .offer-bar') || !offerOff(a.href)) return;
-      const box = a.closest('.offer-card, article, li, .gd-sec');
-      HIDE(box || a);
+      // Alain 2026-12-10: an offer that is no longer live has no link anywhere. A card or list item built around the
+      // link goes; a link inside a sentence becomes plain text; any other link (a button) goes.
+      const box = a.closest('.offer-card, .pd-ocard, .pd-op-offer, article, li, .gd-sec');
+      if(box && box.querySelector('a[href]') === a){ HIDE(box); return; }
+      if(!a.classList.contains('btn') && a.closest('p, blockquote, td, dd')){ a.replaceWith(document.createTextNode(a.textContent)); return; }
+      HIDE(a);
     });
     // a row of offer cards with nothing left hides its whole section
     document.querySelectorAll('.deals-grid').forEach(g => { if(g.children.length && [...g.children].every(c => c.hasAttribute('data-cms-off'))){ const sec = g.closest('section'); if(sec) HIDE(sec); } });
@@ -419,7 +458,9 @@ window.crtCMS = (function(){
     const grid = document.querySelector('[data-shop-grid]');
     if(grid){
       const cat = (document.querySelector('.sp-tab.is-on') || {dataset: {}}).dataset.shopCat || '';
-      grid.innerHTML = Object.keys(D).map(id => { const p = D[id]; return `<li class="sp-tile" data-cat="${esc(p.c)}" data-cms${cat && p.c !== cat ? ' hidden' : ''}><button type="button" class="sp-open" data-product="${esc(id)}"><span class="sp-stage">${p.m}</span><span class="sp-name">${esc(p.n)}</span>${p.p ? `<span class="sp-price">From ${fmt(p.p)}</span>` : '<span class="sp-price is-ask">Get your price ›</span>'}</button></li>`; }).join('');
+      const ORD = ['business', 'events', 'weddings', 'custom'], GH = {business: 'Business print', events: 'Event print', weddings: 'Wedding print', custom: 'Custom print'};
+      const ids = Object.keys(D).sort((a, b) => (ORD.indexOf(D[a].c) + 9) % 9 - (ORD.indexOf(D[b].c) + 9) % 9); let lastC = '';
+      grid.innerHTML = ids.map(id => { const p = D[id]; const head = p.c !== lastC && GH[p.c] ? `<li class="sp-tile sp-ghead" data-cat="${esc(p.c)}"${cat && p.c !== cat ? ' hidden' : ''}><h3>${esc(GH[p.c])}</h3></li>` : ''; lastC = p.c; return head + `<li class="sp-tile" data-cat="${esc(p.c)}" data-cms${cat && p.c !== cat ? ' hidden' : ''}><button type="button" class="sp-open" data-product="${esc(id)}"><span class="sp-stage">${p.m}</span><span class="sp-name">${esc(p.n)}</span>${p.p ? `<span class="sp-price">From ${fmt(p.p)}</span>` : '<span class="sp-price is-ask">Get your price ›</span>'}</button></li>`; }).join('');
     }
   }
 
@@ -428,16 +469,23 @@ window.crtCMS = (function(){
   // on the hero, while the tab is hidden, and never starts by itself for visitors who ask for reduced motion.
   const HERO_MAIN_MS = 8000, HERO_MS = 5000;   // the dashboard allows one main campaign
   function hero(){
-    const list = items('hero'), sec = document.querySelector('.hero-home'); if(!list || !sec) return;
+    const list = items('hero'), sec = document.querySelector('.hero-home, .pd-home-hero2'); if(!list || !sec) return;
     const rank = c => /business|brand|event|compan/i.test((c.title || '') + ' ' + (c.title_sub || '')) ? 0 : (c.main ? 1 : 2);   // business first (2026-12-08 audit)
     const live = list.filter(on).sort((a, b) => rank(a) - rank(b)).slice(0, 1); if(!live.length) return;   // one slide, full width (Alain 2026-12-08); the others stay saved in /admin
-    const h1 = sec.querySelector('h1'), lead = sec.querySelector('.lead'), btn = sec.querySelector('.hm-copy .btn'), img = sec.querySelector('.hm-bg'), copy = sec.querySelector('.hm-copy');
+    const PDH = sec.classList.contains('pd-home-hero2');   // Pen home hero (2026-12-10): two-tone headline, line under it, photo below
+    const h1 = sec.querySelector('h1'), lead = sec.querySelector(PDH ? '.sub' : '.lead'), btn = sec.querySelector(PDH ? '.pd-actions .btn' : '.hm-copy .btn'), img = sec.querySelector('.hm-bg'), copy = sec.querySelector('.hm-copy');
     const S = sec._cmsHero || (sec._cmsHero = {i: 0, timer: 0, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, hold: false});
     clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
     const draw = c => {
       // 2026-12-09 final plan: the hero is one photo, one headline and one line. Admin text shows as plain words (no
       // second headline line, no coloured *words*); the buttons stay WhatsApp + "See the work".
-      if(h1 && c.title) h1.textContent = String(c.title).replace(/\*/g, '').trim();
+      if(h1 && c.title && PDH){   // Pen: the last phrase (after the last comma or full stop) is the magenta second line
+        const cl = v => String(v || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim(), t = cl(c.title), sub = cl(c.title_sub), k = Math.max(t.lastIndexOf(', '), t.lastIndexOf('. '));
+        const a = sub ? t : (k > 0 ? t.slice(0, k + 1) : t), b = sub || (k > 0 ? t.slice(k + 2) : '');
+        h1.innerHTML = '<span class="l1">' + esc(a) + '</span>' + (b ? '<span class="l2">' + esc(b) + '</span>' : '');
+      } else if(h1 && c.title) h1.textContent = String(c.title).replace(/\*/g, '').trim();
+      if(btn && PDH && c.cta) btn.textContent = String(c.cta).trim();
+      if(btn && PDH && c.cta_link){ btn.href = url(c.cta_link); if(/^https?:/i.test(c.cta_link) && !/crt\.rw/i.test(c.cta_link)){ btn.target = '_blank'; btn.rel = 'noopener'; } else { btn.removeAttribute('target'); btn.removeAttribute('rel'); } }
       if(lead && c.lead){ lead.textContent = String(c.lead).replace(/\*/g, '').trim(); lead.hidden = false; }
       if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image;
         // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
@@ -521,6 +569,8 @@ window.crtCMS = (function(){
     if(e.origin !== location.origin || !e.data || !e.data.crtCms) return;
     live = e.data.crtCms; apply();
   });
+  // pages that draw links after load (work pages, the work list) are swept again
+  ['crt:case-drawn', 'crt:work-list'].forEach(ev => document.addEventListener(ev, () => { if(ready) setTimeout(sweep, 0); }));
   return {after: f => { if(ready) f(); else waiting.push(f); }, items, on, liveOffers, offerOff, sweep, slugOf, bar, pageOf};
 })();
 
@@ -610,12 +660,12 @@ window.crtCMS = (function(){
   // x/y is the point that must stay in view (percent of the photo), z a zoom. One entry covers every size of the
   // file (01.webp, 01-800.webp). "at" holds a different crop for one place where the photo appears.
   const PLACES = window.CRT_PLACES = [
-    ['hero', '.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot'],
+    ['hero', '.pd-hphoto,.hm-grid,.hero-single,.showreel,.tz-bg,.ph-bg,.lp-media,.lp-hero,.sp-hero-bg,.landing-art,.wd-shot'],
     ['cover', '.cs3-hero .cv-pic,.cs3-cover,.cs-cover,.cs3-ssr,.cs-card-img'],
     ['svcover', '.cv-pic,.sv-hero-img,.op-hero'],
     ['tiles', '.hp-img,.hero-paths,.cat3-img'],
     ['carousel', '.hx-img,.sw-img,.sw-row'],
-    ['cards', '.wk-img,.svc-img,.gd-pic,.bento-tile,.lp-work-tile,.path-img'],
+    ['cards', '.pd-wmedia,.pd-simg,.pd-mimg,.pd-case2,.pd-ftile,.pd-ctile,.wk-img,.svc-img,.gd-pic,.bento-tile,.lp-work-tile,.path-img'],
     ['more', '.cs2-more-img,.cs2-next-img,.lp-case-img'],
     ['offers', '.offer2-cover,.offer-art,.spot-art,.deal-img,.offer2-proof'],
     ['tour', '.pt-index-img'],
@@ -1103,7 +1153,7 @@ document.addEventListener('click', e => {
         ['For weddings', [['Book early, save 30%','/offer-wedding-early-booking/']]]
       ]
     };
-    const alink = ([n,h,note])=>`<a class="mm-link2" href="${u(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</a>`;
+    const alink = ([n,h,note])=>(window.crtCMS && /\/offer/.test(h) && window.crtCMS.offerOff(u(h))) ? '' : `<a class="mm-link2" href="${u(h)}"${/^https?:/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</a>`;
     // Offers menu: drawn from the live offers in admin → Content → Offers, so an offer added there appears here and a
     // deleted, hidden or ended one disappears (an offer can stay off the menu with “Show in the Offers menu” switched off).
     const fromCMS = ()=>{
@@ -1675,25 +1725,59 @@ document.addEventListener('click', e => {
       const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       const keepImg = main.querySelector('.cs3-static .cv-pic img');   // the cover written into the page: reused, so it isn't fetched and painted twice
+      // ---- Pen design (2026-12-10): hero, story, gallery (justified rows, nothing cropped), video, optional blocks, more work, closing card.
+      const PD = {
+        gal: {wedding: ['The day,', 'frame by frame.'], event: ['The event,', 'frame by frame.']}[kind] || ['The work,', 'frame by frame.'],
+        close: {wedding: 'Want your day photographed like this?', event: 'Want your event covered like this?', brand: 'Want a brand like this?', social: 'Want content like this every month?', web: 'Want a website like this?', shoot: 'Want a photoshoot like this?'}[kind] || 'Want photos like these for your brand?'
+      };
+      const split2 = t => { t = String(t || '').trim(); let i = t.lastIndexOf(', '); if(i > 0) return [t.slice(0, i + 1), t.slice(i + 2)];
+        const m = t.match(/^(.*[.!?])\s+([^.!?]+[.!?]?)$/); if(m) return [m[1], m[2]];
+        const w = t.split(/\s+/); if(w.length < 3) return ['', t]; const k = Math.max(2, Math.round(w.length / 3)); return [w.slice(0, -k).join(' '), w.slice(-k).join(' ')]; };
+      const H2 = (a, b, cap) => `<div class="pd-head"><h2><span class="l1">${esc(a)}</span> <span class="l2">${esc(b)}</span></h2>${cap ? `<p class="cap">${esc(cap)}</p>` : ''}</div>`;
+      const CHEVR = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
+      const CALI = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 3v3M8 3v3M3 10h18"/></svg>';
+      const [hA, hB] = split2(T(c.headline, 160) || T(c.title, 120));
+      const groups = photos.length ? tourGroups(c, photos) : [];
+      const isDays = c.category === 'weddings' && groups.length > 1 && groups.every(g => /^day-/.test(g[0]));
+      // optional blocks (dashboard fields; hidden until filled in)
+      const soc = c.social && Array.isArray(c.social.posts) ? c.social.posts.filter(x => x && safeUrl(x.url || x)) : [];
+      const idn = c.identity || {}, idCols = (Array.isArray(idn.colours) ? idn.colours : []).filter(x => /^#[0-9a-f]{3,8}$/i.test(String(x).trim())), hasId = !!((idn.logo && safeUrl(idn.logo)) || idCols.length || T(idn.typeface));
+      const inp = c.inplace || {}, inpPh = (Array.isArray(inp.photos) ? inp.photos : []).filter(x => x && safeUrl(x.url || x)), inpDel = (Array.isArray(inp.deliverables) ? inp.deliverables : []).map(x => T(x, 120)).filter(Boolean), hasInp = inpPh.length || inpDel.length;
+      const tabs = isDays ? groups.map(([id, name]) => [id, name]) : [photos.length ? ['cs3-gallery', 'Photos'] : null, vids.length ? ['cs3-film', 'Video'] : null, soc.length ? ['pd-social', 'Social'] : null, hasId ? ['pd-identity', 'Logo'] : null, hasInp ? ['pd-inplace', 'Branding'] : null].filter(Boolean);
+      const story = [T(c.brief) ? [K.steps[0], esc(T(c.brief)), 'is-photo'] : null, T(c.approach) ? [K.steps[1], esc(T(c.approach)), 'is-magenta'] : null,
+        results.length ? [K.steps[2], results.map(esc).join(' · '), 'is-grey'] : null].filter(Boolean);
+      const firstPh = photos[0] && safeUrl(photos[0].url);
+      const galBody = isDays
+        ? groups.map(([id, name, list]) => `<div class="pt-sec" id="${id}"><div class="pt-label"><h3>${esc(name)}</h3><span>${list.length} photo${list.length === 1 ? '' : 's'}</span></div>${tourGrid(list)}</div>`).join('')
+        : groups.map(([id, name, list]) => `<div class="pt-sec${name ? '' : ' no-label'}" id="${id}">${name && groups.length > 1 ? `<div class="pt-label"><h3>${esc(name)}</h3><span>${list.length}</span></div>` : ''}${tourGrid(list)}</div>`).join('');
       main.innerHTML = crtDefer(`
-<section class="cs3-hero"><div class="cs2-wrap">
-  <p class="cs3-crumb"><a href="${u('/work/')}">← All work</a></p>
-  ${(() => { const ey = [T(c.headline) ? T(c.title, 120) : '', T(c.kicker, 80)].filter(Boolean); return ey.length ? `<p class="cs3-client">${ey.map(esc).join('<span aria-hidden="true"> · </span>')}</p>` : ''; })()}
-  <h1>${esc(T(c.headline, 160) || T(c.title, 120))}</h1>
-  ${T(c.outcome) ? `<p class="cs3-outcome"><span>Outcome</span> ${esc(T(c.outcome, 160))}</p>` : ''}
-  ${T(c.summary) ? `<p class="cs3-lead">${esc(T(c.summary, 600))}</p>` : ''}
-</div>${coverHTML ? `<div class="cs2-wrap">${coverHTML}</div>` : ''}</section>
-<section class="cs3-over"><div class="cs2-wrap cs3-over-in${facts.length || T(c.brief) || T(c.approach) || results.length || rv ? '' : ' is-solo'}"><div class="cs3-over-main">${facts.length ? `<dl class="cs3-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}${results.length ? `<div class="cs3-hl"><h2 class="cs3-hl-h">${esc(K.steps[2])}</h2><ul>${results.map(r => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>${esc(r)}</span></li>`).join('')}</ul></div>` : ''}
-${T(c.brief) || T(c.approach) ? `<div class="cs3-desc"><div class="cs3-desc-in">${T(c.brief) ? `<p><strong>${esc(K.steps[0])}.</strong> ${esc(T(c.brief))}</p>` : ''}${T(c.approach) ? `<p><strong>${esc(K.steps[1])}.</strong> ${esc(T(c.approach))}</p>` : ''}</div><button type="button" class="cs3-desc-more" hidden>Show more</button></div>` : ''}
-${rv ? `<div class="cs3-review"><figure class="tq"><blockquote>“${esc(T(rv.quote, 600))}”</blockquote><figcaption>${rv.logo && safeUrl(rv.logo) ? `<img src="${esc(safeUrl(rv.logo))}" alt="${esc(rv.logo_alt || '')}" loading="lazy" decoding="async">` : ''}<span><strong>${esc(T(rv.name, 80))}</strong>${T(rv.role) ? `<span>${esc(T(rv.role, 120))}</span>` : ''}</span></figcaption></figure></div>` : (preview ? `<div class="cs3-review">${ph('Client review', 'Add the quote in /admin')}</div>` : '')}
-</div>${card}</div></section>
-
-${photos.length || vids.length || preview ? `<section class="cs2-story cs3-gallery" id="cs3-gallery"><div class="cs2-wrap">${galTitle && kind !== 'social' && (photos.length ? tourGroups(c, photos).length : 0) + (vids.length ? 1 : 0) > 1 ? `<div class="cs2-sec-head"><h2>${esc(galTitle)}</h2></div>` : ''}${photos.length || vids.length ? photoTour(c, photos, galTitle, vids) : `<div class="cs-gallery cs2-grid"><figure class="cs-tile cs2-t ph-tile l6">${ph('Photos', 'Add photos in /admin')}</figure></div>`}</div></section>` : ''}
-${credits.length ? `<section class="cs3-credits"><div class="cs2-wrap"><span class="cs2-label">Made by</span><dl>${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
-${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">More stories</span><h2>More work like this.</h2></div><ul class="cs2-more-grid">${pick.map(s => {
+<section class="pd-case-hero"><div class="pd-case-in">
+  <nav class="pd-crumb" aria-label="Breadcrumb"><a href="${u('/work/')}">Work</a><span aria-hidden="true">/</span>${T(c.kicker) ? `<span>${esc(T(c.kicker, 80))}</span><span aria-hidden="true">/</span>` : ''}<b>${esc(T(c.title, 120))}</b></nav>
+  <h1>${hA ? `<span class="l1">${esc(hA)}</span>` : ''}<span class="l2">${esc(hB)}</span></h1>
+  ${tabs.length > 1 ? `<nav class="pd-switch" aria-label="${isDays ? 'Days of the wedding' : 'On this page'}">${tabs.map(([id, name], i) => `<a href="#${id}"${i ? '' : ' class="is-on"'}>${esc(name)}</a>`).join('')}</nav>` : ''}
+  ${T(c.summary) ? `<p class="pd-case-intro">${esc(T(c.summary, 600))}</p>` : ''}
+  ${coverHTML || ''}
+  ${facts.length ? `<dl class="pd-case-meta">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}
+</div></section>
+${story.length ? `<section class="pd-case-story"><div class="pd-in">${H2('The brief,', 'and the result.', 'What they needed and what we delivered.')}
+  <div class="pd-story-cards pd-n${story.length}">${story.map(([t, d, cls]) => `<article class="pd-story ${cls}">${cls === 'is-photo' && firstPh ? `<img src="${esc(firstPh)}" alt="" loading="lazy" decoding="async">` : ''}<h3>${esc(t)}.</h3><p>${d}</p></article>`).join('')}</div>
+  ${credits.length ? `<dl class="pd-credits">${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl>` : ''}</div></section>` : (credits.length ? `<section class="pd-case-story"><div class="pd-in"><dl class="pd-credits">${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : '')}
+${photos.length || preview ? `<section class="pd-case-gal cs3-gallery" id="cs3-gallery"><div class="pd-in">${H2(PD.gal[0], PD.gal[1], galTitle)}${photos.length ? galBody : ph('Photos', 'Add photos in the dashboard')}</div></section>` : ''}
+${vids.length || preview ? `<section class="pd-case-film" id="cs3-film"><div class="pd-in">${(() => { const [a2, b2] = split2(K.film); return H2(a2, b2, ''); })()}${video || ph('Video', 'Add a video link in the dashboard')}</div></section>` : ''}
+${soc.length ? `<section class="pd-case-social" id="pd-social"><div class="pd-in">${H2('Cut for the feed,', 'not just the website.', T(c.social.caption, 200))}<div class="pd-social-row">${soc.map(x => { const im = safeUrl(x.url || x); return `<figure class="pd-phone"><span class="pd-ph-top"><i></i><b>${esc(T(c.social.handle, 40))}</b></span><img src="${esc(im)}" alt="" loading="lazy" decoding="async"></figure>`; }).join('')}</div></div></section>` : ''}
+${hasId ? `<section class="pd-case-id" id="pd-identity"><div class="pd-in">${H2('The mark,', 'the colours, the type.', '')}<div class="pd-id-row">${idn.logo && safeUrl(idn.logo) ? `<figure class="pd-id-logo"><img src="${esc(safeUrl(idn.logo))}" alt="${esc(T(c.title, 80))} logo" loading="lazy" decoding="async"></figure>` : ''}<div class="pd-id-col">${idCols.length ? `<div class="pd-id-tile"><p>Colour</p><div class="pd-swatches">${idCols.map(h => `<span style="background:${esc(h)}"><b>${esc(h.toUpperCase())}</b></span>`).join('')}</div></div>` : ''}${T(idn.typeface) ? `<div class="pd-id-tile"><p>Typeface</p><div class="pd-type"><span class="aa" style="font-family:'${esc(T(idn.typeface, 40))}',Archivo,sans-serif">Aa</span><span><b>${esc(T(idn.typeface, 40))}</b>${T(idn.weights) ? `<small>${esc(T(idn.weights, 60))}</small>` : ''}</span></div></div>` : ''}</div></div></div></section>` : ''}
+${hasInp ? `<section class="pd-case-inplace" id="pd-inplace"><div class="pd-in">${H2('The identity,', 'out in the world.', '')}<div class="pd-inp-row">${inpPh.length ? `<div class="pd-inp-ph">${inpPh.map(x => `<img src="${esc(safeUrl(x.url || x))}" alt="" loading="lazy" decoding="async">`).join('')}</div>` : ''}${inpDel.length ? `<div class="pd-inp-del"><p>Deliverables</p><ul>${inpDel.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}</div></div></section>` : ''}
+${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>More work like this.</h2><ul class="pd-more-row">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
-  return `<li><a class="cs2-more-card" href="${esc(href(s))}"><span class="cs2-more-img">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 45vw, 256px')} alt="" loading="lazy" decoding="async">` : ''}</span><span class="cs2-more-body"><strong>${esc(s.title)}</strong>${s.kicker ? `<span class="cs2-label">${esc(s.kicker)}</span>` : ''}</span></a></li>`; }).join('')}</ul>
-  <p class="cs2-ask"><a class="cs2-all-link" href="${u('/work/')}">See all our work <span aria-hidden="true">›</span></a></p></div></section>` : ''}`);
+  return `<li><a class="pd-mcard" href="${esc(href(s))}"><span class="pd-mimg">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 60vw, 220px')} alt="" loading="lazy" decoding="async">` : ''}</span><b>${esc(s.title)}</b>${s.kicker ? `<span>${esc(s.kicker)}</span>` : ''}</a></li>`; }).join('')}</ul>
+  <a class="pd-quiet pd-center" href="${u('/work/')}">See all our work ${CHEVR}</a></div></section>` : ''}
+<section class="pd-close2 pd-case-close"><div class="pd-pcard2">${cover ? `<img src="${esc(safeUrl(cover.sm || cover.url))}" alt="" loading="lazy" decoding="async">` : ''}<h2>${esc(PD.close)}</h2><div class="pd-actions">
+  <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_close_whatsapp">Chat on WhatsApp</a>
+  <a class="pd-outline-light" href="${u('/call/')}" data-track="case_close_call">${CALI}<span>Book a 20-minute call</span></a></div></div></section>`);
+      // the pill bar follows the section in view
+      const sw = main.querySelector('.pd-switch');
+      if(sw && 'IntersectionObserver' in window){ const links = [...sw.querySelectorAll('a')], io2 = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ links.forEach(l => l.classList.toggle('is-on', l.getAttribute('href') === '#' + e.target.id)); } }), {rootMargin: '-45% 0px -50% 0px'});
+        links.forEach(l => { const t = main.querySelector(l.getAttribute('href')); if(t) io2.observe(t); }); }
       if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
       if(keepImg){ const ni = main.querySelector('.cs3-cover img'); if(ni && ni.src === keepImg.src){ ['srcset', 'sizes', 'alt', 'style'].forEach(k => { const v = ni.getAttribute(k); if(v == null) keepImg.removeAttribute(k); else keepImg.setAttribute(k, v); }); ni.replaceWith(keepImg); } }
       main.classList.add('is-drawn');
@@ -1715,7 +1799,7 @@ ${pick.length ? `<section class="cs2-more"><div class="cs2-wrap"><div class="cs2
         const frag = document.createDocumentFragment();
         rows.forEach(([r, s2]) => { const d = document.createElement('div'); d.className = 'pt-jrow';
           if(s2 < target * 0.6) d.style.maxWidth = (s2 / target * 100).toFixed(2) + '%';      // a lone short item keeps the row height, not the full width
-          r.forEach(it => { const a = +it.dataset.a || 1; it.style.flex = a + ' ' + a + ' 0'; it.style.aspectRatio = a; d.appendChild(it); }); frag.appendChild(d); });
+          r.forEach(it => { const a = +it.dataset.a || 1; it.style.flex = a + ' ' + a + ' 0'; it.style.setProperty('--pdflex', a + ' ' + a + ' 0'); it.style.aspectRatio = a; d.appendChild(it); }); frag.appendChild(d); });
         box.textContent = ''; box.appendChild(frag); box.dataset.w = W;
       });
     }
@@ -2882,7 +2966,7 @@ window.crtCMS.after(function(){
 // (home "Selected work", the Work page, "More work like this"). Works without a chosen thumbnail keep their picture.
 (function(){
   const CFG = window.CRT_CONFIG || {}; if(!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
-  const CARDS = 'a.sw-card,a.wk-card,a.cs2-more-card,a.tl-card';
+  const CARDS = 'a.sw-card,a.wk-card,a.cs2-more-card,a.tl-card,a.pd-wcard,a.pd-case2,a.pd-mcard';
   if(!document.querySelector(CARDS) && !document.querySelector('main[data-case3]')) return;
   const safe = x => { try{ const z = new URL(x, location.href); return (z.protocol === 'https:' || z.origin === location.origin) ? z.href : ''; }catch(e){ return ''; } };
   const slugOf = a => { if(a.dataset && a.dataset.slug) return a.dataset.slug; const m = (a.getAttribute('href') || '').match(/(work-[\w-]+)(?:\/|$)|[?&]s=([\w-]+)/); return m ? crtKeySlug(m[1] || m[2]) : ''; };
@@ -3089,9 +3173,16 @@ const CRT_WA_ICON = '<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true" 
   function paintDays(){
     const list = days().map(ds => [ds, slotsFor(ds).length]);
     if(!day || !list.some(([ds, n]) => ds === day && n)) day = (list.find(([, n]) => n) || [''])[0];
-    $('[data-cl-days]').innerHTML = list.map(([ds, n]) => { const [y, m, d] = ds.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-      return `<button type="button" role="option" class="cl-day${ds === day ? ' is-on' : ''}" data-day="${ds}" aria-selected="${ds === day}"${n ? '' : ' disabled'}><small>${W[w]}</small><b>${d}</b><small>${M[m - 1]}</small><i>${n ? n + ' free' : 'Closed'}</i></button>`; }).join('');
-    const on = $('.cl-day.is-on'); if(on) on.scrollIntoView({block: 'nearest', inline: 'center'});
+    // Pen design (2026-12-10): a month calendar (Mon–Sun) instead of the day strip; same buttons and data, days outside the booking window are faded
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const P = ds => ds.split('-').map(Number), U = ds => { const [y, m, d] = P(ds); return Date.UTC(y, m - 1, d); }, F = t => { const x = new Date(t); return x.getUTCFullYear() + '-' + String(x.getUTCMonth() + 1).padStart(2, '0') + '-' + String(x.getUTCDate()).padStart(2, '0'); };
+    const have = new Map(list), first = U(list[0][0]), last = U(list[list.length - 1][0]);
+    const start = first - ((new Date(first).getUTCDay() + 6) % 7) * 864e5, end = last + (6 - (new Date(last).getUTCDay() + 6) % 7) * 864e5;
+    const [fy, fm] = P(list[0][0]), [ly, lm] = P(list[list.length - 1][0]);
+    const title = fm === lm && fy === ly ? MONTHS[fm - 1] + ' ' + fy : MONTHS[fm - 1] + (fy === ly ? '' : ' ' + fy) + ' – ' + MONTHS[lm - 1] + ' ' + ly;
+    let cells = ''; for(let t = start; t <= end; t += 864e5){ const ds = F(t), d = new Date(t).getUTCDate(), n = have.get(ds);
+      cells += have.has(ds) ? `<button type="button" role="option" class="cl-day pd-cday${ds === day ? ' is-on' : ''}${d === 1 ? ' is-first' : ''}" data-day="${ds}" aria-selected="${ds === day}" aria-label="${ds}${n ? ', ' + n + ' free times' : ', closed'}"${n ? '' : ' disabled'}><b>${d}</b>${d === 1 ? `<small>${M[new Date(t).getUTCMonth()]}</small>` : ''}</button>` : `<span class="pd-cday is-out" aria-hidden="true">${d}</span>`; }
+    $('[data-cl-days]').innerHTML = `<div class="pd-cal-head"><b>${title}</b></div><div class="pd-cal-wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="pd-cal-grid">${cells}</div>`;
     paintTimes();
   }
   function paintTimes(){
@@ -3432,9 +3523,16 @@ document.addEventListener('error', e => {
   }
   // Home (2026-12-09): one action at a time. While the hero (with its own WhatsApp button) is on screen, the header
   // shows only the logo and the menu; its WhatsApp button fades in once the hero has scrolled out of view.
-  const hero = document.querySelector('main > .hero-home'), root = document.documentElement;
-  if(hero && 'IntersectionObserver' in window){
+  // Pen redesign (Alain 2026-12-10): on pages whose first screen already has a call-to-action button, the header's
+  // WhatsApp button stays hidden until that button has scrolled out of view; on other pages it is always there.
+  const root = document.documentElement; let io = null;
+  const watch = () => {   // run again once the dashboard content is drawn (offer pages, offers list)
+    if(!('IntersectionObserver' in window) || window.scrollY > 0) return;
+    const cta = [...document.querySelectorAll('main a.btn, main .pd-op-wa, main .pd-outline-light')].find(a => { const r = a.getBoundingClientRect(); return r.width > 0 && r.top < window.innerHeight && r.bottom > 0; });
+    if(io){ io.disconnect(); io = null; }
+    if(!cta){ root.classList.remove('hero-on'); return; }
     root.classList.add('hero-on');
-    new IntersectionObserver(es => es.forEach(e => root.classList.toggle('hero-on', e.isIntersecting)), {rootMargin: '-64px 0px 0px 0px'}).observe(hero);
-  }
+    io = new IntersectionObserver(es => es.forEach(e => root.classList.toggle('hero-on', e.isIntersecting)), {rootMargin: '-64px 0px 0px 0px'}); io.observe(cta);
+  };
+  watch(); document.addEventListener('crt:cms', watch);
 })();
