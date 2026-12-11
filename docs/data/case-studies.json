@@ -2,13 +2,13 @@
  "work-crt-rw": {
   "v": 2,
   "card": {
-   "url": "../assets/work/cases/crt-rw/card-600.webp"
+   "url": "../assets/work/cases/crt-rw/01-800.webp"
   },
-  "brief": "",
+  "brief": "We needed a website that effectively communicates our work and converts visitors into real clients.",
   "cover": {
-   "sm": "../assets/work/cases/crt-rw/09-800.webp",
+   "sm": "../assets/work/cases/crt-rw/01-800.webp",
    "pos": "50% 50%",
-   "url": "../assets/work/cases/crt-rw/09.webp",
+   "url": "../assets/work/cases/crt-rw/01.webp",
    "contain": false
   },
   "facts": {
@@ -19,6 +19,104 @@
    "services": "Website design, build, copywriting"
   },
   "order": 9,
+  "pages": [
+   {
+    "name": "Home",
+    "path": "/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-home.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-home.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-home.webp"
+   },
+   {
+    "name": "Work",
+    "path": "/work/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-work.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-work.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-work.webp"
+   },
+   {
+    "name": "Businesses",
+    "path": "/business/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-business.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-business.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-business.webp"
+   },
+   {
+    "name": "Events",
+    "path": "/events/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-events.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-events.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-events.webp"
+   },
+   {
+    "name": "Print",
+    "path": "/print/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-print.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-print.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-print.webp"
+   },
+   {
+    "name": "Weddings",
+    "path": "/weddings/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-weddings.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-weddings.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-weddings.webp"
+   },
+   {
+    "name": "Offers",
+    "path": "/offers/",
+    "group": "menu",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-offers.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-offers.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-offers.webp"
+   },
+   {
+    "name": "Book",
+    "path": "/book/",
+    "group": "other",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-book.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-book.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-book.webp"
+   },
+   {
+    "name": "About",
+    "path": "/about/",
+    "group": "other",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-about.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-about.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-about.webp"
+   },
+   {
+    "name": "A work page",
+    "path": "/work-car-biz/",
+    "group": "other",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-case-carbiz.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-case-carbiz.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-case-carbiz.webp"
+   },
+   {
+    "name": "A service page",
+    "path": "/social-media-content/",
+    "group": "other",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-service-social.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-service-social.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-service-social.webp"
+   },
+   {
+    "name": "An offer page",
+    "path": "/offer-wedding-early-booking/",
+    "group": "other",
+    "phone": "/assets/work/cases/crt-rw/pages/phone-offer-wedding.webp",
+    "tablet": "/assets/work/cases/crt-rw/pages/tablet-offer-wedding.webp",
+    "desktop": "/assets/work/cases/crt-rw/pages/desktop-offer-wedding.webp"
+   }
+  ],
   "title": "CRT Media Agency",
   "video": null,
   "kicker": "Website design & build",
@@ -62,50 +160,41 @@
     "cls": "l6",
     "url": "../assets/work/cases/crt-rw/05.webp",
     "caption": "Case pages end with more work like this"
-   },
-   {
-    "h": 1688,
-    "w": 780,
-    "sm": "../assets/work/cases/crt-rw/06-800.webp",
-    "cls": "p2",
-    "url": "../assets/work/cases/crt-rw/06.webp",
-    "caption": "On a phone"
-   },
-   {
-    "h": 1688,
-    "w": 780,
-    "sm": "../assets/work/cases/crt-rw/07-800.webp",
-    "cls": "p2",
-    "url": "../assets/work/cases/crt-rw/07.webp",
-    "caption": "The phone menu"
-   },
-   {
-    "h": 1688,
-    "w": 780,
-    "sm": "../assets/work/cases/crt-rw/08-800.webp",
-    "cls": "p2",
-    "url": "../assets/work/cases/crt-rw/08.webp",
-    "caption": "The quote form on a phone"
    }
   ],
-  "review": null,
   "seeded": 1,
-  "credits": [],
+  "videos": [],
+  "credits": [
+   {
+    "name": "Alain Cedrick",
+    "role": "Creative director"
+   }
+  ],
   "results": [
-   "Starting prices on every service",
+   "Minimal pages that allows the site visitors to find what they need at a glance",
    "Case studies filtered by service and industry",
    "One booking form, phone-first",
    "A dashboard to edit prices, offers and work"
   ],
   "summary": "Designed, written and built in-house: a starting price on every service, real work as proof, and booking that ends in email or WhatsApp.",
-  "approach": "",
+  "approach": "A website design that allows the Agency to showcase our work and convert inquiries into bookings within minutes, offering an easy way for potential clients to reach out once they’re interested.",
   "category": "business",
   "copy_rev": 3,
   "headline": "Our own website, built to turn visitors into bookings.",
+  "sections": [
+   "business"
+  ],
+  "services": [
+   "web",
+   "ui-ux-design"
+  ],
+  "site_url": "crt.rw",
   "card_line": "Prices, proof and booking, in one site.",
   "published": true,
   "discipline": "web",
-  "gallery_title": ""
+  "industries": [],
+  "card_custom": 1,
+  "gallery_title": "The work, up close."
  },
  "work-payaza": {
   "v": 2,
@@ -2894,6 +2983,7 @@
   "card": {
    "url": "../assets/work/cases/lou-aesthetic/card-600.webp"
   },
+  "kind": "photo",
   "brief": "",
   "cover": {
    "sm": "../assets/work/cases/lou-aesthetic/02-800.webp",
@@ -2999,9 +3089,17 @@
   "category": "business",
   "copy_rev": 3,
   "headline": "A clinic that looks as calm as it feels.",
+  "sections": [
+   "business",
+   "photoshoots"
+  ],
+  "services": [
+   "photography"
+  ],
   "card_line": "The space and the people behind it.",
   "published": true,
   "discipline": "commercial",
+  "industries": [],
   "gallery_title": ""
  },
  "work-million-views-kigali": {

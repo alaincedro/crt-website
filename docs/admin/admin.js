@@ -513,6 +513,7 @@
     const head = (id, [h, p]) => { const sec = $('#ce-s-' + id); if(!sec) return; const h2 = sec.querySelector('.ce-sec-head h2'), hp = sec.querySelector('.ce-sec-head p'); if(h2) h2.textContent = h; if(hp) hp.textContent = p; };
     head('photos', t.photos); head('videos', t.videos);
     const pg = $('#ce-s-pages'); if(pg) pg.hidden = !t.pages;
+    const ex = $('#ce-s-extras'); if(ex){ ex.hidden = !t.groups.length; const h2 = ex.querySelector('.ce-sec-head h2'), hp = ex.querySelector('.ce-sec-head p'); if(h2) h2.textContent = kindOfEntry(entry) === 'social' ? 'Social posts' : 'Identity and in use'; if(hp) hp.textContent = 'Optional parts of this type of work, shown after the videos once filled in.'; }
     $$('#case-editor .ce-sec').forEach(x => { const n = x.querySelector('.ce-num'); if(n) n.textContent = ''; }); $$('#case-editor .ce-sec:not([hidden]) .ce-num').forEach((n, i) => { n.textContent = i + 1; });
     const bx = $('#ce-s-blocks'); if(bx){ bx.hidden = false; const h2 = bx.querySelector('.ce-sec-head h2'), hp = bx.querySelector('.ce-sec-head p');
       if(h2) h2.textContent = 'Extra sections';
@@ -524,9 +525,9 @@
     ['facts', '', '', [['facts.client','Client','input',120],['facts.location','Location','input',80,'e.g. Kigali'],['facts.date','Date','input',40,'e.g. June 2026'],['facts.services','Services','input',160,'e.g. Photography, video']]],
     ['story', '', '', [['brief','The brief (what the client needed)','textarea',600],['approach','What we did','textarea',600],['results.0','What we delivered · 1','input',140],['results.1','What we delivered · 2','input',140],['results.2','What we delivered · 3','input',140],['results.3','What we delivered · 4 (optional)','input',140]]],
     // Pen design (2026-12-10): optional work-page blocks, shown only when filled in
-    ['story', 'Logo & identity (optional)', 'Shown as “The mark, the colours, the type.” on the work page once filled in.', [['identity.logo','Logo image link','input',400,'https://… (PNG or SVG)'],['identity.colours.0','Colour 1','input',9,'#26335F'],['identity.colours.1','Colour 2','input',9,'#26335F'],['identity.colours.2','Colour 3','input',9,'#26335F'],['identity.colours.3','Colour 4','input',9,'#26335F'],['identity.colours.4','Colour 5','input',9,'#26335F'],['identity.typeface','Typeface','input',40,'e.g. Poppins'],['identity.weights','Weights','input',60,'e.g. Semibold · Regular']]],
-    ['story', 'Social posts (optional)', 'Shown as “Cut for the feed, not just the website.” once at least one post is added.', [['social.handle','Account name','input',40,'e.g. oryxenergies'],['social.caption','Line under the heading','input',200,''],['social.posts.0','Post image link 1','input',400,'https://…'],['social.posts.1','Post image link 2','input',400,'https://…'],['social.posts.2','Post image link 3','input',400,'https://…'],['social.posts.3','Post image link 4','input',400,'https://…'],['social.posts.4','Post image link 5','input',400,'https://…'],['social.posts.5','Post image link 6','input',400,'https://…']]],
-    ['story', 'In use (optional)', 'Shown as “The identity, out in the world.” once filled in: photos of the work in place and the list of what was made.', [['inplace.photos.0','Photo link 1','input',400,'https://…'],['inplace.photos.1','Photo link 2','input',400,'https://…'],['inplace.photos.2','Photo link 3','input',400,'https://…'],['inplace.photos.3','Photo link 4','input',400,'https://…'],['inplace.deliverables.0','Deliverable 1','input',120,'e.g. Stage backdrop'],['inplace.deliverables.1','Deliverable 2','input',120,'e.g. Stage backdrop'],['inplace.deliverables.2','Deliverable 3','input',120,'e.g. Stage backdrop'],['inplace.deliverables.3','Deliverable 4','input',120,'e.g. Stage backdrop'],['inplace.deliverables.4','Deliverable 5','input',120,'e.g. Stage backdrop'],['inplace.deliverables.5','Deliverable 6','input',120,'e.g. Stage backdrop']]],
+    ['extras', 'Logo & identity (optional)', 'Shown as “The mark, the colours, the type.” on the work page once filled in.', [['identity.logo','Logo image link','input',400,'https://… (PNG or SVG)'],['identity.colours.0','Colour 1','input',9,'#26335F'],['identity.colours.1','Colour 2','input',9,'#26335F'],['identity.colours.2','Colour 3','input',9,'#26335F'],['identity.colours.3','Colour 4','input',9,'#26335F'],['identity.colours.4','Colour 5','input',9,'#26335F'],['identity.typeface','Typeface','input',40,'e.g. Poppins'],['identity.weights','Weights','input',60,'e.g. Semibold · Regular']]],
+    ['extras', 'Social posts (optional)', 'Shown as “Cut for the feed, not just the website.” once at least one post is added.', [['social.handle','Account name','input',40,'e.g. oryxenergies'],['social.caption','Line under the heading','input',200,''],['social.posts.0','Post image link 1','input',400,'https://…'],['social.posts.1','Post image link 2','input',400,'https://…'],['social.posts.2','Post image link 3','input',400,'https://…'],['social.posts.3','Post image link 4','input',400,'https://…'],['social.posts.4','Post image link 5','input',400,'https://…'],['social.posts.5','Post image link 6','input',400,'https://…']]],
+    ['extras', 'In use (optional)', 'Shown as “The identity, out in the world.” once filled in: photos of the work in place and the list of what was made.', [['inplace.photos.0','Photo link 1','input',400,'https://…'],['inplace.photos.1','Photo link 2','input',400,'https://…'],['inplace.photos.2','Photo link 3','input',400,'https://…'],['inplace.photos.3','Photo link 4','input',400,'https://…'],['inplace.deliverables.0','Deliverable 1','input',120,'e.g. Stage backdrop'],['inplace.deliverables.1','Deliverable 2','input',120,'e.g. Stage backdrop'],['inplace.deliverables.2','Deliverable 3','input',120,'e.g. Stage backdrop'],['inplace.deliverables.3','Deliverable 4','input',120,'e.g. Stage backdrop'],['inplace.deliverables.4','Deliverable 5','input',120,'e.g. Stage backdrop'],['inplace.deliverables.5','Deliverable 6','input',120,'e.g. Stage backdrop']]],
     ['blocks', 'Extra section 1', '', [['blocks.0.title','Heading','input',80,'e.g. On the web.'],['blocks.0.caption','Line under the heading','input',200,''],['blocks.0.layout','Show the pictures as','layout'],['blocks.0.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
     ['blocks', 'Extra section 2', '', [['blocks.1.title','Heading','input',80,'e.g. On tablets.'],['blocks.1.caption','Line under the heading','input',200,''],['blocks.1.layout','Show the pictures as','layout'],['blocks.1.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
     ['blocks', 'Extra section 3', '', [['blocks.2.title','Heading','input',80,'e.g. On phones.'],['blocks.2.caption','Line under the heading','input',200,''],['blocks.2.layout','Show the pictures as','layout'],['blocks.2.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
@@ -649,22 +650,23 @@
   // Steps: a checklist that jumps to each part and shows what is done
   const STEPS = [
     ['basics', 'Title and summary', e => !!(e.title && e.headline && e.summary)],
-    ['photos', 'Photos and cover', e => !!((e.photos || []).length && e.cover && e.cover.url)],
-    ['videos', 'Videos', e => caseVideos(e).length > 0, 1],
-    ['pages', 'Pages', e => Array.isArray(e.pages) && e.pages.length > 0, 1],
-    ['blocks', 'Extra sections', e => Array.isArray(e.blocks) && e.blocks.length > 0, 1],
     ['facts', 'Facts', e => Object.values(e.facts || {}).some(Boolean)],
     ['story', 'The story', e => !!(e.brief && e.approach && (e.results || []).length)],
-    ['review', 'Client review', e => !!(e.review && e.review.quote), 1],
+    ['pages', 'Pages', e => Array.isArray(e.pages) && e.pages.length > 0, 1],
+    ['photos', 'Photos and cover', e => !!((e.photos || []).length && e.cover && e.cover.url)],
+    ['videos', 'Videos', e => caseVideos(e).length > 0, 1],
+    ['extras', 'Extra parts', e => !!(e.identity || e.social || e.inplace), 1],
+    ['blocks', 'Extra sections', e => Array.isArray(e.blocks) && e.blocks.length > 0, 1],
     ['credits', 'Credits', e => (e.credits || []).some(c => c.name), 1],
+    ['review', 'Client review', e => !!(e.review && e.review.quote), 1],
     ['where', 'Where it appears', e => Array.isArray(e.services) ? e.services.length > 0 : !!caseSeed[caseSlug]]
   ];
   function renderSteps(){
     if(!$('#ce-steps') || !caseSlug) return;
     const e = caseEntry(), need = STEPS.filter(s => !s[3]), done = need.filter(s => s[2](e)).length;
     $('#ce-progress').textContent = done + ' of ' + need.length + ' needed';
-    const KT = WORK_TYPES[kindOfEntry(e)], NM = {photos: KT.photos[0], videos: KT.videos[0], blocks: 'Extra sections'};
-    $('#ce-steps').innerHTML = STEPS.filter(st => st[0] !== 'pages' || KT.pages).map(([id, name, ok, opt], i) => { name = NM[id] || name; const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
+    const KT = WORK_TYPES[kindOfEntry(e)], NM = {photos: KT.photos[0], videos: KT.videos[0], blocks: 'Extra sections', extras: kindOfEntry(e) === 'social' ? 'Social posts' : 'Identity and in use'};
+    $('#ce-steps').innerHTML = STEPS.filter(st => (st[0] !== 'pages' || KT.pages) && (st[0] !== 'extras' || KT.groups.length)).map(([id, name, ok, opt], i) => { name = NM[id] || name; const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
   }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('[data-step-link]'); if(!a) return;

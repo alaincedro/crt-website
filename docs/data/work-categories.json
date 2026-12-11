@@ -35,6 +35,12 @@
    "say": "websites",
    "menu": true,
    "name": "Websites"
+  },
+  {
+   "id": "ui-ux-design",
+   "say": "ui/ux design",
+   "menu": false,
+   "name": "UI/UX Design"
   }
  ],
  "industries": [

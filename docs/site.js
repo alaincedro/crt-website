@@ -51,8 +51,8 @@ function crtDefer(html, keep){
     return a + attrs.replace(/\ssrc="([^"]*)"/, ` src="${CRT_BLANK}" data-dsrc="$1"`).replace(/\ssrcset="/, ' data-dsrcset="') + '>';
   });
 }
-// Works that stay published (own page, linked from their service page) but are not cards on /work/ (2026-12-09)
-const CRT_OFF_GRID = new Set(['work-crt-rw']);
+// Works that stay published but are not cards on /work/. Empty since 2026-12-11: websites are found under the Websites tab.
+const CRT_OFF_GRID = new Set([]);
 const CRT_COVER_SIZES = '(max-width: 760px) 266px, 50vw', CRT_CASE_COVER_SIZES = '(max-width: 760px) 266px, 100vw';
 function crtDsrc(img){ return img.getAttribute('data-dsrc') || img.getAttribute('src') || ''; }
 (function(){
@@ -374,7 +374,7 @@ window.crtCMS = (function(){
     const el = old || document.createElement('div');
     el.className = 'offer-bar'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Offer');
     el.innerHTML = `<p>${name ? `<strong>${esc(name)}</strong>` : ''}${text ? `<span>${esc(text)}</span>` : ''}${link ? `<a href="${esc(href)}" data-track="${track}">${esc(link)}<i aria-hidden="true"> ›</i></a>` : ''}</p>`;
-    if(el.nextElementSibling !== header) header.before(el);
+    if(header.nextElementSibling !== el) header.after(el);   // under the menu (Alain 2026-12-11)
   }
 
   // Book page, one screen (2026-12-02, Alain: "way simpler … the booking can be done without scrolling"):
@@ -2148,9 +2148,9 @@ window.workTypes = function(services, industries, group, kicker){
     if(st.t && !cnt({a: st.a, t: st.t, s: ''})) st.t = '';          // a type the chosen group doesn't have
     cards.forEach(c => { c.hidden = !on(c, st); });
     const n = cnt(st);
-    say.querySelectorAll('[data-wk-aud]').forEach(b => { const v = b.dataset.wkAud, k = cnt({a: v, t: st.t, s: st.s}), sel = v === st.a;
+    say.querySelectorAll('[data-wk-aud]').forEach(b => { const one = !!say.querySelector('.wk-aud [data-wk-type]'), v = b.dataset.wkAud, k = cnt({a: v, t: one ? '' : st.t, s: st.s}), sel = v === st.a && !(one && st.t);
       b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
-    say.querySelectorAll('[data-wk-type]').forEach(b => { const v = b.dataset.wkType, k = cnt({a: st.a, t: v, s: st.s}), sel = v === st.t;
+    say.querySelectorAll('[data-wk-type]').forEach(b => { const v = b.dataset.wkType, k = cnt({a: say.querySelector('.wk-aud [data-wk-type]') ? '' : st.a, t: v, s: st.s}), sel = v === st.t;
       b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
     if(ind){ [...ind.options].forEach(o => { const k = cnt({a: st.a, t: st.t, s: o.value}); o.textContent = (o.dataset.name || 'All industries') + ' (' + k + ')'; o.disabled = k === 0 && o.value !== st.s; });
       const o = ind.options[ind.selectedIndex]; ind.previousElementSibling.textContent = (o && o.dataset.name) || 'All industries'; ind.parentElement.classList.toggle('is-set', !!st.s);
@@ -2169,8 +2169,10 @@ window.workTypes = function(services, industries, group, kicker){
     if(ind) ind.value = st.s;
     render(false);
   }
-  say.querySelectorAll('[data-wk-aud]').forEach(b => b.addEventListener('click', () => { st.a = b.dataset.wkAud; render(true); }));
-  say.querySelectorAll('[data-wk-type]').forEach(b => b.addEventListener('click', () => { st.t = b.dataset.wkType; render(true); }));
+  // the row holds who it was for and Websites (a type): one choice at a time (2026-12-11)
+  const oneRow = !!say.querySelector('.wk-aud [data-wk-type]');
+  say.querySelectorAll('[data-wk-aud]').forEach(b => b.addEventListener('click', () => { st.a = b.dataset.wkAud; if(oneRow) st.t = ''; render(true); }));
+  say.querySelectorAll('[data-wk-type]').forEach(b => b.addEventListener('click', () => { st.t = b.dataset.wkType; if(oneRow) st.a = ''; render(true); }));
   if(ind) ind.addEventListener('change', () => { st.s = ind.value; render(true); });
   document.querySelectorAll('[data-wk-reset]').forEach(b => b.addEventListener('click', () => { st = {a: '', t: '', s: ''}; if(ind) ind.value = ''; render(true); }));
   window.addEventListener('hashchange', () => apply(location.hash));

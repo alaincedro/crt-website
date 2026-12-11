@@ -209,6 +209,18 @@ Alain, CRT Media Agency</pre>
         <div class="ce-sec-head"><span class="ce-num">1</span><div><h2>Title and summary</h2><p class="muted small">The top of the work page: who it was for, and the result in one line.</p></div></div>
         <div class="detail-form" data-group="basics"></div>
       </section>
+      <section class="panel ce-sec" id="ce-s-facts" data-step="facts">
+        <div class="ce-sec-head"><span class="ce-num">5</span><div><h2>Facts</h2><p class="muted small">One row under the cover. Leave a box empty to hide it.</p></div></div>
+        <div class="detail-form" data-group="facts"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-story" data-step="story">
+        <div class="ce-sec-head"><span class="ce-num">6</span><div><h2>The story</h2><p class="muted small">Three short parts right after the cover: the brief, what we did, what we delivered.</p></div></div>
+        <div class="detail-form" data-group="story"></div>
+      </section>
+      <section class="panel ce-sec" id="ce-s-pages" data-step="pages" hidden>
+        <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Pages</h2><p class="muted small">Each page of the website as one long picture per device. On the work page visitors pick a page from the menu and scroll it. Pages “in the main menu” show as tabs; “other pages” sit under More pages.</p></div></div>
+        <div class="detail-form" data-group="pages"></div>
+      </section>
       <section class="panel ce-sec" id="ce-s-photos" data-step="photos">
         <div class="ce-sec-head"><span class="ce-num">2</span><div><h2>Photos</h2><p class="muted small">Add the photos, then tap <b>Cover</b> or <b>Thumbnail</b> under the photo you want there. <span class="ce-auto">Saves automatically</span></p></div><span class="muted small ce-count" id="photo-count"></span></div>
         <div class="pick-bar" id="pick-bar"></div>
@@ -225,28 +237,13 @@ Alain, CRT Media Agency</pre>
           <label class="btn secondary small upload-btn">Upload video<input type="file" id="film-file" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
         </div>
       </section>
-      <section class="panel ce-sec" id="ce-s-pages" data-step="pages" hidden>
-        <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Pages</h2><p class="muted small">Each page of the website as one long picture per device. On the work page visitors pick a page from the menu and scroll it. Pages “in the main menu” show as tabs; “other pages” sit under More pages.</p></div></div>
-        <div class="detail-form" data-group="pages"></div>
+      <section class="panel ce-sec" id="ce-s-extras" data-step="extras" hidden>
+        <div class="ce-sec-head"><span class="ce-num"></span><div><h2>Extra parts</h2><p class="muted small"></p></div></div>
+        <div class="detail-form" data-group="extras"></div>
       </section>
       <section class="panel ce-sec" id="ce-s-blocks" data-step="blocks">
         <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Extra sections</h2><p class="muted small"></p></div></div>
         <div class="detail-form" data-group="blocks"></div>
-      </section>
-      <section class="panel ce-sec" id="ce-s-facts" data-step="facts">
-        <div class="ce-sec-head"><span class="ce-num">5</span><div><h2>Facts</h2><p class="muted small">One row under the cover. Leave a box empty to hide it.</p></div></div>
-        <div class="detail-form" data-group="facts"></div>
-      </section>
-      <section class="panel ce-sec" id="ce-s-story" data-step="story">
-        <div class="ce-sec-head"><span class="ce-num">6</span><div><h2>The story</h2><p class="muted small">Three short parts after the photos: the brief, what we did, what we delivered.</p></div></div>
-        <div class="detail-form" data-group="story"></div>
-      </section>
-      <section class="panel ce-sec" id="ce-s-review" data-step="review">
-        <div class="ce-sec-head"><span class="ce-num">7</span><div><h2>Client review</h2><p class="muted small">Optional. The client’s own words, exactly as they wrote or said them. Leave the quote empty to hide it.</p></div></div>
-        <label class="review-field"><span>Quote</span><textarea id="review-quote" rows="4" maxlength="600" placeholder="Paste the client's words exactly as they wrote or said them."></textarea><small class="muted" id="review-count">0 / 600</small></label>
-        <div class="review-who"><label class="review-field"><span>Name</span><input type="text" id="review-name" maxlength="80" placeholder="e.g. Aline M."></label>
-        <label class="review-field"><span>Role and company</span><input type="text" id="review-role" maxlength="100" placeholder="e.g. Marketing lead, Inka Steak House"></label></div>
-        <div class="credit-actions"><button class="link danger" data-action="remove-review">Clear the review</button></div>
       </section>
       <section class="panel ce-sec" id="ce-s-credits" data-step="credits">
         <div class="ce-sec-head"><span class="ce-num">8</span><div><h2>Credits</h2><p class="muted small">Optional. Who worked on it and what they did, in this order, at the bottom of the page.</p></div></div>
@@ -254,6 +251,13 @@ Alain, CRT Media Agency</pre>
         <div class="credit-actions"><button class="btn secondary small" data-action="add-credit">+ Add person</button></div>
         <datalist id="credit-roles"><option>Creative director</option><option>Director of photography</option><option>Photographer</option><option>Second photographer</option><option>Videographer</option><option>Drone operator</option><option>Video editor</option><option>Photo editor &amp; retoucher</option><option>Graphic designer</option><option>Brand designer</option><option>Web designer</option><option>Social media manager</option><option>Producer</option><option>Project manager</option><option>Stylist</option><option>Assistant</option></datalist>
         <datalist id="credit-names"></datalist>
+      </section>
+      <section class="panel ce-sec" id="ce-s-review" data-step="review">
+        <div class="ce-sec-head"><span class="ce-num">7</span><div><h2>Client review</h2><p class="muted small">Optional. The client’s own words, exactly as they wrote or said them. Leave the quote empty to hide it.</p></div></div>
+        <label class="review-field"><span>Quote</span><textarea id="review-quote" rows="4" maxlength="600" placeholder="Paste the client's words exactly as they wrote or said them."></textarea><small class="muted" id="review-count">0 / 600</small></label>
+        <div class="review-who"><label class="review-field"><span>Name</span><input type="text" id="review-name" maxlength="80" placeholder="e.g. Aline M."></label>
+        <label class="review-field"><span>Role and company</span><input type="text" id="review-role" maxlength="100" placeholder="e.g. Marketing lead, Inka Steak House"></label></div>
+        <div class="credit-actions"><button class="link danger" data-action="remove-review">Clear the review</button></div>
       </section>
       <section class="panel ce-sec" id="ce-s-where" data-step="where">
         <div class="ce-sec-head"><span class="ce-num">9</span><div><h2>Where it appears</h2><p class="muted small">Its tab on the Work page, and what it is (the first service sets the page layout). <span class="ce-auto">Saves automatically</span></p></div></div>
@@ -362,7 +366,7 @@ Alain, CRT Media Agency</pre>
 
 <script src="../crt-config.js?v=2124fc0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js?v=367fb2f"></script>
+<script src="admin.js?v=a1de098"></script>
 <script src="fin-parse.js"></script>
 <script src="finance.js"></script>
 <script src="fin-whatsapp.js"></script>
