@@ -692,7 +692,28 @@
       rebuildCaseList(); if(caseSlug === slug){ renderDetails(!isAdmin(), entry); paintGrid(); } await saveCases('Thumbnail uploaded. Live on the website.');
     }catch(err){ fail(err); }
   });
+  // Work page menu (2026-12-11): the tab row on /work, editable here. work_categories.tabs = [{id, label, hidden}]
+  // id = a client group (the Work page sections) or a type of work (site.js workTypes). "All work" always comes first.
+  const WM_ALL = {business: 'Businesses', events: 'Events', weddings: 'Weddings', photoshoots: 'Photoshoots', web: 'Websites', 'photo-video': 'Photo & video', 'branding-design': 'Branding & design', social: 'Social media', 'event-branding': 'Event branding & print'};
+  const WM_DEFAULT = ['business', 'events', 'weddings', 'photoshoots', 'web'];
+  let wmRows = null;
+  function wmOpen(){ const W = wcats(); wmRows = (Array.isArray(W.tabs) && W.tabs.length ? W.tabs : WM_DEFAULT.map(id => ({id, label: WM_ALL[id]}))).filter(t => WM_ALL[t.id]).map(t => ({id: t.id, label: t.label || WM_ALL[t.id], hidden: !!t.hidden})); $('#new-work').hidden = true; $('#work-menu').hidden = false; wmDraw(); }
+  function wmDraw(){
+    const kind = id => ['business', 'events', 'weddings', 'photoshoots'].includes(id) ? 'Client group' : 'Type of work';
+    $('#wm-rows').innerHTML = '<div class="wm-row wm-first"><span class="wm-fixed">All work</span><span class="muted small">Always first</span></div>' + wmRows.map((t, i) => `<div class="wm-row${t.hidden ? ' is-off' : ''}"><input type="text" maxlength="30" value="${esc(t.label)}" data-wm-label="${i}" aria-label="Tab name"><span class="muted small">${kind(t.id)}</span><label class="wm-show"><input type="checkbox" data-wm-show="${i}"${t.hidden ? '' : ' checked'}> Shown</label><span class="wm-move"><button type="button" class="btn secondary small" data-action="wm-up" data-i="${i}" aria-label="Move up"${i ? '' : ' disabled'}>↑</button><button type="button" class="btn secondary small" data-action="wm-down" data-i="${i}" aria-label="Move down"${i < wmRows.length - 1 ? '' : ' disabled'}>↓</button><button type="button" class="link danger" data-action="wm-remove" data-i="${i}">Remove</button></span></div>`).join('');
+    const left = Object.keys(WM_ALL).filter(id => !wmRows.some(t => t.id === id));
+    $('#wm-new').innerHTML = left.length ? left.map(id => `<option value="${id}">${esc(WM_ALL[id])} (${kind(id).toLowerCase()})</option>`).join('') : '<option value="">Every tab is in the menu</option>';
+    $('#wm-new').disabled = !left.length;
+  }
+  document.addEventListener('input', e => { const t = e.target; if(t.matches && t.matches('[data-wm-label]') && wmRows) wmRows[+t.dataset.wmLabel].label = t.value; });
+  document.addEventListener('change', e => { const t = e.target; if(t.matches && t.matches('[data-wm-show]') && wmRows){ wmRows[+t.dataset.wmShow].hidden = !t.checked; wmDraw(); } });
+  async function wmSave(){
+    const W = content.work_categories = wcats();
+    W.tabs = wmRows.map(t => ({id: t.id, label: String(t.label || '').trim().slice(0, 30) || WM_ALL[t.id], hidden: !!t.hidden}));
+    $('#work-menu').hidden = true; await saveCats('Work page menu saved. Live on the website.');
+  }
   function addWork(){
+    $('#work-menu').hidden = true;
     const box = $('#new-work'); box.hidden = false; $('#new-work-title').value = ''; delete box.dataset.kind;
     $('#new-work-kinds').innerHTML = Object.keys(WORK_TYPES).map(k => `<button type="button" role="radio" aria-checked="false" class="kind-opt" data-action="new-kind" data-kind="${k}"><b>${esc(WORK_TYPES[k].label)}</b><span>${esc(WORK_TYPES[k].desc)}</span></button>`).join('');
     $('#new-work-kinds').querySelector('button').focus();
@@ -1889,6 +1910,12 @@
     else if(a === 'add-work'){ addWork(); }
     else if(a === 'pick-kind'){ const entry = caseEntry(); if(kindOfEntry(entry) === t.dataset.kind && entry.kind) return; setKind(entry, t.dataset.kind); rebuildCaseList(); renderDetails(!isAdmin(), entry); renderSteps(); saveCases('Type changed to ' + WORK_TYPES[t.dataset.kind].label + '. Live on the website.'); }
     else if(a === 'new-kind'){ $$('#new-work [data-action="new-kind"]').forEach(b => { b.classList.toggle('is-on', b === t); b.setAttribute('aria-checked', String(b === t)); }); $('#new-work').dataset.kind = t.dataset.kind; $('#new-work-title').focus(); }
+    else if(a === 'work-menu'){ wmOpen(); }
+    else if(a === 'wm-cancel'){ $('#work-menu').hidden = true; wmRows = null; }
+    else if(a === 'wm-save'){ wmSave(); }
+    else if(a === 'wm-up' || a === 'wm-down'){ const i = +t.dataset.i, j = i + (a === 'wm-up' ? -1 : 1); if(j >= 0 && j < wmRows.length){ [wmRows[i], wmRows[j]] = [wmRows[j], wmRows[i]]; wmDraw(); } }
+    else if(a === 'wm-remove'){ wmRows.splice(+t.dataset.i, 1); wmDraw(); }
+    else if(a === 'wm-add'){ const v = $('#wm-new').value; if(v && WM_ALL[v]){ wmRows.push({id: v, label: WM_ALL[v], hidden: false}); wmDraw(); } }
     else if(a === 'create-work'){ createWork(); }
     else if(a === 'cancel-work'){ $('#new-work').hidden = true; }
     else if(a === 'delete-case'){ deleteCase(); }

@@ -2148,9 +2148,9 @@ window.workTypes = function(services, industries, group, kicker){
     if(st.t && !cnt({a: st.a, t: st.t, s: ''})) st.t = '';          // a type the chosen group doesn't have
     cards.forEach(c => { c.hidden = !on(c, st); });
     const n = cnt(st);
-    say.querySelectorAll('[data-wk-aud]').forEach(b => { const one = !!say.querySelector('.wk-aud [data-wk-type]'), v = b.dataset.wkAud, k = cnt({a: v, t: one ? '' : st.t, s: st.s}), sel = v === st.a && !(one && st.t);
+    say.querySelectorAll('[data-wk-aud]').forEach(b => { const one = oneRow(), v = b.dataset.wkAud, k = cnt({a: v, t: one ? '' : st.t, s: st.s}), sel = v === st.a && !(one && st.t);
       b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
-    say.querySelectorAll('[data-wk-type]').forEach(b => { const v = b.dataset.wkType, k = cnt({a: say.querySelector('.wk-aud [data-wk-type]') ? '' : st.a, t: v, s: st.s}), sel = v === st.t;
+    say.querySelectorAll('[data-wk-type]').forEach(b => { const v = b.dataset.wkType, k = cnt({a: oneRow() ? '' : st.a, t: v, s: st.s}), sel = v === st.t;
       b.classList.toggle('is-on', sel); b.setAttribute('aria-pressed', sel); b.querySelector('span').textContent = k; b.hidden = !!v && k === 0 && !sel; });
     if(ind){ [...ind.options].forEach(o => { const k = cnt({a: st.a, t: st.t, s: o.value}); o.textContent = (o.dataset.name || 'All industries') + ' (' + k + ')'; o.disabled = k === 0 && o.value !== st.s; });
       const o = ind.options[ind.selectedIndex]; ind.previousElementSibling.textContent = (o && o.dataset.name) || 'All industries'; ind.parentElement.classList.toggle('is-set', !!st.s);
@@ -2169,10 +2169,20 @@ window.workTypes = function(services, industries, group, kicker){
     if(ind) ind.value = st.s;
     render(false);
   }
-  // the row holds who it was for and Websites (a type): one choice at a time (2026-12-11)
-  const oneRow = !!say.querySelector('.wk-aud [data-wk-type]');
-  say.querySelectorAll('[data-wk-aud]').forEach(b => b.addEventListener('click', () => { st.a = b.dataset.wkAud; if(oneRow) st.t = ''; render(true); }));
-  say.querySelectorAll('[data-wk-type]').forEach(b => b.addEventListener('click', () => { st.t = b.dataset.wkType; if(oneRow) st.a = ''; render(true); }));
+  // The tab row (2026-12-11) comes from the dashboard (Case studies → Work page menu, work_categories.tabs): client groups
+  // and types of work in one row, one choice at a time. Without a saved menu the built row stays.
+  const LBL = {business: 'Businesses', events: 'Events', weddings: 'Weddings', photoshoots: 'Photoshoots', web: 'Websites', 'photo-video': 'Photo & video', 'branding-design': 'Branding & design', social: 'Social media', 'event-branding': 'Event branding & print'};
+  function drawTabs(w){
+    const row = say.querySelector('.wk-aud'); if(!row || !w || !Array.isArray(w.tabs) || !w.tabs.length) return;
+    const html = '<button type="button" class="wk-aud-b" data-wk-aud="" aria-pressed="false">All work <span></span></button>' + w.tabs.filter(t => t && LBL[t.id] && !t.hidden).map(t => `<button type="button" class="wk-aud-b" ${AUD.includes(t.id) ? 'data-wk-aud' : 'data-wk-type'}="${t.id}" aria-pressed="false">${String(t.label || LBL[t.id]).replace(/[<>&"]/g, '')} <span></span></button>`).join('');
+    if(row.innerHTML !== html){ row.innerHTML = html; if(cards.length) render(false); }
+  }
+  const oneRow = () => !!say.querySelector('.wk-aud [data-wk-type]');
+  say.addEventListener('click', e => { const b = e.target.closest('[data-wk-aud],[data-wk-type]'); if(!b || !say.contains(b)) return;
+    if(b.dataset.wkAud != null){ st.a = b.dataset.wkAud; if(oneRow()) st.t = ''; } else { st.t = b.dataset.wkType; if(oneRow()) st.a = ''; }
+    render(true); });
+  drawTabs((window.crtContent || {}).work_categories);
+  document.addEventListener('crt:content', e => drawTabs((e.detail || {}).work_categories));
   if(ind) ind.addEventListener('change', () => { st.s = ind.value; render(true); });
   document.querySelectorAll('[data-wk-reset]').forEach(b => b.addEventListener('click', () => { st = {a: '', t: '', s: ''}; if(ind) ind.value = ''; render(true); }));
   window.addEventListener('hashchange', () => apply(location.hash));

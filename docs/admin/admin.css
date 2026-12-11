@@ -942,3 +942,15 @@ body.has-savebar .toast{bottom:92px}
 #ce-s-pages fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}
 #ce-s-pages fieldset>legend,#ce-s-pages fieldset>p{grid-column:1/-1}
 @media (max-width:900px){#ce-s-pages fieldset{grid-template-columns:1fr}}
+/* Work page menu editor (2026-12-11) */
+.wm-rows{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.wm-row{display:grid;grid-template-columns:minmax(0,1.2fr) 120px 100px auto;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.wm-row.is-off{opacity:.6}
+.wm-row input[type=text]{min-height:38px}
+.wm-first{background:var(--surface-2)}
+.wm-fixed{font-weight:650}
+.wm-move{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.wm-show{display:flex;align-items:center;gap:6px;font-size:14px}
+.wm-add{display:flex;gap:8px;align-items:center;margin:0 0 14px}
+.wm-add select{min-height:38px}
+@media (max-width:700px){.wm-row{grid-template-columns:1fr 1fr}.wm-move{grid-column:1/-1;justify-content:flex-start}}

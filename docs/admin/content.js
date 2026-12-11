@@ -11,8 +11,8 @@
     ['/', 'Home'], ['/business', 'For businesses'], ['/events', 'Events'], ['/weddings', 'Weddings'],
     ['/commercial-photography-video', 'Commercial photo & video'], ['/branding-graphic-design', 'Branding & design'],
     ['/social-media-content', 'Social media & content'], ['/web-digital', 'Web & digital'],
-    ['/offers', 'Offers'], ['/work', 'Our work'], ['/about', 'About'], ['/contact', 'Contact'],
-    ['/guides', 'Price guides'], ['/print', 'Print'], ['/book', 'Book']
+    ['/offers', 'Offers'], ['/work', 'Our work'], ['/about', 'About'],
+    ['/print', 'Print'], ['/book', 'Book'], ['/call', 'Book a call']
   ];
   const CACHE = 'crt-content-v1', DEMO = 'crt-demo-content';
   let A = null, esc = s => s, ro = true;
@@ -467,7 +467,7 @@
       </div>`;
     };
     panel.innerHTML = `<h2>Prices</h2>
-      <p class="muted small">Every price on the website. Type a new amount and save: it changes everywhere that amount appears, on every page, the Book page, the project builder and the price guides. Rows marked “Shared amount” are used by more than one thing.</p>
+      <p class="muted small">Every price on the website. Type a new amount and save: it changes everywhere that amount appears, on every page, the Book page and the Print page. Rows marked “Shared amount” are used by more than one thing.</p>
       ${groups.map(([g, amts]) => `<h3>${esc(g)} <em>${amts.length}</em></h3><div class="pr-list">${amts.map(row).join('')}</div>`).join('')}
       ${ro ? '' : '<div class="row-end"><button type="button" class="btn" data-set="save-prices2">Save prices</button></div>'}
       <div id="prices-form" hidden></div>`;
@@ -506,7 +506,7 @@
     return caseList;
   }
   // ---- Client logos (2026-11-24): the whole list is editable. site_content.client_list =
-  // [{id, name, src, link, white, hidden}], in order. Shown on the home page, About, Book and Offers.
+  // [{id, name, src, link, white, hidden}], in order. Shown in the logo strip on the home page.
   // Until it is saved once, the built-in seven (with the links saved in client_logos) are used.
   const srcAdmin = u => /^(https?:|blob:|data:)/.test(u || '') ? u : '..' + (String(u || '').startsWith('/') ? '' : '/') + u;
   function defaultLogos(){
@@ -534,7 +534,7 @@
       </li>`;
     }).join('');
     p.innerHTML = `<h2>Client logos</h2>
-      <p class="muted small">Shown on the home page, About, Book and Offers, in this order. Upload an SVG or a PNG with a see-through background. Tick “White logo” for a logo drawn in white, so it shows on light backgrounds too. A logo with a link shows “See the work ›” on the home page.</p>
+      <p class="muted small">Shown in the logo strip on the home page, in this order. Upload an SVG or a PNG with a see-through background. Tick “White logo” for a logo drawn in white, so it shows on light backgrounds too. A logo with a link shows “See the work ›” on the home page.</p>
       <ul class="lg-list">${rows || '<li class="lg-row"><span class="muted small">No logos yet.</span></li>'}</ul>
       <div class="row-end">${ro ? '' : '<button type="button" class="btn secondary" data-lgo="add">+ Add a client</button>'}<a class="link small" href="/" target="_blank" rel="noopener">See it on the home page ↗</a>${ro ? '' : '<button type="button" class="btn" data-lgo="save">Save logos</button>'}</div>`;
     if(!logoBound && !ro){

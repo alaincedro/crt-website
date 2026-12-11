@@ -27,29 +27,25 @@
   const C = {
     offers: {
       title: 'Offers', one: 'offer', group: 'Sell', icon: 'tag', dated: true,
-      where: 'The Offers page, the Offers menu, the bar above the header (if chosen) and each offer’s own page. Deleting, hiding or ending an offer removes it from all of them.',
+      where: 'The Offers page, the bar under the menu (if chosen) and each offer’s own page. Deleting, hiding or ending an offer removes it from all of them, and every link to it disappears.',
       page: it => it && it.title ? (/^\/offer-[a-z0-9-]+\/?$/i.test(it.link || '') ? it.link : '/offer/?o=' + encodeURIComponent(it.id || '')) : '/offers/',
-      label: it => it.title || 'Untitled offer', meta: it => name(CAT, it.cat) + ' · ' + (it.price ? rwf(it.price) : 'Price on request') + (it.spotlight ? ' · Featured' : '') + (it.bar ? ' · In the bar' : ''),
+      label: it => it.title || 'Untitled offer', meta: it => name(CAT, it.cat) + ' · ' + (it.price ? rwf(it.price) : 'Price on request') + (it.bar ? ' · In the bar' : ''),
       fields: [
         ['Offer'], ['title', 'Name', 'text', {req: 1, max: 60}], ['cat', 'Category', 'select', {opts: CAT}],
-        ['label', 'Small label above the name', 'text', {hint: 'For example “Business bundle”. Empty shows the category.'}],
-        ['badge', 'Badge', 'text', {hint: 'Optional, for example “Best value” or “New”.', max: 20}],
-        ['hook', 'One line that sells it', 'area', {max: 140}], ['incl', 'What’s included', 'list', {hint: 'One per line. Three reads best.'}],
+        ['badge', 'Badge', 'text', {hint: 'Optional, for example “Best value” or “New”. Shown on the card and as a pill on the offer’s page.', max: 20}],
+        ['hook', 'One line that sells it', 'area', {max: 140, hint: 'On the Offers card and under the name on the offer’s page.'}], ['incl', 'What’s included', 'list', {hint: 'One per line. Three reads best.'}],
         ['Price'], ['was', 'Original price', 'money', {hint: 'What it normally costs. Leave empty if the offer has no discount.'}],
         ['price', 'Offer price', 'money', {hint: 'What the client pays with this offer. Empty shows “Price on request”.'}],
         ['__saving', 'What clients see', 'saving'],
         ['per', 'Charged', 'select', {opts: [['', 'Once'], ['month', 'Every month']]}],
         ['price_label', 'Small word above the price', 'text', {hint: 'Optional, for example “From”, “Bundle” or “Packages from”.'}], ['price_note', 'Note under the price', 'text'],
-        ['Look and links'], ['cover', 'Cover picture', 'image', {hint: 'On the Offers page card.'}],
-        ['cta', 'Button words', 'text', {max: 28}],
+        ['Card'], ['cta', 'Button words on the Offers card', 'text', {max: 28, hint: 'Empty shows “See the offer”.'}],
         ['The offer’s page'], ['hero', 'Page photo', 'image', {hint: 'The big photo at the top of the offer’s page. Empty uses the category’s photo.'}],
         ['page_incl', 'Everything included', 'list', {hint: 'One per line, “Name: what it is”. For example “Brand kit: logo, colours and fonts”. Empty uses “What’s included” above.'}],
         ['book', 'Book button goes to', 'text', {hint: 'For example /book/?s=business&p=launch. Empty opens the Book page for this category.'}],
         ['link', 'Page address', 'text', {hint: 'Empty: the page is made for you at /offer/?o=… The next upload gives it a clean address if you set one here, like /offer-year-end/.'}],
-        ['Proof (optional)'], ['proof_text', 'Proof line', 'text', {hint: 'For example “The brand-kit part, done: King’s Memo”.'}], ['proof_link', 'Proof link', 'text'], ['proof_img', 'Proof picture', 'image'],
         ['When it shows'], ['live', 'Show on the website', 'toggle', {hint: 'Off, or deleted and published, removes it everywhere: the Offers page, the menu, the bar, cards and links. Its own page then says the offer has ended.'}],
-        ['spotlight', 'Feature it at the top of the Offers page', 'toggle'], ['menu', 'Show in the Offers menu', 'toggle', {def: true}],
-        ['bar', 'Show in the bar above the header', 'toggle', {hint: 'The thin bar at the top of most pages. If several offers are on, each section shows its own (events, weddings, business), otherwise the first in the list.'}],
+        ['bar', 'Show in the bar under the menu', 'toggle', {hint: 'The thin bar under the menu on most pages. If several offers are on, each section shows its own (events, weddings, business), otherwise the first in the list.'}],
         ['bar_text', 'Words in the bar', 'text', {max: 60, when: it => !!it.bar, hint: 'For example “Planning an event?”. Empty shows the offer’s name. The price and link are added for you.'}],
         ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'Leave empty to keep it running.'}]],
       blank: () => ({title: '', cat: 'business', label: '', badge: 'New', hook: '', incl: [], price_label: 'From', price: null, was: null, per: '', price_note: '', cover: '/assets/icons/cover-launch-bundle.svg', link: '', cta: 'See the offer', hero: '', page_incl: [], book: '', proof_text: '', proof_link: '', proof_img: '', spotlight: false, menu: true, bar: false, bar_text: '', live: false, start: '', end: ''})
@@ -68,7 +64,7 @@
         ['live', 'Show on the Book page', 'toggle']],
       blank: () => ({service: 'weddings', kind: 'package', name: '', line: '', price: null, per: '', days: false, live: true})
     },
-    availability: {title: 'Availability', one: 'date', group: 'Sell', icon: 'cal', custom: true, where: 'A date check on the Book page and on every “Check your date” section. Visitors see free, almost full or booked, nothing more.', page: () => '/book/?s=weddings'},
+    availability: {title: 'Availability', one: 'date', group: 'Sell', icon: 'cal', custom: true, where: 'The date check on the Book page. Visitors see free, almost full or booked, nothing more.', page: () => '/book/?s=weddings'},
     print: {
       title: 'Print products', one: 'product', group: 'Sell', icon: 'print',
       where: 'The Print page: product tiles, the quick view and its options.', page: () => '/print/',
@@ -85,29 +81,22 @@
     },
     hero: {
       title: 'Home hero', one: 'campaign', group: 'Pages', icon: 'star', dated: true,
-      where: 'The top of the home page. Every live campaign whose dates include today takes a turn: the main one first for 8 seconds, the others 5 seconds each; drag to set their order.', page: () => '/',
+      where: 'The top of the home page: the headline (the second line shows in pink), the line under it, the button and the photo below. One campaign shows at a time: when several are live, one about businesses or events first, then the main one.', page: () => '/',
       label: it => it.name || it.title || 'Untitled campaign', meta: it => (it.main ? 'Main · ' : '') + it.title + (it.title_sub ? ' ' + it.title_sub : ''),
       fields: [
         ['Campaign'], ['name', 'Campaign name (only you see it)', 'text', {req: 1}],
         ['title', 'Headline', 'text', {req: 1, max: 60}], ['title_sub', 'Headline, second line', 'text', {max: 60}], ['lead', 'Line under the headline', 'text', {max: 110}],
         ['cta', 'Button words', 'text', {max: 24}], ['cta_link', 'Button goes to', 'text', {hint: 'For example /book/?s=weddings or /offers/#weddings.'}],
-        ['image', 'Background picture', 'image', {hint: 'Landscape, at least 1600px wide. Keep faces away from the middle-left, where the words sit.'}], ['image_alt', 'Picture description', 'text', {hint: 'What the picture shows, for screen readers and Google.'}],
-        ['When it shows'], ['main', 'Main campaign: shows first, for 8 seconds', 'toggle', {hint: 'Only one campaign can be the main one; turning this on turns it off on the others. The rest show 5 seconds each.'}], ['live', 'Show on the website', 'toggle'], ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'After it ends it leaves the rotation by itself. With none live, the built-in headline shows.'}]],
+        ['image', 'Photo', 'image', {hint: 'Shown under the headline in a wide rounded frame. Landscape, at least 1600px wide.'}], ['image_alt', 'Picture description', 'text', {hint: 'What the picture shows, for screen readers and Google.'}],
+        ['When it shows'], ['main', 'Main campaign', 'toggle', {hint: 'Only one campaign can be the main one; turning this on turns it off on the others.'}], ['live', 'Show on the website', 'toggle'], ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'After it ends it leaves the rotation by itself. With none live, the built-in headline shows.'}]],
       blank: () => ({name: '', title: '', title_sub: '', lead: '', cta: 'Book', cta_link: '/book/', image: '', image_alt: '', main: false, live: false, start: '', end: ''})
-    },
-    faq: {
-      title: 'Questions', one: 'question', group: 'Pages', icon: 'q',
-      where: 'The “Before you book” questions on each page. Add questions to any page; the section appears by itself.', page: it => it && it.page || '/',
-      label: it => it.q || 'New question', meta: it => (it.a || '').slice(0, 70), groupOf: it => pageName(it.page),
-      fields: [['page', 'Page', 'page'], ['q', 'Question', 'text', {req: 1, max: 100}], ['a', 'Answer', 'area', {req: 1, max: 400}], ['live', 'Show on the page', 'toggle']],
-      blank: () => ({page: '/', q: '', a: '', live: true})
     },
     seo: {
       title: 'Pages', one: 'page', group: 'Pages', icon: 'globe', fixed: true,
-      where: 'Each page’s cover photo, its words, and how it looks on Google and WhatsApp. Pick a page on the left.', page: it => it && it.path || '/',
-      label: it => pageName(it.path), meta: it => (it.cover ? 'Own cover photo · ' : '') + 'crt.rw' + (it.path || '/'),
+      where: 'How each page looks on Google and when its link is shared on WhatsApp. Pick a page on the left.', page: it => it && it.path || '/',
+      label: it => pageName(it.path), meta: it => 'crt.rw' + (it.path || '/'),
       groupOf: it => pageGroup(it.path)[1], sortKey: it => pageGroup(it.path)[0] + String(100 + (Object.keys(PAGE_NAMES).indexOf(it.path) + 1 || 99)) + pageName(it.path).toLowerCase(),
-      fields: [['path', 'Page', 'readonly'], ['cover', 'Cover photo', 'cover'], ['Google and sharing'], ['title', 'Title', 'text', {req: 1, max: 60, soft: 1}], ['desc', 'Description', 'area', {max: 155, soft: 1}], ['image', 'Share picture', 'image', {hint: '1200×630. Shown when the link is shared on WhatsApp, Facebook or LinkedIn.'}], ['__seo']]
+      fields: [['path', 'Page', 'readonly'], ['Google and sharing'], ['title', 'Title', 'text', {req: 1, max: 60, soft: 1}], ['desc', 'Description', 'area', {max: 155, soft: 1}], ['image', 'Share picture', 'image', {hint: '1200×630. Shown when the link is shared on WhatsApp, Facebook or LinkedIn.'}], ['__seo']]
     }
   };
   const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];   // questions removed from the website (2026-11-24)
@@ -121,10 +110,10 @@
   // ------------------------------------------------------------------ data
   const pageList = () => (defaults.seo || []).map(x => x.path);
   // Plain names and groups for the Pages list (people think in pages, not in Google titles)
-  const PAGE_NAMES = {'/': 'Home', '/business/': 'For businesses', '/events/': 'Events', '/weddings/': 'Weddings', '/work/': 'Our work', '/offers/': 'Offers', '/print/': 'Print', '/about/': 'About', '/guides/': 'Price guides',
+  const PAGE_NAMES = {'/': 'Home', '/business/': 'For businesses', '/events/': 'Events', '/weddings/': 'Weddings', '/work/': 'Our work', '/offers/': 'Offers', '/print/': 'Print', '/about/': 'About',
     '/commercial-photography-video/': 'Commercial photo & video', '/branding-graphic-design/': 'Branding & design', '/social-media-content/': 'Social media content', '/web-digital/': 'Websites & digital',
-    '/business-photo-video-branding-prices-kigali/': 'Business prices', '/event-photography-prices-kigali/': 'Event prices', '/wedding-photography-prices-kigali/': 'Wedding prices',
-    '/book/': 'Book', '/build/': 'Build (goes to Book)', '/contact/': 'Contact (goes to Book)', '/privacy/': 'Privacy', '/terms/': 'Terms'};
+    '/book/': 'Book', '/call/': 'Book a call', '/review/': 'Leave a review', '/privacy/': 'Privacy', '/terms/': 'Terms'};
+  const REDIRECTS = /^\/(guides|build|contact|deals|shop|[a-z-]*-prices-kigali)\/?$/;   // pages that only forward elsewhere (2026-12-11)
   function pageGroup(p){
     p = p || '/';
     if(/^\/work-/.test(p)) return ['4', 'Works'];
@@ -274,7 +263,7 @@
       if(show === 'all') return true;
       const st = status(it, col)[1];
       return show === 'live' ? st === 'on' : show === 'off' ? st === 'off' : st === 'soon';
-    }).filter(it => sch.fields);
+    }).filter(it => sch.fields && !(col === 'seo' && REDIRECTS.test(it.path || '')));
   }
   function paintList(){
     const el = $('#cm-list'); if(!el) return; const sch = C[col], list = sch.sortKey ? visibleItems().slice().sort((a, b) => sch.sortKey(a) < sch.sortKey(b) ? -1 : 1) : visibleItems();
