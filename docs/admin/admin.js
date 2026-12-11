@@ -493,8 +493,7 @@
     shoot: {label: 'Photoshoot', desc: 'A graduation, birthday or private shoot.', cat: 'photoshoots', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Optional clips from the shoot.'], groups: [], blocks: 1},
     brand: {label: 'Brand & identity', desc: 'A logo, colours and type, and the brand in use.', cat: 'business', svc: 'branding', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['The designs', 'Logo boards, mock-ups and designs. Pick one as the cover.'], videos: ['In motion', 'Optional: a logo animation or a video of the brand.'], groups: ['Logo & identity (optional)', 'In use (optional)'], blocks: 2},
     social: {label: 'Social media', desc: 'Posts, reels and a monthly content system.', cat: 'business', svc: 'social', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Posts and graphics', 'The posts and graphics. Pick one as the cover.'], videos: ['Reels', 'The reels: upload them or paste Instagram links.'], groups: ['Social posts (optional)'], blocks: 2},
-    web: {label: 'Website', desc: 'A site we designed and built, on desktop, tablet and phone.', cat: 'business', svc: 'web', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Cover and overview', 'The cover picture and any overview images (slides, mood boards).'], videos: ['Walk-through', 'Optional: a screen recording of the site.'], groups: [], blocks: 4,
-          blockDefaults: [['On the web.', 'web', 'Full-page screens in a browser frame, one per row.'], ['On tablets.', 'tablet', 'Tablet screens, two per row.'], ['On phones.', 'mobile', 'Phone screens, side by side.'], ['Details.', 'photos', 'Plain pictures: close-ups, flows, anything else.']]}
+    web: {label: 'Website', desc: 'A site we designed and built, on desktop, tablet and phone.', cat: 'business', svc: 'web', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Cover and overview', 'The cover picture and any overview images (slides, mood boards).'], videos: ['Walk-through', 'Optional: a screen recording of the site.'], groups: [], blocks: 2, pages: true}
   };
   function kindOfEntry(e){
     e = e || {}; if(WORK_TYPES[e.kind]) return e.kind;
@@ -513,9 +512,11 @@
     const t = WORK_TYPES[kindOfEntry(entry)];
     const head = (id, [h, p]) => { const sec = $('#ce-s-' + id); if(!sec) return; const h2 = sec.querySelector('.ce-sec-head h2'), hp = sec.querySelector('.ce-sec-head p'); if(h2) h2.textContent = h; if(hp) hp.textContent = p; };
     head('photos', t.photos); head('videos', t.videos);
+    const pg = $('#ce-s-pages'); if(pg) pg.hidden = !t.pages;
+    $$('#case-editor .ce-sec').forEach(x => { const n = x.querySelector('.ce-num'); if(n) n.textContent = ''; }); $$('#case-editor .ce-sec:not([hidden]) .ce-num').forEach((n, i) => { n.textContent = i + 1; });
     const bx = $('#ce-s-blocks'); if(bx){ bx.hidden = false; const h2 = bx.querySelector('.ce-sec-head h2'), hp = bx.querySelector('.ce-sec-head p');
-      if(h2) h2.textContent = kindOfEntry(entry) === 'web' ? 'Screens: web, tablet, phone' : 'Extra sections';
-      if(hp) hp.textContent = kindOfEntry(entry) === 'web' ? 'Paste the links of the screens, one per line. Each part shows on the work page in its own device frame; an empty part is not shown.' : 'Optional: more photos under their own heading, shown after the main photos. An empty section is not shown.'; }
+      if(h2) h2.textContent = 'Extra sections';
+      if(hp) hp.textContent = 'Optional: more pictures under their own heading, shown after the main photos. An empty section is not shown.'; }
   }
   const DETAIL_GROUPS = [
     ['basics', '', '', [['kind','Type of work','kind'],['title','Client or project name','input',120,'e.g. ORYX Energies'],['kicker','Type of work','input',80,'e.g. Product & brand photography'],['headline','Headline','input',160,'One line about the result, e.g. Engine oil, shot like a premium product.'],['summary','Summary','textarea',600,'2–3 sentences: who the client is, what we made, why it mattered.']]],
@@ -530,6 +531,19 @@
     ['blocks', 'Extra section 2', '', [['blocks.1.title','Heading','input',80,'e.g. On tablets.'],['blocks.1.caption','Line under the heading','input',200,''],['blocks.1.layout','Show the pictures as','layout'],['blocks.1.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
     ['blocks', 'Extra section 3', '', [['blocks.2.title','Heading','input',80,'e.g. On phones.'],['blocks.2.caption','Line under the heading','input',200,''],['blocks.2.layout','Show the pictures as','layout'],['blocks.2.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
     ['blocks', 'Extra section 4', '', [['blocks.3.title','Heading','input',80,'e.g. Behind the scenes.'],['blocks.3.caption','Line under the heading','input',200,''],['blocks.3.layout','Show the pictures as','layout'],['blocks.3.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
+    ['pages', 'Website', 'Shown above the pages, like a browser address bar.', [['site_url','Website address','input',120,'e.g. crt.rw']]],
+    ['pages', 'Page 1', '', [['pages.0.name','Page name','input',40,'e.g. Home'],['pages.0.path','Address','input',120,'/'],['pages.0.group','Where it sits','pagegroup'],['pages.0.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.0.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.0.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 2', '', [['pages.1.name','Page name','input',40,'e.g. Weddings'],['pages.1.path','Address','input',120,'/weddings/'],['pages.1.group','Where it sits','pagegroup'],['pages.1.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.1.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.1.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 3', '', [['pages.2.name','Page name','input',40,'e.g. Book'],['pages.2.path','Address','input',120,'/book/'],['pages.2.group','Where it sits','pagegroup'],['pages.2.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.2.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.2.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 4', '', [['pages.3.name','Page name','input',40,''],['pages.3.path','Address','input',120,''],['pages.3.group','Where it sits','pagegroup'],['pages.3.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.3.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.3.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 5', '', [['pages.4.name','Page name','input',40,''],['pages.4.path','Address','input',120,''],['pages.4.group','Where it sits','pagegroup'],['pages.4.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.4.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.4.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 6', '', [['pages.5.name','Page name','input',40,''],['pages.5.path','Address','input',120,''],['pages.5.group','Where it sits','pagegroup'],['pages.5.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.5.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.5.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 7', '', [['pages.6.name','Page name','input',40,''],['pages.6.path','Address','input',120,''],['pages.6.group','Where it sits','pagegroup'],['pages.6.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.6.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.6.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 8', '', [['pages.7.name','Page name','input',40,''],['pages.7.path','Address','input',120,''],['pages.7.group','Where it sits','pagegroup'],['pages.7.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.7.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.7.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 9', '', [['pages.8.name','Page name','input',40,''],['pages.8.path','Address','input',120,''],['pages.8.group','Where it sits','pagegroup'],['pages.8.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.8.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.8.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 10', '', [['pages.9.name','Page name','input',40,''],['pages.9.path','Address','input',120,''],['pages.9.group','Where it sits','pagegroup'],['pages.9.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.9.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.9.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 11', '', [['pages.10.name','Page name','input',40,''],['pages.10.path','Address','input',120,''],['pages.10.group','Where it sits','pagegroup'],['pages.10.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.10.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.10.phone','Phone: whole page (link, optional)','input',400,'']]],
+    ['pages', 'Page 12', '', [['pages.11.name','Page name','input',40,''],['pages.11.path','Address','input',120,''],['pages.11.group','Where it sits','pagegroup'],['pages.11.desktop','Desktop: whole page as one picture (link)','input',400,'https://… or /assets/…'],['pages.11.tablet','Tablet: whole page (link, optional)','input',400,''],['pages.11.phone','Phone: whole page (link, optional)','input',400,'']]],
     ['where', '', '', [['category','Main section','category'],['cats','','cats']]]
   ];
   const getPath = (o, k) => k.split('.').reduce((v, x) => v == null ? v : v[x], o);
@@ -539,7 +553,7 @@
     const keep = typed();
     const html = {};
     const kd = kindOfEntry(entry), KT = WORK_TYPES[kd], OPT = ['Logo & identity (optional)', 'Social posts (optional)', 'In use (optional)'];
-    DETAIL_GROUPS.filter(([step, g]) => !(OPT.includes(g) && !KT.groups.includes(g)) && !(step === 'blocks' && +(g.match(/\d/) || [0])[0] > KT.blocks)).forEach(([step, g, hint, fields]) => {
+    DETAIL_GROUPS.filter(([step, g]) => !(step === 'pages' && !KT.pages) && !(OPT.includes(g) && !KT.groups.includes(g)) && !(step === 'blocks' && +(g.match(/\d/) || [0])[0] > KT.blocks)).forEach(([step, g, hint, fields]) => {
       if(step === 'blocks'){ const n = +(g.match(/\d/) || [1])[0] - 1, bd = (KT.blockDefaults || [])[n]; if(bd){ g = 'Part ' + (n + 1) + ': ' + {web: 'website screens', tablet: 'tablet screens', mobile: 'phone screens', photos: 'other pictures'}[bd[1]]; hint = bd[2]; } else if(kd !== 'web'){ g = 'Section ' + (n + 1); hint = ''; }
         fields = fields.filter(f => !(f[2] === 'layout' && kd !== 'web')).map(f => f[2] === 'layout' && bd ? [f[0], f[1], f[2], bd[1]] : (f[0].endsWith('.title') && bd ? [f[0], f[1], f[2], f[3], bd[0]] : f)); }
       if(step === 'facts') fields = fields.map((f, i) => [f[0], KT.facts[i] || f[1], f[2], f[3], f[4]]);
@@ -547,6 +561,7 @@
       const val = getPath(entry, key) ?? '';
       if(kind === 'category') return `<label class="review-field"><span>${esc(label)}</span><select data-key="${key}"${dis}>${Object.keys(CAT_LABEL).map(k => `<option value="${k}"${(entry.category || 'business') === k ? ' selected' : ''}>${CAT_LABEL[k]}</option>`).join('')}</select><small class="muted">Its main group on the Work page, and which prices and booking form the page links to.</small></label>`;
       if(kind === 'kind') return `<div class="kind-pick"><span class="kind-l">${esc(label)}</span><div class="kind-opts" role="radiogroup" aria-label="Type of work">${Object.keys(WORK_TYPES).map(k => `<button type="button" role="radio" aria-checked="${k === kd}" class="kind-opt${k === kd ? ' is-on' : ''}" data-action="pick-kind" data-kind="${k}"${dis}><b>${esc(WORK_TYPES[k].label)}</b><span>${esc(WORK_TYPES[k].desc)}</span></button>`).join('')}</div><p class="muted small">The type sets the page layout and the tools below.</p></div>`;
+      if(kind === 'pagegroup') return `<label class="review-field"><span>${esc(label)}</span><select data-key="${key}" data-sel${dis}><option value="menu"${val !== 'other' ? ' selected' : ''}>In the main menu</option><option value="other"${val === 'other' ? ' selected' : ''}>Other pages</option></select></label>`;
       if(kind === 'layout'){ const L = [['web', 'Website screens (browser frame)'], ['tablet', 'Tablet screens'], ['mobile', 'Phone screens'], ['photos', 'Plain photos']]; return `<label class="review-field"><span>${esc(label)}</span><select data-key="${key}" data-sel${dis}>${L.map(([v, t]) => `<option value="${v}"${(val || max || 'web') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; }
       if(kind === 'lines') return `<label class="review-field"><span>${esc(label)}</span><textarea rows="4" maxlength="${max}" data-key="${key}" data-lines placeholder="${esc(ph || '')}"${dis}>${esc(Array.isArray(val) ? val.map(x => typeof x === 'string' ? x : (x && x.url) || '').join('\n') : val)}</textarea></label>`;
       if(kind === 'cats') return `<div class="cat-pick" id="cat-pick">${catPickHTML(ro, entry)}</div>`;
@@ -612,8 +627,11 @@
       Object.keys(o).forEach(x => { if(o[x] === '' || o[x] == null) delete o[x]; });
       if(!Object.keys(o).length || (k === 'social' && !o.posts) || (k === 'inplace' && !o.photos && !o.deliverables)) delete entry[k];
     });
+    // Website pages (2026-12-11): a page needs a name and at least one whole-page picture
+    if(Array.isArray(entry.pages)){ entry.pages = entry.pages.filter(p => p && String(p.name || '').trim() && (p.desktop || p.tablet || p.phone)).map(p => ({name: String(p.name).trim(), path: String(p.path || '').trim(), group: p.group === 'other' ? 'other' : 'menu', desktop: String(p.desktop || '').trim(), tablet: String(p.tablet || '').trim(), phone: String(p.phone || '').trim()})); if(!entry.pages.length) delete entry.pages; }
+    if(entry.site_url === '') delete entry.site_url;
     // Extra sections (2026-12-11): a section without pictures is not saved
-    if(Array.isArray(entry.blocks)){ entry.blocks = entry.blocks.filter(b => b && Array.isArray(b.photos) && b.photos.length).map(b => ({title: String(b.title || '').trim(), caption: String(b.caption || '').trim(), layout: ['web', 'tablet', 'mobile', 'photos'].includes(b.layout) ? b.layout : (kindOfEntry(entry) === 'web' ? 'web' : 'photos'), photos: b.photos})); if(!entry.blocks.length) delete entry.blocks; }
+    if(Array.isArray(entry.blocks)){ entry.blocks = entry.blocks.slice(0, WORK_TYPES[kindOfEntry(entry)].blocks).filter(b => b && Array.isArray(b.photos) && b.photos.length).map(b => ({title: String(b.title || '').trim(), caption: String(b.caption || '').trim(), layout: ['web', 'tablet', 'mobile', 'photos'].includes(b.layout) ? b.layout : (kindOfEntry(entry) === 'web' ? 'web' : 'photos'), photos: b.photos})); if(!entry.blocks.length) delete entry.blocks; }
     if(quote){ const old = entry.review || {}; entry.review = {quote, name: $('#review-name').value.trim().slice(0, 80), role: $('#review-role').value.trim().slice(0, 100)}; if(old.logo && old.name === entry.review.name){ entry.review.logo = old.logo; entry.review.logo_alt = old.logo_alt || ''; } }
     else delete entry.review;
     entry.credits = credits.filter(c => c.name && c.role);
@@ -633,6 +651,7 @@
     ['basics', 'Title and summary', e => !!(e.title && e.headline && e.summary)],
     ['photos', 'Photos and cover', e => !!((e.photos || []).length && e.cover && e.cover.url)],
     ['videos', 'Videos', e => caseVideos(e).length > 0, 1],
+    ['pages', 'Pages', e => Array.isArray(e.pages) && e.pages.length > 0, 1],
     ['blocks', 'Extra sections', e => Array.isArray(e.blocks) && e.blocks.length > 0, 1],
     ['facts', 'Facts', e => Object.values(e.facts || {}).some(Boolean)],
     ['story', 'The story', e => !!(e.brief && e.approach && (e.results || []).length)],
@@ -644,8 +663,8 @@
     if(!$('#ce-steps') || !caseSlug) return;
     const e = caseEntry(), need = STEPS.filter(s => !s[3]), done = need.filter(s => s[2](e)).length;
     $('#ce-progress').textContent = done + ' of ' + need.length + ' needed';
-    const KT = WORK_TYPES[kindOfEntry(e)], NM = {photos: KT.photos[0], videos: KT.videos[0], blocks: kindOfEntry(e) === 'web' ? 'Screens' : 'Extra sections'};
-    $('#ce-steps').innerHTML = STEPS.map(([id, name, ok, opt], i) => { name = NM[id] || name; const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
+    const KT = WORK_TYPES[kindOfEntry(e)], NM = {photos: KT.photos[0], videos: KT.videos[0], blocks: 'Extra sections'};
+    $('#ce-steps').innerHTML = STEPS.filter(st => st[0] !== 'pages' || KT.pages).map(([id, name, ok, opt], i) => { name = NM[id] || name; const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
   }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('[data-step-link]'); if(!a) return;

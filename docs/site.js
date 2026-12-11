@@ -1737,6 +1737,16 @@ document.addEventListener('click', e => {
       // Work page sections from the dashboard (2026-12-11): a heading, a line and pictures shown as website screens,
       // tablet, phone or plain photos. A section without pictures is not shown.
       const blocks = (Array.isArray(c.blocks) ? c.blocks : []).map(bk => Object.assign({}, bk, {imgs: (Array.isArray(bk && bk.photos) ? bk.photos : []).map(x => safeUrl(typeof x === 'string' ? x : (x && x.url) || '')).filter(Boolean)})).filter(bk => bk.imgs.length);
+      // Website works (2026-12-11): the site page by page. Each page is one long picture per device; visitors pick a page
+      // from its menu (main-menu pages as tabs, the others under "More pages"), switch device and scroll inside the frame.
+      const pages = (Array.isArray(c.pages) ? c.pages : []).map(p => p && {name: T(p.name, 40), path: T(p.path, 120), group: p.group === 'other' ? 'other' : 'menu', desktop: safeUrl(p.desktop || ''), tablet: safeUrl(p.tablet || ''), phone: safeUrl(p.phone || '')}).filter(p => p && p.name && (p.desktop || p.tablet || p.phone));
+      const DEVS = [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['phone', 'Phone']].filter(([d]) => pages.some(p => p[d]));
+      const siteHTML = () => !pages.length ? '' : (() => { const menuP = pages.map((p, i) => [p, i]).filter(([p]) => p.group === 'menu'), other = pages.map((p, i) => [p, i]).filter(([p]) => p.group === 'other');
+        return `<section class="pd-case-site" id="pd-site"><div class="pd-in">${H2('The site,', 'page by page.', 'Pick a page and scroll it, the way a visitor would.')}
+  <div class="pd-site-bar"><nav class="pd-site-pages" aria-label="Pages of the website">${menuP.map(([p, i]) => `<button type="button" data-page="${i}"${i === menuP[0][1] ? ' aria-pressed="true" class="is-on"' : ' aria-pressed="false"'}>${esc(p.name)}</button>`).join('')}${other.length ? `<label class="pd-site-more"><select data-more aria-label="More pages"><option value="">More pages</option>${other.map(([p, i]) => `<option value="${i}">${esc(p.name)}</option>`).join('')}</select></label>` : ''}</nav>
+  ${DEVS.length > 1 ? `<div class="pd-site-dev" role="group" aria-label="Device">${DEVS.map(([d, n], k) => `<button type="button" data-dev="${d}" aria-pressed="${k ? 'false' : 'true'}"${k ? '' : ' class="is-on"'}>${n}</button>`).join('')}</div>` : ''}</div>
+  <figure class="pd-site-frame is-${DEVS[0][0]}"><span class="pd-bbar" aria-hidden="true"><i></i><i></i><i></i><b class="pd-site-url"></b></span><div class="pd-site-scroll" tabindex="0" aria-label="Page preview, scroll to see the whole page"><img alt="" decoding="async"></div></figure>
+</div></section>`; })();
       const blockHTML = (bk, n) => { const lay = ['web', 'tablet', 'mobile', 'photos'].includes(bk.layout) ? bk.layout : 'web';
         const tw = T(bk.title, 80).split(/\s+/), [ha, hb] = T(bk.title) ? (tw.length <= 3 && tw.length > 1 ? [tw.slice(0, -1).join(' '), tw[tw.length - 1]] : split2(T(bk.title, 80))) : [{web: 'On the', tablet: 'On', mobile: 'On', photos: 'More'}[lay], {web: 'web.', tablet: 'tablets.', mobile: 'phones.', photos: 'photos.'}[lay]];
         const im = u => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`;
@@ -1774,6 +1784,7 @@ document.addEventListener('click', e => {
 ${story.length ? `<section class="pd-case-story"><div class="pd-in">${H2('The brief,', 'and the result.', 'What they needed and what we delivered.')}
   <div class="pd-story-cards pd-n${story.length}">${story.map(([t, d, cls]) => `<article class="pd-story ${cls}">${cls === 'is-photo' && firstPh ? `<img src="${esc(firstPh)}" alt="" loading="lazy" decoding="async">` : ''}<h3>${esc(t)}.</h3><p>${d}</p></article>`).join('')}</div>
   </div></section>` : ''}
+${siteHTML()}
 ${photos.length || preview ? `<section class="pd-case-gal cs3-gallery" id="cs3-gallery"><div class="pd-in">${H2(PD.gal[0], PD.gal[1], galTitle)}${photos.length ? galBody : ph('Photos', 'Add photos in the dashboard')}</div></section>` : ''}
 ${vids.length || preview ? `<section class="pd-case-film" id="cs3-film"><div class="pd-in">${(() => { const [a2, b2] = split2(K.film); return H2(a2, b2, ''); })()}${video || ph('Video', 'Add a video link in the dashboard')}</div></section>` : ''}
 ${soc.length ? `<section class="pd-case-social" id="pd-social"><div class="pd-in">${H2('Cut for the feed,', 'not just the website.', T(c.social.caption, 200))}<div class="pd-social-row">${soc.map(x => { const im = safeUrl(x.url || x); return `<figure class="pd-phone"><span class="pd-ph-top"><i></i><b>${esc(T(c.social.handle, 40))}</b></span><img src="${esc(im)}" alt="" loading="lazy" decoding="async"></figure>`; }).join('')}</div></div></section>` : ''}
@@ -1788,6 +1799,18 @@ ${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>M
 <section class="pd-close2 pd-case-close"><div class="pd-pcard2">${cover ? `<img src="${esc(safeUrl(cover.sm || cover.url))}" alt="" loading="lazy" decoding="async">` : ''}<h2>${esc(PD.close)}</h2><div class="pd-actions">
   <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_close_whatsapp">Chat on WhatsApp</a>
   <a class="pd-outline-light" href="${u('/call/')}" data-track="case_close_call">${CALI}<span>Book a 20-minute call</span></a></div></div></section>`);
+      // website page viewer
+      const sview = main.querySelector('.pd-case-site');
+      if(sview){ let cur = (pages.findIndex(p => p.group === 'menu') + 1 || 1) - 1, dev = DEVS[0][0];
+        const fr = sview.querySelector('.pd-site-frame'), img = sview.querySelector('.pd-site-scroll img'), box = sview.querySelector('.pd-site-scroll'), url = sview.querySelector('.pd-site-url'), more = sview.querySelector('[data-more]');
+        const host = T(c.site_url, 120).replace(/^https?:\/\//, '').replace(/\/$/, '');
+        const draw = () => { const p = pages[cur], d = p[dev] ? dev : (DEVS.map(x => x[0]).find(x => p[x]) || dev); fr.className = 'pd-site-frame is-' + d; img.src = p[d]; img.alt = p.name + ' page, ' + d + ' view'; url.textContent = (host || '') + (p.path || (host ? '/' : p.name)); box.scrollTop = 0;
+          sview.querySelectorAll('[data-page]').forEach(b => { const on = +b.dataset.page === cur; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+          if(more) more.value = pages[cur].group === 'other' ? String(cur) : '';
+          sview.querySelectorAll('[data-dev]').forEach(b => { const on = b.dataset.dev === dev; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !p[b.dataset.dev]; }); };
+        sview.addEventListener('click', e => { const b = e.target.closest('[data-page],[data-dev]'); if(!b) return; if(b.dataset.page != null) cur = +b.dataset.page; else dev = b.dataset.dev; draw(); });
+        if(more) more.addEventListener('change', () => { if(more.value !== ''){ cur = +more.value; draw(); } });
+        draw(); }
       // the pill bar follows the section in view
       const sw = main.querySelector('.pd-switch');
       if(sw && 'IntersectionObserver' in window){ const links = [...sw.querySelectorAll('a')], io2 = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){ links.forEach(l => l.classList.toggle('is-on', l.getAttribute('href') === '#' + e.target.id)); } }), {rootMargin: '-45% 0px -50% 0px'});
