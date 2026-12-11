@@ -927,3 +927,14 @@ body.has-savebar .toast{bottom:92px}
 .film-thumb-opt img{width:100%;height:100%;object-fit:cover;display:block}
 .film-thumb-opt:hover{border-color:var(--line)}.film-thumb-opt.is-on{border-color:var(--magenta)}
 .film-thumb-opt:focus-visible{outline:2px solid var(--magenta);outline-offset:2px}
+/* Type of work (2026-12-11): chosen first, it shapes the editor */
+.kind-pick{display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+.kind-l{font-size:14px;font-weight:600;color:var(--ink)}
+.kind-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:12px 0}
+.kind-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:76px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
+.kind-opt b{font-size:15px;font-weight:650}
+.kind-opt span{font-size:13px;line-height:1.35;color:var(--muted)}
+.kind-opt:hover{border-color:var(--ink-2)}
+.kind-opt.is-on{border-color:var(--magenta);box-shadow:inset 0 0 0 1px var(--magenta);background:var(--surface-2)}
+.kind-opt.is-on b::before{content:"✓ ";color:var(--magenta)}
+.kind-opt:disabled{cursor:default;opacity:.7}

@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 
 
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="admin.css?v=8e43043">
 <link rel="stylesheet" href="content.css">
 <link rel="stylesheet" href="cms.css?v=20261207b">
 <link rel="stylesheet" href="mail.css">
@@ -193,7 +193,7 @@ Alain, CRT Media Agency</pre>
     <!-- CASE STUDIES -->
     <section id="tab-cases" class="tab-panel" hidden>
       <div id="case-list">
-        <div class="page-head"><div><h1>Case studies</h1><p class="muted">Every work on the website. All of them use the same page template. Changes go live as soon as they save.</p></div><div class="head-actions"><button class="btn" data-action="add-work">+ Add work</button></div></div><div class="panel new-work" id="new-work" hidden><h2>Add a work</h2><p class="muted small">It starts hidden. Fill in the page, add photos and pick a cover, then switch it on.</p><div class="new-work-row"><label class="review-field"><span>Client or project name</span><input type="text" id="new-work-title" maxlength="120" placeholder="e.g. Kigali Coffee Co."></label><label class="review-field"><span>Section</span><select id="new-work-cat"><option value="business">Business</option><option value="events">Events</option><option value="weddings">Weddings</option></select></label><div class="credit-actions"><button class="btn" data-action="create-work">Create</button><button class="btn secondary" data-action="cancel-work">Cancel</button></div></div></div>
+        <div class="page-head"><div><h1>Case studies</h1><p class="muted">Every work on the website. All of them use the same page template. Changes go live as soon as they save.</p></div><div class="head-actions"><button class="btn" data-action="add-work">+ Add work</button></div></div><div class="panel new-work" id="new-work" hidden><h2>Add a work</h2><p class="muted small">First, what kind of work is it? The editor then shows the right tools for it. It starts hidden until you switch it on.</p><div class="kind-opts" id="new-work-kinds" role="radiogroup" aria-label="Type of work"></div><div class="new-work-row"><label class="review-field"><span>Client or project name</span><input type="text" id="new-work-title" maxlength="120" placeholder="e.g. Kigali Coffee Co."></label><div class="credit-actions"><button class="btn" data-action="create-work">Create</button><button class="btn secondary" data-action="cancel-work">Cancel</button></div></div></div>
         <div class="case-tools"><div class="pills" id="case-filters"></div><input type="search" id="case-search" placeholder="Search case studies" aria-label="Search case studies"></div>
         <div class="panel case-table" id="case-rows"></div>
       </div>
@@ -225,30 +225,34 @@ Alain, CRT Media Agency</pre>
           <label class="btn secondary small upload-btn">Upload video<input type="file" id="film-file" accept="video/mp4,video/webm,video/quicktime" multiple hidden></label>
         </div>
       </section>
+      <section class="panel ce-sec" id="ce-s-blocks" data-step="blocks">
+        <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Extra sections</h2><p class="muted small"></p></div></div>
+        <div class="detail-form" data-group="blocks"></div>
+      </section>
       <section class="panel ce-sec" id="ce-s-facts" data-step="facts">
-        <div class="ce-sec-head"><span class="ce-num">4</span><div><h2>Facts</h2><p class="muted small">One row under the cover. Leave a box empty to hide it.</p></div></div>
+        <div class="ce-sec-head"><span class="ce-num">5</span><div><h2>Facts</h2><p class="muted small">One row under the cover. Leave a box empty to hide it.</p></div></div>
         <div class="detail-form" data-group="facts"></div>
       </section>
       <section class="panel ce-sec" id="ce-s-story" data-step="story">
-        <div class="ce-sec-head"><span class="ce-num">5</span><div><h2>The story</h2><p class="muted small">Three short parts after the photos: the brief, what we did, what we delivered.</p></div></div>
+        <div class="ce-sec-head"><span class="ce-num">6</span><div><h2>The story</h2><p class="muted small">Three short parts after the photos: the brief, what we did, what we delivered.</p></div></div>
         <div class="detail-form" data-group="story"></div>
       </section>
       <section class="panel ce-sec" id="ce-s-review" data-step="review">
-        <div class="ce-sec-head"><span class="ce-num">6</span><div><h2>Client review</h2><p class="muted small">Optional. The client’s own words, exactly as they wrote or said them. Leave the quote empty to hide it.</p></div></div>
+        <div class="ce-sec-head"><span class="ce-num">7</span><div><h2>Client review</h2><p class="muted small">Optional. The client’s own words, exactly as they wrote or said them. Leave the quote empty to hide it.</p></div></div>
         <label class="review-field"><span>Quote</span><textarea id="review-quote" rows="4" maxlength="600" placeholder="Paste the client's words exactly as they wrote or said them."></textarea><small class="muted" id="review-count">0 / 600</small></label>
         <div class="review-who"><label class="review-field"><span>Name</span><input type="text" id="review-name" maxlength="80" placeholder="e.g. Aline M."></label>
         <label class="review-field"><span>Role and company</span><input type="text" id="review-role" maxlength="100" placeholder="e.g. Marketing lead, Inka Steak House"></label></div>
         <div class="credit-actions"><button class="link danger" data-action="remove-review">Clear the review</button></div>
       </section>
       <section class="panel ce-sec" id="ce-s-credits" data-step="credits">
-        <div class="ce-sec-head"><span class="ce-num">7</span><div><h2>Credits</h2><p class="muted small">Optional. Who worked on it and what they did, in this order, at the bottom of the page.</p></div></div>
+        <div class="ce-sec-head"><span class="ce-num">8</span><div><h2>Credits</h2><p class="muted small">Optional. Who worked on it and what they did, in this order, at the bottom of the page.</p></div></div>
         <div id="credit-rows" class="credit-rows"></div>
         <div class="credit-actions"><button class="btn secondary small" data-action="add-credit">+ Add person</button></div>
         <datalist id="credit-roles"><option>Creative director</option><option>Director of photography</option><option>Photographer</option><option>Second photographer</option><option>Videographer</option><option>Drone operator</option><option>Video editor</option><option>Photo editor &amp; retoucher</option><option>Graphic designer</option><option>Brand designer</option><option>Web designer</option><option>Social media manager</option><option>Producer</option><option>Project manager</option><option>Stylist</option><option>Assistant</option></datalist>
         <datalist id="credit-names"></datalist>
       </section>
       <section class="panel ce-sec" id="ce-s-where" data-step="where">
-        <div class="ce-sec-head"><span class="ce-num">8</span><div><h2>Where it appears</h2><p class="muted small">Its tab on the Work page, and what it is (the first service sets the page layout). <span class="ce-auto">Saves automatically</span></p></div></div>
+        <div class="ce-sec-head"><span class="ce-num">9</span><div><h2>Where it appears</h2><p class="muted small">Its tab on the Work page, and what it is (the first service sets the page layout). <span class="ce-auto">Saves automatically</span></p></div></div>
         <div class="detail-form" data-group="where"></div>
       </section>
       </div>
@@ -354,7 +358,7 @@ Alain, CRT Media Agency</pre>
 
 <script src="../crt-config.js?v=2124fc0"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=5b26e67"></script>
 <script src="fin-parse.js"></script>
 <script src="finance.js"></script>
 <script src="fin-whatsapp.js"></script>

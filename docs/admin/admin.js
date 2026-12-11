@@ -300,8 +300,8 @@
   const catUse = (list, id) => Object.keys(content.case_studies || {}).filter(sl => { const e = content.case_studies[sl]; return e && !e.deleted && (Array.isArray(e[list]) ? e[list] : ((caseSeed[sl] || {})[list] || [])).includes(id); }).length;
   function catPickHTML(ro, entry){
     const W = wcats(), dis = ro ? ' disabled' : '', secs = entrySections(entry);
-    return placesHTML(entry) + `<div class="cat-block"><p class="cat-l"><strong>Work page sections</strong> <span class="muted small">${secs.length} chosen · the first is the main one, set under “Title and summary”</span></p>
-        <div class="cat-chips" role="group" aria-label="Work page sections">${Object.keys(SECTION_LABEL).map(k => { const sel = secs.includes(k); return `<button type="button" class="cat-chip${sel ? ' is-on' : ''}${k === secs[0] ? ' is-main' : ''}" data-action="sec-toggle" data-id="${k}" aria-pressed="${sel}"${dis}>${SECTION_LABEL[k]}</button>`; }).join('')}</div></div>`
+    return placesHTML(entry) + `<div class="cat-block"><p class="cat-l"><strong>Work page tabs</strong> <span class="muted small">${secs.length} chosen · the first is the main one, set under “Title and summary”</span></p>
+        <div class="cat-chips" role="group" aria-label="Work page tabs">${Object.keys(SECTION_LABEL).map(k => { const sel = secs.includes(k); return `<button type="button" class="cat-chip${sel ? ' is-on' : ''}${k === secs[0] ? ' is-main' : ''}" data-action="sec-toggle" data-id="${k}" aria-pressed="${sel}"${dis}>${SECTION_LABEL[k]}</button>`; }).join('')}</div></div>`
       + Object.keys(CAT_LISTS).map(list => {
       const [label, one, eg] = CAT_LISTS[list], on = entryCats(entry, list), cats = W[list].filter(c => !c.hidden || on.includes(c.id));
       const primary = list === 'services' && on.length > 1 ? `<label class="cat-main"><span>Main category</span><select data-cat-main${dis}>${on.map(id => { const c = W.services.find(x => x.id === id); return c ? `<option value="${esc(id)}"${id === on[0] ? ' selected' : ''}>${esc(c.name)}</option>` : ''; }).join('')}</select><small class="muted">Names the work and leads its links.</small></label>` : '';
@@ -484,8 +484,41 @@
   // The page template, top to bottom. Every work fills the same boxes.
   // The editor, in the order a work is put together (each group fills its own step in index.html, data-group="…").
   // [step, small heading (empty = the step's own title), hint, fields]
+  // Type of work (Alain 2026-12-11): chosen first; the editor then shows only the tools that kind of work needs,
+  // in its own words, and the website uses the matching page layout (site.js KINDS, entry.kind).
+  const WORK_TYPES = {
+    wedding: {label: 'Wedding', desc: 'Photos and the wedding film, day by day.', cat: 'weddings', svc: 'photography', facts: ['Couple', 'Where', 'When', 'Coverage'], photos: ['Wedding photos', 'Add the photos, mark which day each one belongs to, then pick a cover.'], videos: ['Wedding film', 'The wedding film and any short clips.'], groups: [], blocks: 2},
+    event: {label: 'Event', desc: 'A conference, launch or party: photos and the highlight video.', cat: 'events', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Event photos', 'Add the photos, then pick a cover.'], videos: ['Highlight video', 'The highlight video and any extra clips.'], groups: [], blocks: 2},
+    photo: {label: 'Business photo & video', desc: 'Products, food, teams or places for a business.', cat: 'business', svc: 'photography', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Promo videos and clips.'], groups: [], blocks: 2},
+    shoot: {label: 'Photoshoot', desc: 'A graduation, birthday or private shoot.', cat: 'photoshoots', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Optional clips from the shoot.'], groups: [], blocks: 1},
+    brand: {label: 'Brand & identity', desc: 'A logo, colours and type, and the brand in use.', cat: 'business', svc: 'branding', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['The designs', 'Logo boards, mock-ups and designs. Pick one as the cover.'], videos: ['In motion', 'Optional: a logo animation or a video of the brand.'], groups: ['Logo & identity (optional)', 'In use (optional)'], blocks: 2},
+    social: {label: 'Social media', desc: 'Posts, reels and a monthly content system.', cat: 'business', svc: 'social', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Posts and graphics', 'The posts and graphics. Pick one as the cover.'], videos: ['Reels', 'The reels: upload them or paste Instagram links.'], groups: ['Social posts (optional)'], blocks: 2},
+    web: {label: 'Website', desc: 'A site we designed and built, on desktop, tablet and phone.', cat: 'business', svc: 'web', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Cover and overview', 'The cover picture and any overview images (slides, mood boards).'], videos: ['Walk-through', 'Optional: a screen recording of the site.'], groups: [], blocks: 4,
+          blockDefaults: [['On the web.', 'web', 'Full-page screens in a browser frame, one per row.'], ['On tablets.', 'tablet', 'Tablet screens, two per row.'], ['On phones.', 'mobile', 'Phone screens, side by side.'], ['Details.', 'photos', 'Plain pictures: close-ups, flows, anything else.']]}
+  };
+  function kindOfEntry(e){
+    e = e || {}; if(WORK_TYPES[e.kind]) return e.kind;
+    const s0 = (Array.isArray(e.services) && e.services[0]) || '';
+    if(e.category === 'weddings') return 'wedding'; if(e.category === 'photoshoots') return 'shoot';
+    if(s0 === 'branding' || s0 === 'graphic-design') return 'brand'; if(s0 === 'social') return 'social';
+    if(s0 === 'web' || /\bwebsite/i.test(e.kicker || '')) return 'web'; if(e.category === 'events') return 'event'; return 'photo';
+  }
+  function setKind(entry, k){
+    const t = WORK_TYPES[k]; if(!t) return;
+    entry.kind = k; entry.category = t.cat; entrySections(entry);
+    const sv = Array.isArray(entry.services) ? entry.services.filter(x => x !== t.svc) : []; entry.services = [t.svc].concat(sv);
+  }
+  // editor headings and visible parts follow the type
+  function applyKind(entry){
+    const t = WORK_TYPES[kindOfEntry(entry)];
+    const head = (id, [h, p]) => { const sec = $('#ce-s-' + id); if(!sec) return; const h2 = sec.querySelector('.ce-sec-head h2'), hp = sec.querySelector('.ce-sec-head p'); if(h2) h2.textContent = h; if(hp) hp.textContent = p; };
+    head('photos', t.photos); head('videos', t.videos);
+    const bx = $('#ce-s-blocks'); if(bx){ bx.hidden = false; const h2 = bx.querySelector('.ce-sec-head h2'), hp = bx.querySelector('.ce-sec-head p');
+      if(h2) h2.textContent = kindOfEntry(entry) === 'web' ? 'Screens: web, tablet, phone' : 'Extra sections';
+      if(hp) hp.textContent = kindOfEntry(entry) === 'web' ? 'Paste the links of the screens, one per line. Each part shows on the work page in its own device frame; an empty part is not shown.' : 'Optional: more photos under their own heading, shown after the main photos. An empty section is not shown.'; }
+  }
   const DETAIL_GROUPS = [
-    ['basics', '', '', [['title','Client or project name','input',120,'e.g. ORYX Energies'],['kicker','Type of work','input',80,'e.g. Product & brand photography'],['headline','Headline','input',160,'One line about the result, e.g. Engine oil, shot like a premium product.'],['summary','Summary','textarea',600,'2–3 sentences: who the client is, what we made, why it mattered.']]],
+    ['basics', '', '', [['kind','Type of work','kind'],['title','Client or project name','input',120,'e.g. ORYX Energies'],['kicker','Type of work','input',80,'e.g. Product & brand photography'],['headline','Headline','input',160,'One line about the result, e.g. Engine oil, shot like a premium product.'],['summary','Summary','textarea',600,'2–3 sentences: who the client is, what we made, why it mattered.']]],
     ['images', 'Photos heading', 'The title above the photos on the page.', [['gallery_title','Heading','input',120,'The work, up close.']]],
     ['facts', '', '', [['facts.client','Client','input',120],['facts.location','Location','input',80,'e.g. Kigali'],['facts.date','Date','input',40,'e.g. June 2026'],['facts.services','Services','input',160,'e.g. Photography, video']]],
     ['story', '', '', [['brief','The brief (what the client needed)','textarea',600],['approach','What we did','textarea',600],['results.0','What we delivered · 1','input',140],['results.1','What we delivered · 2','input',140],['results.2','What we delivered · 3','input',140],['results.3','What we delivered · 4 (optional)','input',140]]],
@@ -493,6 +526,10 @@
     ['story', 'Logo & identity (optional)', 'Shown as “The mark, the colours, the type.” on the work page once filled in.', [['identity.logo','Logo image link','input',400,'https://… (PNG or SVG)'],['identity.colours.0','Colour 1','input',9,'#26335F'],['identity.colours.1','Colour 2','input',9,'#26335F'],['identity.colours.2','Colour 3','input',9,'#26335F'],['identity.colours.3','Colour 4','input',9,'#26335F'],['identity.colours.4','Colour 5','input',9,'#26335F'],['identity.typeface','Typeface','input',40,'e.g. Poppins'],['identity.weights','Weights','input',60,'e.g. Semibold · Regular']]],
     ['story', 'Social posts (optional)', 'Shown as “Cut for the feed, not just the website.” once at least one post is added.', [['social.handle','Account name','input',40,'e.g. oryxenergies'],['social.caption','Line under the heading','input',200,''],['social.posts.0','Post image link 1','input',400,'https://…'],['social.posts.1','Post image link 2','input',400,'https://…'],['social.posts.2','Post image link 3','input',400,'https://…'],['social.posts.3','Post image link 4','input',400,'https://…'],['social.posts.4','Post image link 5','input',400,'https://…'],['social.posts.5','Post image link 6','input',400,'https://…']]],
     ['story', 'In use (optional)', 'Shown as “The identity, out in the world.” once filled in: photos of the work in place and the list of what was made.', [['inplace.photos.0','Photo link 1','input',400,'https://…'],['inplace.photos.1','Photo link 2','input',400,'https://…'],['inplace.photos.2','Photo link 3','input',400,'https://…'],['inplace.photos.3','Photo link 4','input',400,'https://…'],['inplace.deliverables.0','Deliverable 1','input',120,'e.g. Stage backdrop'],['inplace.deliverables.1','Deliverable 2','input',120,'e.g. Stage backdrop'],['inplace.deliverables.2','Deliverable 3','input',120,'e.g. Stage backdrop'],['inplace.deliverables.3','Deliverable 4','input',120,'e.g. Stage backdrop'],['inplace.deliverables.4','Deliverable 5','input',120,'e.g. Stage backdrop'],['inplace.deliverables.5','Deliverable 6','input',120,'e.g. Stage backdrop']]],
+    ['blocks', 'Extra section 1', '', [['blocks.0.title','Heading','input',80,'e.g. On the web.'],['blocks.0.caption','Line under the heading','input',200,''],['blocks.0.layout','Show the pictures as','layout'],['blocks.0.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
+    ['blocks', 'Extra section 2', '', [['blocks.1.title','Heading','input',80,'e.g. On tablets.'],['blocks.1.caption','Line under the heading','input',200,''],['blocks.1.layout','Show the pictures as','layout'],['blocks.1.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
+    ['blocks', 'Extra section 3', '', [['blocks.2.title','Heading','input',80,'e.g. On phones.'],['blocks.2.caption','Line under the heading','input',200,''],['blocks.2.layout','Show the pictures as','layout'],['blocks.2.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
+    ['blocks', 'Extra section 4', '', [['blocks.3.title','Heading','input',80,'e.g. Behind the scenes.'],['blocks.3.caption','Line under the heading','input',200,''],['blocks.3.layout','Show the pictures as','layout'],['blocks.3.photos','Picture links, one per line','lines',4000,'https://… or /assets/…']]],
     ['where', '', '', [['category','Main section','category'],['cats','','cats']]]
   ];
   const getPath = (o, k) => k.split('.').reduce((v, x) => v == null ? v : v[x], o);
@@ -501,9 +538,17 @@
     const dis = ro ? ' disabled' : '';
     const keep = typed();
     const html = {};
-    DETAIL_GROUPS.forEach(([step, g, hint, fields]) => { html[step] = (html[step] || '') + `<fieldset${g ? '' : ' class="is-plain"'}>${g ? `<legend>${esc(g)}</legend><p class="muted small">${esc(hint)}</p>` : ''}` + fields.map(([key, label, kind, max, ph]) => {
+    const kd = kindOfEntry(entry), KT = WORK_TYPES[kd], OPT = ['Logo & identity (optional)', 'Social posts (optional)', 'In use (optional)'];
+    DETAIL_GROUPS.filter(([step, g]) => !(OPT.includes(g) && !KT.groups.includes(g)) && !(step === 'blocks' && +(g.match(/\d/) || [0])[0] > KT.blocks)).forEach(([step, g, hint, fields]) => {
+      if(step === 'blocks'){ const n = +(g.match(/\d/) || [1])[0] - 1, bd = (KT.blockDefaults || [])[n]; if(bd){ g = 'Part ' + (n + 1) + ': ' + {web: 'website screens', tablet: 'tablet screens', mobile: 'phone screens', photos: 'other pictures'}[bd[1]]; hint = bd[2]; } else if(kd !== 'web'){ g = 'Section ' + (n + 1); hint = ''; }
+        fields = fields.filter(f => !(f[2] === 'layout' && kd !== 'web')).map(f => f[2] === 'layout' && bd ? [f[0], f[1], f[2], bd[1]] : (f[0].endsWith('.title') && bd ? [f[0], f[1], f[2], f[3], bd[0]] : f)); }
+      if(step === 'facts') fields = fields.map((f, i) => [f[0], KT.facts[i] || f[1], f[2], f[3], f[4]]);
+      html[step] = (html[step] || '') + `<fieldset${g ? '' : ' class="is-plain"'}>${g ? `<legend>${esc(g)}</legend><p class="muted small">${esc(hint)}</p>` : ''}` + fields.map(([key, label, kind, max, ph]) => {
       const val = getPath(entry, key) ?? '';
       if(kind === 'category') return `<label class="review-field"><span>${esc(label)}</span><select data-key="${key}"${dis}>${Object.keys(CAT_LABEL).map(k => `<option value="${k}"${(entry.category || 'business') === k ? ' selected' : ''}>${CAT_LABEL[k]}</option>`).join('')}</select><small class="muted">Its main group on the Work page, and which prices and booking form the page links to.</small></label>`;
+      if(kind === 'kind') return `<div class="kind-pick"><span class="kind-l">${esc(label)}</span><div class="kind-opts" role="radiogroup" aria-label="Type of work">${Object.keys(WORK_TYPES).map(k => `<button type="button" role="radio" aria-checked="${k === kd}" class="kind-opt${k === kd ? ' is-on' : ''}" data-action="pick-kind" data-kind="${k}"${dis}><b>${esc(WORK_TYPES[k].label)}</b><span>${esc(WORK_TYPES[k].desc)}</span></button>`).join('')}</div><p class="muted small">The type sets the page layout and the tools below.</p></div>`;
+      if(kind === 'layout'){ const L = [['web', 'Website screens (browser frame)'], ['tablet', 'Tablet screens'], ['mobile', 'Phone screens'], ['photos', 'Plain photos']]; return `<label class="review-field"><span>${esc(label)}</span><select data-key="${key}" data-sel${dis}>${L.map(([v, t]) => `<option value="${v}"${(val || max || 'web') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`; }
+      if(kind === 'lines') return `<label class="review-field"><span>${esc(label)}</span><textarea rows="4" maxlength="${max}" data-key="${key}" data-lines placeholder="${esc(ph || '')}"${dis}>${esc(Array.isArray(val) ? val.map(x => typeof x === 'string' ? x : (x && x.url) || '').join('\n') : val)}</textarea></label>`;
       if(kind === 'cats') return `<div class="cat-pick" id="cat-pick">${catPickHTML(ro, entry)}</div>`;
       if(kind === 'thumb'){
         const photos = entry.photos || [], cur = (entry.card || {}).url || '', custom = !!entry.card_custom;
@@ -522,6 +567,7 @@
       return `<label class="review-field"><span>${esc(label)}</span>${ctl} data-key="${key}" placeholder="${esc(ph || '')}"${dis}` + (kind === 'textarea' ? `>${esc(val)}</textarea>` : ` value="${esc(val)}">`) + '</label>';
     }).join('') + '</fieldset>'; });
     $$('#case-editor [data-group]').forEach(box => { box.innerHTML = html[box.dataset.group] || ''; });
+    applyKind(entry);
     restoreTyped(keep);
     renderPicks();
     const vis = $('#ce-visible'); vis.checked = entry.published !== false; vis.disabled = ro; visLabel();
@@ -554,7 +600,8 @@
     const credits = readCredits();
     if(credits.some(c => (c.name && !c.role) || (!c.name && c.role))){ toast('Each credit needs a person and a position'); document.getElementById('ce-s-credits').scrollIntoView({block: 'center'}); return; }
     $$('#case-editor [data-group] [data-key]').forEach(el => {
-      if(el.tagName === 'SELECT' || el.type === 'checkbox') return;
+      if(el.type === 'checkbox' || (el.tagName === 'SELECT' && !el.hasAttribute('data-sel'))) return;
+      if(el.hasAttribute('data-lines')){ setPath(entry, el.dataset.key, el.value.split(/\s*\n\s*/).map(x => x.trim()).filter(Boolean).slice(0, 24)); return; }
       setPath(entry, el.dataset.key, el.value.trim().slice(0, +el.maxLength > 0 ? +el.maxLength : 900));
     });
     entry.results = (entry.results || []).map(r => String(r || '').trim()).filter(Boolean).slice(0, 4);
@@ -565,6 +612,8 @@
       Object.keys(o).forEach(x => { if(o[x] === '' || o[x] == null) delete o[x]; });
       if(!Object.keys(o).length || (k === 'social' && !o.posts) || (k === 'inplace' && !o.photos && !o.deliverables)) delete entry[k];
     });
+    // Extra sections (2026-12-11): a section without pictures is not saved
+    if(Array.isArray(entry.blocks)){ entry.blocks = entry.blocks.filter(b => b && Array.isArray(b.photos) && b.photos.length).map(b => ({title: String(b.title || '').trim(), caption: String(b.caption || '').trim(), layout: ['web', 'tablet', 'mobile', 'photos'].includes(b.layout) ? b.layout : (kindOfEntry(entry) === 'web' ? 'web' : 'photos'), photos: b.photos})); if(!entry.blocks.length) delete entry.blocks; }
     if(quote){ const old = entry.review || {}; entry.review = {quote, name: $('#review-name').value.trim().slice(0, 80), role: $('#review-role').value.trim().slice(0, 100)}; if(old.logo && old.name === entry.review.name){ entry.review.logo = old.logo; entry.review.logo_alt = old.logo_alt || ''; } }
     else delete entry.review;
     entry.credits = credits.filter(c => c.name && c.role);
@@ -584,6 +633,7 @@
     ['basics', 'Title and summary', e => !!(e.title && e.headline && e.summary)],
     ['photos', 'Photos and cover', e => !!((e.photos || []).length && e.cover && e.cover.url)],
     ['videos', 'Videos', e => caseVideos(e).length > 0, 1],
+    ['blocks', 'Extra sections', e => Array.isArray(e.blocks) && e.blocks.length > 0, 1],
     ['facts', 'Facts', e => Object.values(e.facts || {}).some(Boolean)],
     ['story', 'The story', e => !!(e.brief && e.approach && (e.results || []).length)],
     ['review', 'Client review', e => !!(e.review && e.review.quote), 1],
@@ -594,7 +644,8 @@
     if(!$('#ce-steps') || !caseSlug) return;
     const e = caseEntry(), need = STEPS.filter(s => !s[3]), done = need.filter(s => s[2](e)).length;
     $('#ce-progress').textContent = done + ' of ' + need.length + ' needed';
-    $('#ce-steps').innerHTML = STEPS.map(([id, name, ok, opt], i) => { const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
+    const KT = WORK_TYPES[kindOfEntry(e)], NM = {photos: KT.photos[0], videos: KT.videos[0], blocks: kindOfEntry(e) === 'web' ? 'Screens' : 'Extra sections'};
+    $('#ce-steps').innerHTML = STEPS.map(([id, name, ok, opt], i) => { name = NM[id] || name; const d = ok(e); return `<li class="${d ? 'is-done' : ''}"><a href="#ce-s-${id}" data-step-link="${id}"><span class="ce-dot" aria-hidden="true">${d ? '✓' : i + 1}</span><span>${name}${opt ? ' <small>optional</small>' : ''}</span><span class="sr-only">${d ? ' (done)' : ''}</span></a></li>`; }).join('');
   }
   document.addEventListener('click', e => {
     const a = e.target.closest && e.target.closest('[data-step-link]'); if(!a) return;
@@ -621,10 +672,13 @@
     }catch(err){ fail(err); }
   });
   function addWork(){
-    const box = $('#new-work'); box.hidden = false; $('#new-work-title').value = ''; $('#new-work-title').focus();
+    const box = $('#new-work'); box.hidden = false; $('#new-work-title').value = ''; delete box.dataset.kind;
+    $('#new-work-kinds').innerHTML = Object.keys(WORK_TYPES).map(k => `<button type="button" role="radio" aria-checked="false" class="kind-opt" data-action="new-kind" data-kind="${k}"><b>${esc(WORK_TYPES[k].label)}</b><span>${esc(WORK_TYPES[k].desc)}</span></button>`).join('');
+    $('#new-work-kinds').querySelector('button').focus();
   }
   async function createWork(){
-    const title = $('#new-work-title').value.trim(), category = $('#new-work-cat').value;
+    const title = $('#new-work-title').value.trim(), kind = $('#new-work').dataset.kind, category = kind ? WORK_TYPES[kind].cat : 'business';
+    if(!kind){ toast('Choose the type of work first'); return; }
     if(!title){ toast('Write the client or project name first'); return; }
     const all = content.case_studies = content.case_studies || {};
     let slug = slugify(title) || 'work-' + Date.now().toString(36), n = 2; const base = slug;
@@ -632,6 +686,7 @@
     const maxOrder = Math.max(-1, ...Object.values(all).map(e => e && e.order != null ? e.order : -1));
     all[slug] = {v: 2, title, category, kicker: '', headline: '', summary: '', cover: null, facts: {client: title, type: '', location: 'Kigali', date: new Date().toLocaleDateString('en-GB', {month: 'long', year: 'numeric'}), services: ''},
                  brief: '', approach: '', results: [], gallery_title: '', video: null, videos: [], services: [], industries: [], photos: [], review: null, credits: [], published: false, order: maxOrder + 1, created: new Date().toISOString(), seeded: 1};
+    setKind(all[slug], kind);
     $('#new-work').hidden = true;
     rebuildCaseList(); await saveCases('Work added as hidden. Fill it in, then tick “Show this work on the website”.');
     openCase(slug);
@@ -1806,11 +1861,13 @@
       const entry = caseEntry(), l = entrySections(entry), id = t.dataset.id;
       if(id === l[0]){ toast('That is the main section. Change “Section” under Title and summary first.'); return; }
       entry.sections = l.includes(id) ? l.filter(x => x !== id) : l.concat(id);
-      redrawCats(); saveCases('Work page sections saved. Live on the website.');
+      redrawCats(); saveCases('Work page tabs saved. Live on the website.');
     }
     else if(a === 'cat-manage'){ catManage = !catManage; redrawCats(); }
     else if(a === 'cat-delete'){ const W = content.work_categories = wcats(), c = W[t.dataset.list][+t.dataset.i]; if(!c || catUse(t.dataset.list, c.id)) return; if(!confirm('Delete “' + c.name + '”? No work uses it.')) return; W[t.dataset.list].splice(+t.dataset.i, 1); redrawCats(); saveCats('Deleted.'); }
     else if(a === 'add-work'){ addWork(); }
+    else if(a === 'pick-kind'){ const entry = caseEntry(); if(kindOfEntry(entry) === t.dataset.kind && entry.kind) return; setKind(entry, t.dataset.kind); rebuildCaseList(); renderDetails(!isAdmin(), entry); renderSteps(); saveCases('Type changed to ' + WORK_TYPES[t.dataset.kind].label + '. Live on the website.'); }
+    else if(a === 'new-kind'){ $$('#new-work [data-action="new-kind"]').forEach(b => { b.classList.toggle('is-on', b === t); b.setAttribute('aria-checked', String(b === t)); }); $('#new-work').dataset.kind = t.dataset.kind; $('#new-work-title').focus(); }
     else if(a === 'create-work'){ createWork(); }
     else if(a === 'cancel-work'){ $('#new-work').hidden = true; }
     else if(a === 'delete-case'){ deleteCase(); }

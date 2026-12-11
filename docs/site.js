@@ -1595,6 +1595,7 @@ document.addEventListener('click', e => {
       photo:   {steps: ['The challenge', 'What we did', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'Watch it in motion.', fit: 'cover'}
     };
     function kindOf(c){
+      if(c.kind && KINDS[c.kind]) return c.kind;   // chosen in the dashboard (Type of work)
       const s0 = (Array.isArray(c.services) && c.services[0]) || '';
       if(c.category === 'weddings') return 'wedding';
       if(c.category === 'photoshoots') return 'shoot';
@@ -1733,6 +1734,17 @@ document.addEventListener('click', e => {
       const split2 = t => { t = String(t || '').trim(); let i = t.lastIndexOf(', '); if(i > 0) return [t.slice(0, i + 1), t.slice(i + 2)];
         const m = t.match(/^(.*[.!?])\s+([^.!?]+[.!?]?)$/); if(m) return [m[1], m[2]];
         const w = t.split(/\s+/); if(w.length < 3) return ['', t]; const k = Math.max(2, Math.round(w.length / 3)); return [w.slice(0, -k).join(' '), w.slice(-k).join(' ')]; };
+      // Work page sections from the dashboard (2026-12-11): a heading, a line and pictures shown as website screens,
+      // tablet, phone or plain photos. A section without pictures is not shown.
+      const blocks = (Array.isArray(c.blocks) ? c.blocks : []).map(bk => Object.assign({}, bk, {imgs: (Array.isArray(bk && bk.photos) ? bk.photos : []).map(x => safeUrl(typeof x === 'string' ? x : (x && x.url) || '')).filter(Boolean)})).filter(bk => bk.imgs.length);
+      const blockHTML = (bk, n) => { const lay = ['web', 'tablet', 'mobile', 'photos'].includes(bk.layout) ? bk.layout : 'web';
+        const tw = T(bk.title, 80).split(/\s+/), [ha, hb] = T(bk.title) ? (tw.length <= 3 && tw.length > 1 ? [tw.slice(0, -1).join(' '), tw[tw.length - 1]] : split2(T(bk.title, 80))) : [{web: 'On the', tablet: 'On', mobile: 'On', photos: 'More'}[lay], {web: 'web.', tablet: 'tablets.', mobile: 'phones.', photos: 'photos.'}[lay]];
+        const im = u => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`;
+        const body = lay === 'web' ? bk.imgs.map(u => `<figure class="pd-dev pd-browser"><span class="pd-bbar" aria-hidden="true"><i></i><i></i><i></i></span>${im(u)}</figure>`).join('')
+          : lay === 'tablet' ? bk.imgs.map(u => `<figure class="pd-dev pd-tablet">${im(u)}</figure>`).join('')
+          : lay === 'mobile' ? bk.imgs.map(u => `<figure class="pd-dev pd-mphone">${im(u)}</figure>`).join('')
+          : bk.imgs.map(u => `<figure class="pd-dev pd-plain">${im(u)}</figure>`).join('');
+        return `<section class="pd-case-blk is-${lay}" id="pd-blk-${n + 1}"><div class="pd-in">${H2(ha, hb, T(bk.caption, 200))}<div class="pd-blk-row">${body}</div></div></section>`; };
       const H2 = (a, b, cap) => `<div class="pd-head"><h2><span class="l1">${esc(a)}</span> <span class="l2">${esc(b)}</span></h2>${cap ? `<p class="cap">${esc(cap)}</p>` : ''}</div>`;
       const CHEVR = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>';
       const CALI = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 3v3M8 3v3M3 10h18"/></svg>';
@@ -1767,6 +1779,7 @@ ${vids.length || preview ? `<section class="pd-case-film" id="cs3-film"><div cla
 ${soc.length ? `<section class="pd-case-social" id="pd-social"><div class="pd-in">${H2('Cut for the feed,', 'not just the website.', T(c.social.caption, 200))}<div class="pd-social-row">${soc.map(x => { const im = safeUrl(x.url || x); return `<figure class="pd-phone"><span class="pd-ph-top"><i></i><b>${esc(T(c.social.handle, 40))}</b></span><img src="${esc(im)}" alt="" loading="lazy" decoding="async"></figure>`; }).join('')}</div></div></section>` : ''}
 ${hasId ? `<section class="pd-case-id" id="pd-identity"><div class="pd-in">${H2('The mark,', 'the colours, the type.', '')}<div class="pd-id-row">${idn.logo && safeUrl(idn.logo) ? `<figure class="pd-id-logo"><img src="${esc(safeUrl(idn.logo))}" alt="${esc(T(c.title, 80))} logo" loading="lazy" decoding="async"></figure>` : ''}<div class="pd-id-col">${idCols.length ? `<div class="pd-id-tile"><p>Colour</p><div class="pd-swatches">${idCols.map(h => `<span style="background:${esc(h)}"><b>${esc(h.toUpperCase())}</b></span>`).join('')}</div></div>` : ''}${T(idn.typeface) ? `<div class="pd-id-tile"><p>Typeface</p><div class="pd-type"><span class="aa" style="font-family:'${esc(T(idn.typeface, 40))}',Archivo,sans-serif">Aa</span><span><b>${esc(T(idn.typeface, 40))}</b>${T(idn.weights) ? `<small>${esc(T(idn.weights, 60))}</small>` : ''}</span></div></div>` : ''}</div></div></div></section>` : ''}
 ${hasInp ? `<section class="pd-case-inplace" id="pd-inplace"><div class="pd-in">${H2('The identity,', 'out in the world.', '')}<div class="pd-inp-row">${inpPh.length ? `<div class="pd-inp-ph">${inpPh.map(x => `<img src="${esc(safeUrl(x.url || x))}" alt="" loading="lazy" decoding="async">`).join('')}</div>` : ''}${inpDel.length ? `<div class="pd-inp-del"><p>Deliverables</p><ul>${inpDel.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}</div></div></section>` : ''}
+${blocks.map(blockHTML).join('')}
 ${credits.length ? `<section class="pd-case-credits" id="pd-credits"><div class="pd-in"><h2 class="pd-credits-h">Credits</h2><dl class="pd-credits">${credits.map(x => `<div><dt>${esc(T(x.role, 80))}</dt><dd>${esc(T(x.name, 80))}</dd></div>`).join('')}</dl></div></section>` : ''}
 ${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>More work like this.</h2><ul class="pd-more-row">${pick.map(s => {
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
