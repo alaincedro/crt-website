@@ -1017,7 +1017,7 @@ def build():
 
 
 ARGS = None
-OFF_GRID = {'work-crt-rw'}   # published works that are not cards on /work/ (same list as CRT_OFF_GRID in site.js)
+OFF_GRID = set()   # (empty since 2026-12-11: websites have their own tab) published works that are not cards on /work/ (same list as CRT_OFF_GRID in site.js)
 EXTRA_PHOTOS = set()
 
 if __name__ == '__main__':
