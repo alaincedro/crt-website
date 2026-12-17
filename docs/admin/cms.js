@@ -21,6 +21,8 @@
   const CAT = [['business', 'Business'], ['events', 'Events'], ['weddings', 'Weddings']];
   const SVC = [['weddings', 'Weddings'], ['events', 'Events'], ['business', 'Business']];
   const name = (list, v) => (list.find(x => x[0] === v) || [v, v])[1];
+  const ART_KIND = [['google', 'Google profile post'], ['guide', 'Price guide on crt.rw'], ['social', 'Social media post']];
+  const ART_STATUS = [['draft', 'Draft'], ['ready', 'Ready for Alain'], ['changes', 'Needs changes'], ['approved', 'Approved'], ['posted', 'Posted']];
 
   // ------------------------------------------------------------------ the collections
   // field: [key, label, type, extra]. types: text area money number select toggle date image list options page readonly
@@ -93,6 +95,21 @@
         ['When it shows'], ['main', 'Main campaign', 'toggle', {hint: 'Only one campaign can be the main one; turning this on turns it off on the others.'}], ['live', 'Show on the website', 'toggle'], ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'After it ends it leaves the rotation by itself. With none live, the built-in headline shows.'}]],
       blank: () => ({name: '', title: '', title_sub: '', lead: '', cta: 'Book', cta_link: '/book/', image: '', image_alt: '', main: false, live: false, start: '', end: ''})
     },
+    // Articles (2026-12-17): Claude writes posts and guides here; Alain approves. Publishing an article set to
+    // "Ready for Alain" emails alain@crt.rw from hello@crt.rw once (see notifyArticles). Not read by the website.
+    articles: {
+      title: 'Articles', one: 'article', group: 'Pages', icon: 'star', noFilter: true,
+      where: 'Drafts written for you to approve: Google profile posts, price guides and social posts. Nothing here shows on the website. Set Status to Approved (or Needs changes, with a note) and Publish.',
+      label: it => it.title || 'Untitled article', meta: it => (ART_KIND.find(x => x[0] === it.kind) || ['', ''])[1] + ' · ' + (ART_STATUS.find(x => x[0] === it.status) || ['', 'Draft'])[1],
+      fields: [
+        ['Article'], ['title', 'Title', 'text', {req: 1, max: 140}], ['kind', 'Where it goes', 'select', {opts: ART_KIND}],
+        ['body', 'Text', 'area', {max: 5000, hint: 'The full text, exactly as it will be posted.'}],
+        ['link', 'Link (button or "Learn more")', 'text', {hint: 'For example https://crt.rw/photoshoots/'}],
+        ['image', 'Photo', 'image', {hint: 'The photo to post with it.'}],
+        ['Review'], ['status', 'Status', 'select', {opts: ART_STATUS}],
+        ['note', 'Notes', 'area', {max: 1000, hint: 'Claude: why this article. Alain: what to change.'}]],
+      blank: () => ({title: '', kind: 'google', body: '', link: '', image: '', status: 'draft', note: ''})
+    },
     seo: {
       title: 'Pages', one: 'page', group: 'Pages', icon: 'globe', fixed: true,
       where: 'How each page looks on Google and when its link is shared on WhatsApp. Pick a page on the left.', page: it => it && it.path || '/',
@@ -104,7 +121,7 @@
   // Offer cards on pages (2026-12-11): the pages an offer can show a card on. Not chosen yet = its section's page.
   const OFFER_PAGES = [['business', 'Businesses'], ['events', 'Events'], ['weddings', 'Weddings'], ['commercial-photography-video', 'Photo & video'], ['branding-graphic-design', 'Branding & design'], ['social-media-content', 'Social media'], ['web-digital', 'Websites'], ['print', 'Print']];
   const offerPages = it => Array.isArray(it.pages) ? it.pages : (['business', 'events', 'weddings'].includes(it.cat) ? [it.cat] : []);
-  const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];   // questions removed from the website (2026-11-24)
+  const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo', 'articles'];   // questions removed from the website (2026-11-24)
   const ICON = {
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
@@ -143,6 +160,7 @@
   const isLive = c => !!published(c);
   function status(it, c){
     if(!C[c] || C[c].fixed) return ['', ''];
+    if(c === 'articles'){ const st = it.status || 'draft'; return [(ART_STATUS.find(x => x[0] === st) || ['', 'Draft'])[1], st === 'approved' || st === 'posted' ? 'on' : st === 'draft' ? 'off' : 'soon']; }
     if(it.live === false) return ['Hidden', 'off'];
     if(it.start && day < it.start) return ['From ' + fdate(it.start), 'soon'];
     if(it.end && day > it.end) return ['Ended', 'off'];
@@ -161,6 +179,21 @@
     } else { try{ store = JSON.parse(sessionStorage.getItem(DEMO) || '{}') || {}; }catch(e){} }
     ORDER.forEach(c => { if(drafts[c] && !dirty(c)) delete drafts[c]; });
     keepDrafts();
+  }
+  // An article published as "Ready for Alain" → one email from hello@crt.rw to alain@crt.rw (marked sent so it never repeats)
+  async function notifyArticles(){
+    const v = store.articles; if(!A.LIVE || !v || !Array.isArray(v.items)) return;
+    const due = v.items.filter(it => it.status === 'ready' && !it.sent); if(!due.length) return;
+    for(const it of due){
+      const kind = (ART_KIND.find(x => x[0] === it.kind) || ['', 'Article'])[1];
+      const text = 'A new article is ready for you to check.\n\n' + kind + ': ' + it.title + '\n\n' + (it.body || '') + (it.link ? '\n\nLink: ' + it.link : '')
+        + (it.note ? '\n\nNote: ' + it.note : '') + '\n\nApprove it: https://crt.rw/admin/ → Content → Articles → open it, set Status to Approved (or Needs changes with a note), then Publish.';
+      const {error} = await A.sb.functions.invoke('mail', {body: {action: 'send', mailbox: 'hello', to: ['alain@crt.rw'], subject: 'To approve: ' + it.title, text}});
+      if(error){ A.toast('Article published, but the email to Alain didn’t send. Check Mail settings.'); return; }
+      it.sent = new Date().toISOString();
+    }
+    await A.sb.from('site_content').upsert({key: 'cms_articles', value: v, updated_by: A.me.user_id});
+    A.toast(due.length === 1 ? 'Emailed Alain to approve it.' : 'Emailed Alain about ' + due.length + ' articles.');
   }
   function keepDrafts(){ try{ localStorage.setItem(DRAFT, JSON.stringify(drafts)); }catch(e){} }
   function edit(c, fn){
@@ -181,6 +214,7 @@
       try{ const k = 'crt-cms-v1', cache = JSON.parse(localStorage.getItem(k) || '{}') || {}; cache[c] = {items: value.items}; localStorage.setItem(k, JSON.stringify(cache)); }catch(e){}
       A.toast(C[c].title + ' published. Live on the website now.');
       if(c === 'packages') syncPrices(prev ? prev.items : defaults.packages, value.items);
+      if(c === 'articles') notifyArticles();
       paint();
     }catch(e){ A.fail(e); }
   }
@@ -273,7 +307,7 @@
   function paintList(){
     const el = $('#cm-list'); if(!el) return; const sch = C[col], list = sch.sortKey ? visibleItems().slice().sort((a, b) => sch.sortKey(a) < sch.sortKey(b) ? -1 : 1) : visibleItems();
     let html = `<div class="cm-tools"><input type="search" id="cm-find" placeholder="Search ${esc(sch.title.toLowerCase())}…" value="${esc(find)}" aria-label="Search">`
-      + (sch.fixed ? '' : `<div class="cm-filter" role="group" aria-label="Show">${[['all', 'All'], ['live', 'Live'], ...(sch.dated ? [['soon', 'Scheduled']] : []), ['off', 'Hidden']].map(([k, l]) => `<button type="button" data-show="${k}" class="${show === k ? 'is-on' : ''}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>`)
+      + (sch.fixed || sch.noFilter ? '' : `<div class="cm-filter" role="group" aria-label="Show">${[['all', 'All'], ['live', 'Live'], ...(sch.dated ? [['soon', 'Scheduled']] : []), ['off', 'Hidden']].map(([k, l]) => `<button type="button" data-show="${k}" class="${show === k ? 'is-on' : ''}" aria-pressed="${show === k}">${l}</button>`).join('')}</div>`)
       + '</div><ul class="cm-rows" id="cm-rows">';
     let g = null;
     list.forEach(it => {
