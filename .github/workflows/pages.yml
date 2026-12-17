@@ -31,6 +31,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # IndexNow below compares with the previous commit
 
       - uses: actions/setup-python@v5
         with:
@@ -68,3 +70,19 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # IndexNow (2026-12-17): tell Bing, Yandex and other IndexNow engines which pages this push changed, so new and
+      # updated pages are crawled within hours (Bing also feeds ChatGPT search and Copilot). Key file: docs/<key>.txt.
+      # Push runs only; a failure here never fails the deploy.
+      - name: IndexNow
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          KEY=171bf5219bb0d36e12e64c3df33da34b
+          URLS=$(git diff --name-only HEAD~1 HEAD -- docs | grep -E '^docs/(.+/)?index\.html$' | grep -v '^docs/admin/' \
+            | sed -E 's#^docs/##; s#index\.html$##; s#^#https://crt.rw/#' | head -500)
+          if [ -z "$URLS" ]; then echo "IndexNow: no page changed"; exit 0; fi
+          LIST=$(printf '%s\n' $URLS | python3 -c 'import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          curl -s -o /dev/null -w "IndexNow: HTTP %{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d "{\"host\":\"crt.rw\",\"key\":\"$KEY\",\"keyLocation\":\"https://crt.rw/$KEY.txt\",\"urlList\":$LIST}"

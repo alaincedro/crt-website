@@ -1146,9 +1146,13 @@
   const ageMin = l => (Date.now() - new Date(l.created_at)) / 6e4;
   const dur = m => m < 60 ? Math.max(1, Math.round(m)) + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d';
   const isOpen = l => ['new', 'replied', 'quoted'].includes(l.status);
-  const due = l => isOpen(l) && l.follow_up && l.follow_up <= today();
+  const due = l => (isOpen(l) || reviewDue(l)) && l.follow_up && l.follow_up <= today();
   const fuText = d => { if(!d) return ''; const t = today(); if(d === t) return 'Today'; const n = Math.round((new Date(d) - new Date(t)) / 864e5); return n < 0 ? (n === -1 ? 'Yesterday' : -n + ' d overdue') : n === 1 ? 'Tomorrow' : new Date(d).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); };
   const act = l => Array.isArray(l.activity) ? l.activity : [];
+  // After delivery (2026-12-17): a booked lead marked delivered gets a follow-up in 2 days to ask for a Google review;
+  // it shows in Follow-ups due, and its first WhatsApp message is the review request. Sending it clears the follow-up.
+  const delivered = l => act(l).some(a => a.k === 'delivered');
+  const reviewDue = l => l.status === 'booked' && delivered(l) && !act(l).some(a => a.k === 'review');
   function log(l, k, v){ return act(l).concat([{t: new Date().toISOString(), k, v, by: (me && me.name) || ''}]).slice(-80); }
   // change a lead now (status, follow-up, reply) and remember it in its history
   async function patchLead(l, patch, msg, undo){
@@ -1168,6 +1172,7 @@
   // the reply was sent: a new lead becomes "Replied" and the reply time is kept
   function replied(l, how){
     if(!l) return;
+    if(reviewDue(l)){ patchLead(l, {follow_up: null, activity: log(l, 'review', 'Google review request sent by ' + how)}, 'Review request sent'); return; }
     const patch = {activity: log(l, 'reply', 'Replied by ' + how)};
     if(l.status === 'new'){ patch.status = 'replied'; if(!l.replied_at) patch.replied_at = new Date().toISOString(); if(!l.follow_up) patch.follow_up = dayIso(2); }
     patchLead(l, patch, l.status === 'new' ? 'Marked as replied · follow-up in 2 days' : null, l.status === 'new');
@@ -1176,13 +1181,14 @@
   const GOOGLE_REVIEW = 'https://g.page/r/CWE89Tr9nQcgEBM/review';   // CRT's Google Business Profile review link
   const TEMPLATES = l => {
     const first = (l.name || '').split(' ')[0] || 'there', about = l.offer ? `our “${l.offer}” offer` : (l.service ? l.service.toLowerCase() : 'your project');
-    return [
+    const T = [
       ['Thank you', `Hi ${first}, thank you for contacting CRT Media Agency about ${about}. `],
       ['Ask for details', `Hi ${first}, thank you for your enquiry about ${about}. To prepare your price, could you share the date, the place and roughly how many people or products? `],
       ['Follow up on the quote', `Hi ${first}, just checking in on the quote we sent for ${about}. Happy to answer any questions or adjust it. `],
       ['Confirm the booking', `Hi ${first}, great news: your booking for ${about} is confirmed. We'll send the details and payment steps shortly. `],
       // 2026-12-17: sent to every client after delivery (Google rules: ask everyone, never only happy clients)
-      ['Ask for a Google review', `Hi ${first}, thank you for working with CRT Media Agency on ${about}. Could you share how it went in a short Google review? It takes a minute and helps other people in Kigali choose: ${GOOGLE_REVIEW} If anything wasn't right, tell us here too. `]];
+      ['Ask for a Google review', `Hi ${first}, thank you for working with CRT Media Agency on your ${l.service ? l.service.toLowerCase() : 'project'}. Could you share how it went in a short Google review? It takes a minute and helps other people in Kigali choose: ${GOOGLE_REVIEW} If anything wasn't right, tell us here too. `]];
+    return reviewDue(l) ? [T[4], ...T.slice(0, 4)] : T;
   };
   function rowsFor(){
     const q = query.trim().toLowerCase(), since = LF.period ? Date.now() - Number(LF.period) * 864e5 : 0;
@@ -1297,7 +1303,9 @@
     $('#d-quick').innerHTML =
       (wa ? `<div class="d-wa"><a class="btn small" href="${esc(waLink(l, TEMPLATES(l)[0][1]))}" target="_blank" rel="noopener" data-reply="${l.id}" data-how="WhatsApp">Reply on WhatsApp</a><select class="d-tpl" data-tpl="${l.id}" aria-label="WhatsApp message"><option value="">Other message…</option>${TEMPLATES(l).map((t, i) => `<option value="${i}">${esc(t[0])}</option>`).join('')}</select></div><a class="btn secondary small" href="tel:+${wa}" data-reply="${l.id}" data-how="phone">Call</a>` : '') +
       (mail ? `<button type="button" class="btn${wa ? ' secondary' : ''} small" data-mailto="${l.id}">Email from hello@crt.rw</button>` : '') +
-      (!wa && !mail ? '<p class="muted small">No phone number or email to reply to.</p>' : '');
+      (!wa && !mail ? '<p class="muted small">No phone number or email to reply to.</p>' : '') +
+      (l.status === 'booked' && !delivered(l) ? `<button type="button" class="btn secondary small" data-delivered="${l.id}" title="Sets a follow-up in 2 days to ask for a Google review">Mark delivered</button>` : '') +
+      (reviewDue(l) ? '<p class="muted small">Delivered. The Google review request is ready as the first message.</p>' : '');
     const fd = l.follow_up || '', open = isOpen(l);
     $('#d-follow').hidden = !open;
     $('#d-follow').innerHTML = `<span class="d-lab">Follow up</span>${[['Today', 0], ['Tomorrow', 1], ['In 3 days', 3], ['Next week', 7]].map(([t, n]) => `<button type="button" class="chip${fd === dayIso(n) ? ' is-on' : ''}" data-fu="${dayIso(n)}">${t}</button>`).join('')}<input type="date" data-fu-date value="${esc(fd)}" aria-label="Follow-up date">${fd ? `<button type="button" class="link small" data-fu="">Clear</button>` : ''}${fd ? `<span class="fu${fd < today() ? ' is-late' : fd === today() ? ' is-today' : ''}">${esc(fuText(fd))}</span>` : ''}`;
@@ -1804,6 +1812,7 @@
     const li = e.target.closest('#inbox-list li[data-mid]'); if(li){ openMail(li.dataset.mid); return; }
     const card = e.target.closest('.card[data-lead]'); if(card){ openDrawer(Number(card.dataset.lead)); return; }
     const rp = e.target.closest('[data-reply]'); if(rp){ const l = leads.find(x => x.id === Number(rp.dataset.reply)); setTimeout(() => replied(l, rp.dataset.how), 300); return; }
+    const dl = e.target.closest('[data-delivered]'); if(dl){ const l = leads.find(x => x.id === Number(dl.dataset.delivered)); if(l) patchLead(l, {follow_up: dayIso(2), activity: log(l, 'delivered', 'Delivered · Google review request due in 2 days')}, 'Marked delivered · review request in 2 days'); return; }
     const em = e.target.closest('[data-mailto]'); if(em){ emailLead(leads.find(x => x.id === Number(em.dataset.mailto))); return; }
     const ds = e.target.closest('[data-dstat]'); if(ds){ setStatus(leads.find(x => x.id === openId), ds.dataset.dstat); return; }
     const fu = e.target.closest('[data-fu]'); if(fu){ setFollow(leads.find(x => x.id === openId), fu.dataset.fu); return; }

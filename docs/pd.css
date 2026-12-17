@@ -1318,3 +1318,12 @@ html body:not(#pd):not(#pd) .pd-ocard-s .pd-os-act{flex-direction:column!importa
 
 /* Stacked tables on phones (privacy, price guides): each cell says what it is, e.g. "Photos only: 300,000 RWF" (2026-12-17) */
 @media (max-width:760px){html body:not(#pd):not(#pd) main section.section.pd-legal .lg-table td[data-label]::before{content:attr(data-label) ": "!important;font-weight:600!important;color:var(--pd-navy-ink)!important}}
+
+/* Service page FAQs (2026-12-17): plain question rows, Pen type */
+html body:not(#pd):not(#pd) .pd-faq{max-width:820px!important;margin:0 auto!important;border-top:1px solid rgba(38,51,95,.12)!important}
+html body:not(#pd):not(#pd) .pd-faq details{border-bottom:1px solid rgba(38,51,95,.12)!important;padding:0!important}
+html body:not(#pd):not(#pd) .pd-faq summary{list-style:none!important;cursor:pointer!important;display:flex!important;justify-content:space-between!important;gap:24px!important;padding:22px 0!important;font:600 18px/1.4 "Archivo",sans-serif!important;color:var(--pd-navy-ink)!important}
+html body:not(#pd):not(#pd) .pd-faq summary::-webkit-details-marker{display:none!important}
+html body:not(#pd):not(#pd) .pd-faq summary::after{content:"+"!important;font-weight:400!important;font-size:24px!important;line-height:1!important;color:var(--pd-magenta)!important}
+html body:not(#pd):not(#pd) .pd-faq details[open] summary::after{content:"\2212"!important}
+html body:not(#pd):not(#pd) .pd-faq details p{margin:0 0 22px!important;font:400 16px/1.6 "Archivo",sans-serif!important;color:var(--pd-muted)!important;max-width:720px!important}
