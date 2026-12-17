@@ -351,8 +351,10 @@ window.crtCMS = (function(){
   function barOffer(l, sec){
     if(sec === 'none') return null;
     const flagged = l.filter(o => o.bar);
-    if(!sec) return flagged.find(o => o.cat !== 'weddings') || null;   // weddings offers stay in the weddings section
-    return flagged.find(o => o.cat === sec) || l.find(o => o.cat === sec) || null;
+    // chosen per offer in the dashboard (2026-12-11): home page ribbon = "Show in the ribbon on the home page";
+    // a section's pages = "Show in the ribbon on its section's pages" for an offer of that section
+    if(!sec) return l.find(o => o.home) || null;
+    return flagged.find(o => o.cat === sec) || null;
   }
   function bar(){
     const header = document.querySelector('.site-header'), slot = document.querySelector('.announcement');
@@ -549,7 +551,19 @@ window.crtCMS = (function(){
     if(m.cover && !/^\/(work-|offer-)/.test(path) && path !== '/'){ const ci = document.querySelector('main>section.cv .cv-pic img'); if(ci && ci.getAttribute('src') !== m.cover){ ci.removeAttribute('srcset'); ci.removeAttribute('sizes'); const sm = /^(\.\.)?\/assets\/.+\.webp$/.test(m.cover) && !/-\d{3,4}\.webp$/.test(m.cover) ? m.cover.replace(/\.webp$/, '-800.webp') : ''; if(sm){ ci.srcset = sm + ' 800w, ' + m.cover + ' 1600w'; ci.sizes = '(max-width: 760px) 100vw, 600px'; } ci.src = m.cover; } }   // a missing -800 copy falls back to the full image (srcset fallback at the top)
   }
 
-  function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
+  // ---- offer cards on chosen pages (2026-12-11, admin → Offers → "Show a card on these pages"): right under the page's
+  // opening section, Pen colour cards (magenta / navy). Not chosen yet = the offer's own section page.
+  const OFFER_PAGE_KEY = (path.match(/^\/([a-z-]+)\/$/) || [])[1] || '';
+  const offerPagesOf = o => Array.isArray(o.pages) ? o.pages : (['business', 'events', 'weddings'].includes(o.cat) ? [o.cat] : []);
+  function offerCards(){
+    const list = liveOffers(); const main = document.querySelector('main'); if(!list || !main || !OFFER_PAGE_KEY) return;
+    main.querySelectorAll('.pd-offer-strip').forEach(x => x.remove());
+    const mine = list.filter(o => offerPagesOf(o).includes(OFFER_PAGE_KEY)); if(!mine.length) return;
+    const line = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : '', off ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };
+    const html = `<section class="pd-offer-strip" data-cms aria-label="Offers"><div class="pd-in"><div class="pd-ostrip-grid pd-n${Math.min(mine.length, 2)}">` + mine.map((o, i) => `<article class="pd-ocard pd-ocard-s${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><div class="pd-os-copy">${o.badge ? `<span class="pd-os-badge">${esc(o.badge)}</span>` : ''}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}</div><div class="pd-os-act">${line(o) ? `<p class="pd-oprice">${esc(line(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="offer_card">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></div></article>`).join('') + '</div></div></section>';
+    const first = main.querySelector(':scope > section'); if(first) first.insertAdjacentHTML('afterend', html); else main.insertAdjacentHTML('afterbegin', html);
+  }
+  function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, offerCards, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
   function done(){ if(ready) return; apply(); ready = true; waiting.splice(0).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
   try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); if(pub) Object.keys(pub).forEach(c => { if(pub[c] && Array.isArray(pub[c].items)) pub[c].items = crtFix(c, pub[c].items); }); }catch(e){}
   if(pub || PREVIEW) done();

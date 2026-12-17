@@ -160,12 +160,13 @@ def work_main(key, c, index):
     photos = ''.join(f'<img src="{BLANK}" data-dsrc="{esc((SIZED.get(p["url"]) or {}).get("sm") or p["url"])}" alt="{esc(p.get("caption") or title)}" loading="lazy"'
                      + (f' width="{int(p["w"])}" height="{int(p["h"])}"' if p.get('w') and p.get('h') else '') + '>'
                      for p in c.get('photos') or [] if p and p.get('url'))
+    sc = static_cover(c)   # one H1 per page: when the static hero shows the headline as H1, the fallback article repeats it as text
     art = (f'<article class="cs3-ssr"><p class="cs2-crumb"><a href="../work/index.html">← All work</a><span>·</span>{esc(c.get("kicker"))}</p>'
-           f'<p class="cs2-client">{esc(title)}</p><h1>{esc(head)}</h1>'
+           f'<p class="cs2-client">{esc(title)}</p>' + (f'<p class="cs2-h1">{esc(head)}</p>' if sc else f'<h1>{esc(head)}</h1>')
            + (f'<img{focus} src="{BLANK}" data-dsrc="{esc(cimg)}" alt="{esc(title)}" loading="lazy">' if cimg else '')
            + f'<dl>{facts}</dl>{text}<div>{photos}</div></article>')
     data = jdump({'case': c, 'index': index})
-    return (f'<main class="case-page cs2 cs3" id="main" data-case3="{esc(key)}">{static_cover(c)}{art}'
+    return (f'<main class="case-page cs2 cs3" id="main" data-case3="{esc(key)}">{sc}{art}'
             f'<script type="application/json" id="case3-data">{data}</script></main>')
 
 
@@ -383,8 +384,15 @@ def build_work(out, content, today):
             wr(p, stub('work', 'Our work', 'See our work.'))
             gone.append(slug)
 
+    # renamed works: the old address becomes a redirect to the new one, never a second full copy (duplicate content)
+    for old, new in MOVED.items():
+        p = os.path.join(out, old, 'index.html')
+        if old in pub and os.path.exists(p) and 'http-equiv="refresh"' not in rd(p):
+            c = cases[old]
+            wr(p, stub(new, c.get('title') or 'Our work', f'This page has moved: {c.get("title") or "see the work"}.'))
+
     build_work_grid(out, cases, pub)
-    update_sitemap(out, [MOVED.get(k, k) for k in pub], gone + [MOVED.get(k, k) for k in cases if k not in pub], 'work-', today)
+    update_sitemap(out, [MOVED.get(k, k) for k in pub], gone + [MOVED.get(k, k) for k in cases if k not in pub] + list(MOVED), 'work-', today)
     return written, gone, cases, pub
 
 

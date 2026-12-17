@@ -1291,3 +1291,30 @@ html body:not(#pd):not(#pd) .pd-site-frame.is-phone{width:min(100%,320px)!import
 html body:not(#pd):not(#pd) .pd-site-frame.is-phone .pd-site-scroll{height:66vh!important;border-radius:32px!important}
 }
 html body:not(#pd):not(#pd) .pd-case-site .pd-in,html body:not(#pd):not(#pd) .pd-site-bar,html body:not(#pd):not(#pd) .pd-site-pages{min-width:0!important;max-width:100%!important}@media (max-width:734px){html body:not(#pd):not(#pd) .pd-site-pages{width:calc(100% + 40px)!important;max-width:none!important}}
+
+/* offer cards on chosen pages (2026-12-11) */
+html body:not(#pd):not(#pd) .pd-offer-strip{padding:0 max(24px,calc((100% - var(--pd-max))/2)) 72px!important;background:#fff!important}
+html body:not(#pd):not(#pd) .pd-offer-strip .pd-in{gap:0!important}
+html body:not(#pd):not(#pd) .pd-ostrip-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
+html body:not(#pd):not(#pd) .pd-ostrip-grid.pd-n2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body:not(#pd):not(#pd) .pd-ocard.pd-ocard-s{min-height:0!important;padding:32px 36px!important;gap:20px!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;border-radius:var(--pd-r-card)!important}
+html body:not(#pd):not(#pd) .pd-ostrip-grid.pd-n2 .pd-ocard-s{flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-os-copy{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:0!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-os-badge{align-self:flex-start!important;padding:4px 12px!important;border-radius:999px!important;background:rgba(255,255,255,.18)!important;color:#fff!important;font:600 13px/1.3 "Archivo",sans-serif!important}
+html body:not(#pd):not(#pd) .pd-ocard-s h3{font:600 32px/1.12 "Archivo",sans-serif!important;letter-spacing:-.48px!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-otext{margin:0!important;font:400 17px/1.47 "Archivo",sans-serif!important;color:rgba(255,255,255,.85)!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-os-act{display:flex!important;align-items:center!important;gap:20px!important;flex:none!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-oprice{margin:0!important;font:600 17px/1.3 "Archivo",sans-serif!important;color:#fff!important}
+@media (max-width:900px){
+html body:not(#pd):not(#pd) .pd-ostrip-grid.pd-n2{grid-template-columns:minmax(0,1fr)!important}
+html body:not(#pd):not(#pd) .pd-ocard.pd-ocard-s{flex-direction:column!important;align-items:flex-start!important}
+}
+@media (max-width:734px){
+html body:not(#pd):not(#pd) .pd-offer-strip{padding:0 20px 48px!important}
+html body:not(#pd):not(#pd) .pd-ocard.pd-ocard-s{padding:24px!important}
+html body:not(#pd):not(#pd) .pd-ocard-s h3{font-size:26px!important}
+html body:not(#pd):not(#pd) .pd-ocard-s .pd-os-act{flex-direction:column!important;align-items:flex-start!important;gap:12px!important}
+}
+
+/* Stacked tables on phones (privacy, price guides): each cell says what it is, e.g. "Photos only: 300,000 RWF" (2026-12-17) */
+@media (max-width:760px){html body:not(#pd):not(#pd) main section.section.pd-legal .lg-table td[data-label]::before{content:attr(data-label) ": "!important;font-weight:600!important;color:var(--pd-navy-ink)!important}}

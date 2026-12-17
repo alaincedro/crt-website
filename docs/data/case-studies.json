@@ -494,6 +494,7 @@
     "w": 1048,
     "sm": "../assets/work/cases/carbiz/post1-800.webp",
     "url": "../assets/work/cases/carbiz/post1.webp",
+    "group": "design",
     "caption": "Toyota Corolla Cross 2025"
    },
    {
@@ -501,6 +502,7 @@
     "w": 1048,
     "sm": "../assets/work/cases/carbiz/post2-800.webp",
     "url": "../assets/work/cases/carbiz/post2.webp",
+    "group": "design",
     "caption": "Toyota Highlander 2023"
    }
   ],

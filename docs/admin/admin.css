@@ -954,3 +954,8 @@ body.has-savebar .toast{bottom:92px}
 .wm-add{display:flex;gap:8px;align-items:center;margin:0 0 14px}
 .wm-add select{min-height:38px}
 @media (max-width:700px){.wm-row{grid-template-columns:1fr 1fr}.wm-move{grid-column:1/-1;justify-content:flex-start}}
+/* offer card pages (2026-12-11) */
+.cm-pp{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cm-pp-o{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:14px;cursor:pointer}
+.cm-pp-o:has(input:checked){border-color:var(--magenta);background:var(--surface-2)}
+.cm-pp-o input{accent-color:var(--magenta)}

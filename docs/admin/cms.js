@@ -29,7 +29,7 @@
       title: 'Offers', one: 'offer', group: 'Sell', icon: 'tag', dated: true,
       where: 'The Offers page, the bar under the menu (if chosen) and each offer’s own page. Deleting, hiding or ending an offer removes it from all of them, and every link to it disappears.',
       page: it => it && it.title ? (/^\/offer-[a-z0-9-]+\/?$/i.test(it.link || '') ? it.link : '/offer/?o=' + encodeURIComponent(it.id || '')) : '/offers/',
-      label: it => it.title || 'Untitled offer', meta: it => name(CAT, it.cat) + ' · ' + (it.price ? rwf(it.price) : 'Price on request') + (it.bar ? ' · In the bar' : ''),
+      label: it => it.title || 'Untitled offer', meta: it => name(CAT, it.cat) + ' · ' + (it.price ? rwf(it.price) : 'Price on request') + (it.home ? ' · Home ribbon' : '') + (it.bar ? ' · Section ribbon' : '') + (offerPages(it).length ? ' · ' + offerPages(it).length + ' page' + (offerPages(it).length > 1 ? 's' : '') : ''),
       fields: [
         ['Offer'], ['title', 'Name', 'text', {req: 1, max: 60}], ['cat', 'Category', 'select', {opts: CAT}],
         ['badge', 'Badge', 'text', {hint: 'Optional, for example “Best value” or “New”. Shown on the card and as a pill on the offer’s page.', max: 20}],
@@ -45,8 +45,10 @@
         ['book', 'Book button goes to', 'text', {hint: 'For example /book/?s=business&p=launch. Empty opens the Book page for this category.'}],
         ['link', 'Page address', 'text', {hint: 'Empty: the page is made for you at /offer/?o=… The next upload gives it a clean address if you set one here, like /offer-year-end/.'}],
         ['When it shows'], ['live', 'Show on the website', 'toggle', {hint: 'Off, or deleted and published, removes it everywhere: the Offers page, the menu, the bar, cards and links. Its own page then says the offer has ended.'}],
-        ['bar', 'Show in the bar under the menu', 'toggle', {hint: 'The thin bar under the menu on most pages. If several offers are on, each section shows its own (events, weddings, business), otherwise the first in the list.'}],
-        ['bar_text', 'Words in the bar', 'text', {max: 60, when: it => !!it.bar, hint: 'For example “Planning an event?”. Empty shows the offer’s name. The price and link are added for you.'}],
+        ['pages', 'Show a card on these pages', 'pagepick', {hint: 'The offer shows as a card right under the opening of each page you tick. Untick all to show no card.'}],
+        ['home', 'Show in the ribbon on the home page', 'toggle', {hint: 'The thin line just under the menu, as on apple.com. One offer at a time: the first in the list that is ticked and live.'}],
+        ['bar', 'Show in the ribbon on its section’s pages', 'toggle', {hint: 'The same line under the menu on the pages of its section (Businesses, Events or Weddings) and their work pages.'}],
+        ['bar_text', 'Words in the ribbon', 'text', {max: 60, when: it => !!(it.bar || it.home), hint: 'For example “Planning an event?”. Empty shows the offer’s name. The price and link are added for you.'}],
         ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'Leave empty to keep it running.'}]],
       blank: () => ({title: '', cat: 'business', label: '', badge: 'New', hook: '', incl: [], price_label: 'From', price: null, was: null, per: '', price_note: '', cover: '/assets/icons/cover-launch-bundle.svg', link: '', cta: 'See the offer', hero: '', page_incl: [], book: '', proof_text: '', proof_link: '', proof_img: '', spotlight: false, menu: true, bar: false, bar_text: '', live: false, start: '', end: ''})
     },
@@ -99,6 +101,9 @@
       fields: [['path', 'Page', 'readonly'], ['Google and sharing'], ['title', 'Title', 'text', {req: 1, max: 60, soft: 1}], ['desc', 'Description', 'area', {max: 155, soft: 1}], ['image', 'Share picture', 'image', {hint: '1200×630. Shown when the link is shared on WhatsApp, Facebook or LinkedIn.'}], ['__seo']]
     }
   };
+  // Offer cards on pages (2026-12-11): the pages an offer can show a card on. Not chosen yet = its section's page.
+  const OFFER_PAGES = [['business', 'Businesses'], ['events', 'Events'], ['weddings', 'Weddings'], ['commercial-photography-video', 'Photo & video'], ['branding-graphic-design', 'Branding & design'], ['social-media-content', 'Social media'], ['web-digital', 'Websites'], ['print', 'Print']];
+  const offerPages = it => Array.isArray(it.pages) ? it.pages : (['business', 'events', 'weddings'].includes(it.cat) ? [it.cat] : []);
   const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];   // questions removed from the website (2026-11-24)
   const ICON = {
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
@@ -320,6 +325,7 @@
       else if(type === 'money' || type === 'number') input = `<div class="cm-money"><input id="${id}" data-f="${k}" data-num inputmode="numeric" value="${v == null || v === '' ? '' : Number(v).toLocaleString('en-US')}" placeholder="On request"${dis}><span>RWF</span></div>`;
       else if(type === 'select') input = `<select id="${id}" data-f="${k}"${dis}>${x.opts.map(([a, b]) => `<option value="${esc(a)}"${a === (v || '') ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
       else if(type === 'page') input = `<select id="${id}" data-f="${k}"${dis}>${pageList().map(p => `<option value="${esc(p)}"${p === v ? ' selected' : ''}>${esc(pageName(p))} · ${esc(p)}</option>`).join('')}</select>`;
+      else if(type === 'pagepick'){ const on = offerPages(it); html += `<div class="cm-field"><label>${esc(label)}</label><div class="cm-pp">${OFFER_PAGES.map(([k2, n]) => `<label class="cm-pp-o"><input type="checkbox" data-pp="${k2}"${on.includes(k2) ? ' checked' : ''}${dis}><span>${esc(n)}</span></label>`).join('')}</div>${hint}</div>`; return; }
       else if(type === 'toggle'){ html += `<label class="cm-toggle"><input type="checkbox" data-f="${k}"${(v == null ? x.def : v) ? ' checked' : ''}${dis}><span>${esc(label)}</span></label>${hint}`; return; }
       else if(type === 'date') input = `<input id="${id}" type="date" data-f="${k}" value="${esc(v || '')}"${dis}>`;
       else if(type === 'list') input = `<textarea id="${id}" data-f="${k}" data-list rows="4"${dis}>${esc((v || []).join('\n'))}</textarea>`;
@@ -427,12 +433,13 @@
     const t = e.target;
     if(t.id === 'cm-cal-svc'){ calSvc = t.value; paintCal(); return; }
     if(t.dataset.up){ upload(t.files[0], t.dataset.up); return; }
+    if(t.dataset.pp != null){ setField('pages', [...document.querySelectorAll('#cm-edit [data-pp]')].filter(x => x.checked).map(x => x.dataset.pp)); paintList(); if(preview) loadPreview(); return; }
     const k = t.dataset.f; if(!k) return;
     if(t.type === 'checkbox') setField(k, t.checked);
     else if(t.tagName === 'SELECT' || t.type === 'date'){ setField(k, t.value); if(col === 'offers' && k === 'per'){ const p = $('#cm-saving'); if(p) p.outerHTML = savingPreview(selected()); } }
     else if(t.hasAttribute('data-num')){ const v = selected() && selected()[k]; t.value = v == null ? '' : Number(v).toLocaleString('en-US'); }
     else if(k === 'cover' || k === 'image' || k === 'proof_img' || k === 'hero'){ paintEdit(); }
-    if(['kind', 'service', 'cat', 'live', 'start', 'end', 'spotlight', 'main', 'page', 'bar', 'menu'].includes(k)){ paintList(); paintEdit(); if(preview) loadPreview(); }
+    if(['kind', 'service', 'cat', 'live', 'start', 'end', 'main', 'page', 'bar', 'home'].includes(k)){ paintList(); paintEdit(); if(preview) loadPreview(); }
   }
   function onClick(e){
     const t = e.target.closest('button,a,[data-pick]'); if(!t) return;
