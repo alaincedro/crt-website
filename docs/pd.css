@@ -1327,3 +1327,8 @@ html body:not(#pd):not(#pd) .pd-faq summary::-webkit-details-marker{display:none
 html body:not(#pd):not(#pd) .pd-faq summary::after{content:"+"!important;font-weight:400!important;font-size:24px!important;line-height:1!important;color:var(--pd-magenta)!important}
 html body:not(#pd):not(#pd) .pd-faq details[open] summary::after{content:"\2212"!important}
 html body:not(#pd):not(#pd) .pd-faq details p{margin:0 0 22px!important;font:400 16px/1.6 "Archivo",sans-serif!important;color:var(--pd-muted)!important;max-width:720px!important}
+
+/* Work page: links to the matching service and price guide (2026-12-17) */
+html body:not(#pd):not(#pd) .pd-case-plan{padding:8px 24px 40px!important;text-align:center!important}
+html body:not(#pd):not(#pd) .pd-case-plan p{margin:0 auto!important;max-width:720px!important;font:400 17px/1.6 "Archivo",sans-serif!important;color:var(--pd-muted)!important}
+html body:not(#pd):not(#pd) .pd-case-plan a{color:var(--pd-magenta)!important;text-decoration:underline!important;text-underline-offset:3px!important}
