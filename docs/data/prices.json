@@ -8,20 +8,20 @@
    },
    {
     "label": "Full-day",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "A 2-day conference",
     "page": "Event price guide"
    }
   ]
  },
  "60000": {
-  "section": "Weddings",
+  "section": "Business & offers",
   "uses": [
    {
     "label": "Extra hour",
     "page": "Book"
-   },
-   {
-    "label": "Extra hour",
-    "page": "Wedding price guide"
    }
   ]
  },
@@ -37,14 +37,6 @@
     "page": "Book"
    },
    {
-    "label": "Photobook, 8×8 inch",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Parent album",
-    "page": "Wedding price guide"
-   },
-   {
     "label": "Extra albums",
     "page": "Weddings"
    }
@@ -56,14 +48,6 @@
    {
     "label": "Extra photographer or videographer, per day",
     "page": "Book"
-   },
-   {
-    "label": "Launch bundle",
-    "page": "Business price guide"
-   },
-   {
-    "label": "Extra photographer or videographer, per day",
-    "page": "Wedding price guide"
    }
   ]
  },
@@ -95,36 +79,36 @@
     "page": "Book"
    },
    {
-    "label": "Event coverage",
-    "page": "Project builder"
+    "label": "Event highlight video",
+    "page": "Video production prices kigali"
    },
    {
-    "label": "Event + social bundle",
-    "page": "Project builder"
+    "label": "Essentials",
+    "page": "Video production prices kigali"
    },
    {
-    "label": "Gufata irembo or civil",
-    "page": "Project builder"
-   },
-   {
-    "label": "Event + social bundle",
-    "page": "Offers"
+    "label": "VIP",
+    "page": "Video production prices kigali"
    },
    {
     "label": "Essentials",
     "page": "Event price guide"
    },
    {
-    "label": "Full-day",
+    "label": "A 3-hour product launch",
     "page": "Event price guide"
    },
    {
-    "label": "1,200,000 to 4,500,000 RWF",
+    "label": "Gufata irembo",
     "page": "Wedding price guide"
    },
    {
-    "label": "Gufata irembo (up to 2 hours)",
+    "label": "Civil marriage",
     "page": "Wedding price guide"
+   },
+   {
+    "label": "Gufata irembo",
+    "page": "Weddings"
    }
   ]
  },
@@ -140,65 +124,45 @@
     "page": "Book"
    },
    {
-    "label": "Brand starter kit",
-    "page": "Project builder"
+    "label": "Branding & graphic design",
+    "page": "Business price guide"
    },
    {
-    "label": "Start empty Services Drag a service into a stage, or tap it to add. Br",
-    "page": "Project builder"
-   },
-   {
-    "label": "Brand starter kit",
-    "page": "Offers"
-   },
-   {
-    "label": "Zora Lounge",
-    "page": "Branding graphic design"
-   },
-   {
-    "label": "Brand starter kit",
-    "page": "Branding graphic design"
-   },
-   {
-    "label": "Branding & design",
+    "label": "A new business that needs a look",
     "page": "Business price guide"
    },
    {
     "label": "Brand starter kit",
-    "page": "Business price guide"
+    "page": "Offer: brand starter kit"
    },
    {
     "label": "1-page brand guide (PDF)",
     "page": "Offer: brand starter kit"
    },
    {
-    "label": "Proposal (up to 1.5 hours)",
+    "label": "Wedding day",
     "page": "Wedding price guide"
    },
    {
-    "label": "Travel outside Kigali",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Parent album",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Proposal up to 1.5 hours",
+    "label": "Proposal",
     "page": "Weddings"
    }
   ]
  },
  "280000": {
-  "section": "Weddings",
+  "section": "Business & offers",
   "uses": [
    {
     "label": "Lay-flat photobook, 10×10 inch",
     "page": "Book"
    },
    {
-    "label": "Lay-flat photobook, 10×10 inch",
-    "page": "Wedding price guide"
+    "label": "Save 23%",
+    "page": "Offer: launch bundle"
+   },
+   {
+    "label": "Brand launch offer",
+    "page": "Offer: launch bundle"
    }
   ]
  },
@@ -211,14 +175,10 @@
    },
    {
     "label": "Pre-wedding session",
-    "page": "Project builder"
-   },
-   {
-    "label": "Pre-wedding session (up to 3 hours)",
     "page": "Wedding price guide"
    },
    {
-    "label": "Pre-wedding session up to 3 hours",
+    "label": "Pre-wedding session",
     "page": "Weddings"
    }
   ]
@@ -227,20 +187,37 @@
   "section": "Weddings",
   "uses": [
    {
-    "label": "Gufata irembo (up to 2 hours)",
+    "label": "VIP",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "Gufata irembo",
     "page": "Wedding price guide"
    },
    {
-    "label": "Civil marriage (up to 2 hours)",
+    "label": "Civil marriage",
     "page": "Wedding price guide"
    },
    {
-    "label": "Gufata irembo up to 2 hours",
+    "label": "Gufata irembo",
     "page": "Weddings"
    },
    {
-    "label": "Civil marriage up to 2 hours",
+    "label": "Civil marriage",
     "page": "Weddings"
+   }
+  ]
+ },
+ "360000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "Save 30%",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Offer: wedding early booking"
    }
   ]
  },
@@ -248,43 +225,27 @@
   "section": "Business & offers",
   "uses": [
    {
-    "label": "Content session",
-    "page": "Book"
+    "label": "Promo, product or company video",
+    "page": "Video production prices kigali"
    },
    {
-    "label": "Content session",
-    "page": "Project builder"
-   },
-   {
-    "label": "Content session",
-    "page": "Offers"
-   },
-   {
-    "label": "Online delivery",
-    "page": "Offer: commercial content session"
-   },
-   {
-    "label": "Phizer Wines",
-    "page": "Commercial photography video"
-   },
-   {
-    "label": "Content session",
-    "page": "Commercial photography video"
+    "label": "VIP",
+    "page": "Video production prices kigali"
    },
    {
     "label": "Commercial photo & video",
     "page": "Business price guide"
    },
    {
-    "label": "Content session",
+    "label": "A shop that needs product photos for its site and ads",
     "page": "Business price guide"
    },
    {
-    "label": "Proposal (up to 1.5 hours)",
+    "label": "Wedding day",
     "page": "Wedding price guide"
    },
    {
-    "label": "Proposal up to 1.5 hours",
+    "label": "Proposal",
     "page": "Weddings"
    }
   ]
@@ -298,11 +259,11 @@
    },
    {
     "label": "Half-day",
-    "page": "Event price guide"
+    "page": "Video production prices kigali"
    },
    {
     "label": "Half-day",
-    "page": "Events"
+    "page": "Event price guide"
    }
   ]
  },
@@ -318,65 +279,61 @@
     "page": "Book"
    },
    {
-    "label": "Monthly social content",
-    "page": "Project builder"
+    "label": "Monthly content and social media package",
+    "page": "Work ever retreat"
+   },
+   {
+    "label": "Monthly content and social media package",
+    "page": "Work crt rw"
    },
    {
     "label": "Monthly content plan",
     "page": "Offers"
    },
    {
-    "label": "Monthly content plan",
+    "label": "Reels for social media",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "VIP",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "Monthly content and social media package",
+    "page": "Branding graphic design"
+   },
+   {
+    "label": "Monthly content and social media package",
+    "page": "Work terrassa wines"
+   },
+   {
+    "label": "A 5-hour workshop with photos and video",
+    "page": "Event price guide"
+   },
+   {
+    "label": "Monthly content and social media package",
+    "page": "Business"
+   },
+   {
+    "label": "Monthly content and social media package",
     "page": "Commercial photography video"
    },
    {
-    "label": "Monthly summary",
-    "page": "Offer: monthly content"
+    "label": "Monthly content and social media package",
+    "page": "Work inka steak house"
    },
    {
-    "label": "Social media & content",
-    "page": "Business price guide"
-   },
-   {
-    "label": "Monthly content plan",
-    "page": "Business price guide"
-   },
-   {
-    "label": "Pre-wedding session (up to 3 hours)",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Same-day edit shown at the reception",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Starter",
-    "page": "Social media content"
-   },
-   {
-    "label": "Monthly content plan",
-    "page": "Social media content"
-   },
-   {
-    "label": "Pre-wedding session up to 3 hours",
-    "page": "Weddings"
-   },
-   {
-    "label": "Extras",
-    "page": "Weddings"
+    "label": "Monthly content and social media package",
+    "page": "Work oryx energies"
    }
   ]
  },
  "550000": {
-  "section": "Weddings",
+  "section": "Business & offers",
   "uses": [
    {
     "label": "Flush-mount album, 12×12 inch",
     "page": "Book"
-   },
-   {
-    "label": "Flush-mount album, 12×12 inch",
-    "page": "Wedding price guide"
    }
   ]
  },
@@ -392,40 +349,28 @@
     "page": "Book"
    },
    {
-    "label": "Website",
-    "page": "Project builder"
-   },
-   {
-    "label": "Wedding day",
-    "page": "Project builder"
-   },
-   {
-    "label": "Website launch",
-    "page": "Offers"
-   },
-   {
     "label": "500,000 RWF a month",
     "page": "Business price guide"
    },
    {
-    "label": "Web & digital",
+    "label": "Websites",
     "page": "Business price guide"
    },
    {
-    "label": "Website launch",
-    "page": "Business price guide"
-   },
-   {
-    "label": "Website launch",
-    "page": "Web digital"
-   },
-   {
-    "label": "Wedding day (up to 8 hours)",
+    "label": "Wedding day",
     "page": "Wedding price guide"
    },
    {
-    "label": "Wedding day up to 8 hours",
+    "label": "Wedding day only, photos",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Wedding day",
     "page": "Weddings"
+   },
+   {
+    "label": "Website launch",
+    "page": "Offer: website launch"
    },
    {
     "label": "1 month of support after launch",
@@ -441,37 +386,111 @@
     "page": "Offers"
    },
    {
-    "label": "30% off",
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work doreen s bridal shower"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work eloge alice"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work wedding sandra mathias"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
     "page": "Offer: wedding early booking"
    },
    {
     "label": "Photos, video or both",
     "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work wedding jones nadia"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work bridal shower diane"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work wedding mirindi ange"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Work bridal shower cheers"
+   },
+   {
+    "label": "Book your wedding in December, save 30%",
+    "page": "Weddings"
+   }
+  ]
+ },
+ "850000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "A new business going online",
+    "page": "Business price guide"
    }
   ]
  },
  "900000": {
-  "section": "Events",
+  "section": "Weddings",
   "uses": [
    {
     "label": "Full-day",
     "page": "Book"
    },
    {
+    "label": "Full event video",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "Wedding video",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "Full-day",
+    "page": "Video production prices kigali"
+   },
+   {
+    "label": "VIP",
+    "page": "Video production prices kigali"
+   },
+   {
     "label": "Full-day",
     "page": "Event price guide"
    },
    {
-    "label": "Wedding day (up to 8 hours)",
+    "label": "Wedding day",
     "page": "Wedding price guide"
    },
    {
-    "label": "Full-day",
-    "page": "Events"
+    "label": "Wedding day only, photos and video",
+    "page": "Wedding price guide"
    },
    {
-    "label": "Wedding day up to 8 hours",
+    "label": "Civil marriage + wedding day, photos and video",
+    "page": "Wedding price guide"
+   },
+   {
+    "label": "Wedding day",
     "page": "Weddings"
+   }
+  ]
+ },
+ "920000": {
+  "section": "Business & offers",
+  "uses": [
+   {
+    "label": "Brand launch offer",
+    "page": "Offer: launch bundle"
+   },
+   {
+    "label": "One team, one timeline",
+    "page": "Offer: launch bundle"
    }
   ]
  },
@@ -483,8 +502,16 @@
     "page": "Book"
    },
    {
+    "label": "A 10-hour conference day",
+    "page": "Event price guide"
+   },
+   {
     "label": "Growth",
-    "page": "Social media content"
+    "page": "Business price guide"
+   },
+   {
+    "label": "A company that wants active pages without hiring",
+    "page": "Business price guide"
    }
   ]
  },
@@ -500,31 +527,15 @@
     "page": "Book"
    },
    {
-    "label": "Four-day wedding package",
-    "page": "Project builder"
-   },
-   {
-    "label": "Launch bundle",
-    "page": "Project builder"
-   },
-   {
     "label": "Book early, save 30%",
     "page": "Offers"
    },
    {
-    "label": "One team, one timeline",
+    "label": "Brand launch offer",
     "page": "Offer: launch bundle"
    },
    {
-    "label": "Launch bundle",
-    "page": "Business price guide"
-   },
-   {
-    "label": "Photos, video or both",
-    "page": "Offer: wedding early booking"
-   },
-   {
-    "label": "How you pay",
+    "label": "Book your wedding in December, save 30%",
     "page": "Offer: wedding early booking"
    },
    {
@@ -532,12 +543,26 @@
     "page": "Wedding price guide"
    },
    {
-    "label": "VIP",
+    "label": "All four days as single days, photos only",
     "page": "Wedding price guide"
-   },
+   }
+  ]
+ },
+ "1250000": {
+  "section": "Weddings",
+  "uses": [
    {
-    "label": "Basic",
-    "page": "Weddings"
+    "label": "Civil marriage + wedding day, photos and video",
+    "page": "Wedding price guide"
+   }
+  ]
+ },
+ "1300000": {
+  "section": "Weddings",
+  "uses": [
+   {
+    "label": "All four days as single days, photos only",
+    "page": "Wedding price guide"
    }
   ]
  },
@@ -545,12 +570,8 @@
   "section": "Business & offers",
   "uses": [
    {
-    "label": "One team, one timeline",
-    "page": "Offer: launch bundle"
-   },
-   {
-    "label": "How you pay",
-    "page": "Offer: launch bundle"
+    "label": "Launching with a brand, a website and a first month of posts",
+    "page": "Business price guide"
    }
   ]
  },
@@ -563,7 +584,7 @@
    },
    {
     "label": "Scale",
-    "page": "Social media content"
+    "page": "Business price guide"
    }
   ]
  },
@@ -575,20 +596,25 @@
     "page": "Book"
    },
    {
-    "label": "How you pay",
-    "page": "Offer: wedding early booking"
+    "label": "Standard",
+    "page": "Video production prices kigali"
    },
    {
     "label": "Standard",
     "page": "Wedding price guide"
    },
    {
-    "label": "VIP",
+    "label": "All four days as single days, photos and video",
     "page": "Wedding price guide"
-   },
+   }
+  ]
+ },
+ "2100000": {
+  "section": "Weddings",
+  "uses": [
    {
-    "label": "Standard",
-    "page": "Weddings"
+    "label": "All four days as single days, photos and video",
+    "page": "Wedding price guide"
    }
   ]
  },
@@ -600,20 +626,12 @@
     "page": "Book"
    },
    {
-    "label": "How you pay",
-    "page": "Offer: wedding early booking"
+    "label": "Premium",
+    "page": "Video production prices kigali"
    },
    {
     "label": "Premium",
     "page": "Wedding price guide"
-   },
-   {
-    "label": "VIP",
-    "page": "Wedding price guide"
-   },
-   {
-    "label": "Premium",
-    "page": "Weddings"
    }
   ]
  },
@@ -622,6 +640,10 @@
   "uses": [
    {
     "label": "30% off any package",
+    "page": "Offer: wedding early booking"
+   },
+   {
+    "label": "After you book",
     "page": "Offer: wedding early booking"
    }
   ]
@@ -634,16 +656,12 @@
     "page": "Book"
    },
    {
-    "label": "How you pay",
-    "page": "Offer: wedding early booking"
+    "label": "VIP",
+    "page": "Video production prices kigali"
    },
    {
     "label": "VIP",
     "page": "Wedding price guide"
-   },
-   {
-    "label": "VIP",
-    "page": "Weddings"
    }
   ]
  }
