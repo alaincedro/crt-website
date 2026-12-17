@@ -1173,13 +1173,16 @@
     patchLead(l, patch, l.status === 'new' ? 'Marked as replied · follow-up in 2 days' : null, l.status === 'new');
   }
   const waLink = (l, text) => { const wa = waNumber(l.contact); return wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(text) : ''; };
+  const GOOGLE_REVIEW = 'https://g.page/r/CWE89Tr9nQcgEBM/review';   // CRT's Google Business Profile review link
   const TEMPLATES = l => {
     const first = (l.name || '').split(' ')[0] || 'there', about = l.offer ? `our “${l.offer}” offer` : (l.service ? l.service.toLowerCase() : 'your project');
     return [
       ['Thank you', `Hi ${first}, thank you for contacting CRT Media Agency about ${about}. `],
       ['Ask for details', `Hi ${first}, thank you for your enquiry about ${about}. To prepare your price, could you share the date, the place and roughly how many people or products? `],
       ['Follow up on the quote', `Hi ${first}, just checking in on the quote we sent for ${about}. Happy to answer any questions or adjust it. `],
-      ['Confirm the booking', `Hi ${first}, great news: your booking for ${about} is confirmed. We'll send the details and payment steps shortly. `]];
+      ['Confirm the booking', `Hi ${first}, great news: your booking for ${about} is confirmed. We'll send the details and payment steps shortly. `],
+      // 2026-12-17: sent to every client after delivery (Google rules: ask everyone, never only happy clients)
+      ['Ask for a Google review', `Hi ${first}, thank you for working with CRT Media Agency on ${about}. Could you share how it went in a short Google review? It takes a minute and helps other people in Kigali choose: ${GOOGLE_REVIEW} If anything wasn't right, tell us here too. `]];
   };
   function rowsFor(){
     const q = query.trim().toLowerCase(), since = LF.period ? Date.now() - Number(LF.period) * 864e5 : 0;
