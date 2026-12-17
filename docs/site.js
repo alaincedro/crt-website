@@ -856,6 +856,12 @@ document.addEventListener('click', e => {
   const PUBLIC_EMAIL = 'hello@crt.rw';
   const GA_ID = 'G-J6F328BM6H';
   const META_PIXEL_ID = '1506800021342255';
+  // Cloudflare Web Analytics (2026-12-17): visits for the dashboard's Analytics tab. crt.rw is DNS only on Cloudflare,
+  // so the beacon must be on the page. Cookieless (no consent needed); not on localhost previews or files.
+  if(/(^|\.)crt\.rw$/.test(location.hostname) && !document.querySelector('script[data-cf-beacon]')){
+    const cf = document.createElement('script'); cf.defer = true; cf.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    cf.setAttribute('data-cf-beacon', '{"token": "ddd3e389d5534e61b8520e5d61e86dd4"}'); document.head.appendChild(cf);
+  }
   // Tracking (GA4 + Meta Pixel) loads on every page by default (Alain, 2026-12-09: no cookie bar). A visitor who
   // turns it off on the Privacy page (#cookies) is remembered as 'no' and nothing loads for them.
   const CONSENT_KEY = 'crt_consent';
