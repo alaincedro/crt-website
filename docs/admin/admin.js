@@ -487,7 +487,7 @@
   // Type of work (Alain 2026-12-11): chosen first; the editor then shows only the tools that kind of work needs,
   // in its own words, and the website uses the matching page layout (site.js KINDS, entry.kind).
   const WORK_TYPES = {
-    wedding: {label: 'Wedding', desc: 'Photos and the wedding video, day by day.', cat: 'weddings', svc: 'photography', facts: ['Couple', 'Where', 'When', 'Coverage'], photos: ['Wedding photos', 'Add the photos, mark which day each one belongs to, then pick a cover.'], videos: ['Wedding film', 'The wedding film and any short clips.'], groups: [], blocks: 2},
+    wedding: {label: 'Wedding', desc: 'Photos and the wedding video, day by day.', cat: 'weddings', svc: 'photography', facts: ['Couple', 'Where', 'When', 'Coverage'], photos: ['Wedding photos', 'Add the photos, mark which day each one belongs to, then pick a cover.'], videos: ['Wedding video', 'The wedding video and any short clips.'], groups: [], blocks: 2},
     event: {label: 'Event', desc: 'A conference, launch or party: photos and the highlight video.', cat: 'events', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Event photos', 'Add the photos, then pick a cover.'], videos: ['Highlight video', 'The highlight video and any extra clips.'], groups: [], blocks: 2},
     photo: {label: 'Business photo & video', desc: 'Products, food, teams or places for a business.', cat: 'business', svc: 'photography', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Promo videos and clips.'], groups: [], blocks: 2},
     shoot: {label: 'Photoshoot', desc: 'A graduation, birthday or private shoot.', cat: 'photoshoots', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Optional clips from the shoot.'], groups: [], blocks: 1},
@@ -682,6 +682,17 @@
     $$('.ce-sec').forEach(s => stepIO.observe(s));
   }
   document.addEventListener('change', async e => {
+    const inp = e.target; if(!inp.matches || !inp.matches('[data-phone-file]') || !inp.files[0]) return;
+    const f = inp.files[0]; inp.value = ''; const slug = caseSlug;
+    try{
+      toast('Uploading the phone cover…');
+      const ready = await prepPhoto(f);
+      const url = await api.upload(ready.file, `case-studies/${slug}/phone-${Date.now().toString(36)}.${ready.ext}`);
+      content.case_studies[slug].cover_phone = {url};
+      if(caseSlug === slug){ paintGrid(); renderPicks(); } await saveCases('Phone cover uploaded. Live on the website.');
+    }catch(err){ fail(err); }
+  });
+  document.addEventListener('change', async e => {
     const inp = e.target; if(!inp.matches || !inp.matches('[data-thumb-file]') || !inp.files[0]) return;
     const f = inp.files[0]; inp.value = ''; const slug = caseSlug;
     try{
@@ -845,7 +856,7 @@
     $('#photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos') + (mine.length ? ' · uploading ' + mine.filter(j => !j.done).length : '');
     let html = photos.map((p, i) => `<figure class="ph-item" draggable="${ro ? 'false' : 'true'}" data-pi="${i}">
       <div class="ph-thumb"><img src="${esc(p.url)}" alt="" loading="lazy"><span class="ph-num">${i + 1}</span>${!ro && sortDests(entry) ? `<label class="ph-check" title="Select"><input type="checkbox" data-sel="${esc(p.url)}"${sortSel.has(p.url) ? ' checked' : ''} aria-label="Select photo ${i + 1}"></label>` : ''}${ro ? '' : `<button type="button" class="ph-open" data-action="ph-menu" data-i="${i}" aria-label="Photo ${i + 1}: crop or open" aria-haspopup="menu"></button>`}<span class="ph-badges" data-badges="${i}"></span>
-      ${ro ? '' : `<div class="ph-roles" data-roles="${i}"><button type="button" class="ph-role" data-action="pick-cover" data-i="${i}">Cover</button><button type="button" class="ph-role" data-action="pick-thumb" data-i="${i}">Thumbnail</button></div>`}
+      ${ro ? '' : `<div class="ph-roles" data-roles="${i}"><button type="button" class="ph-role" data-action="pick-cover" data-i="${i}">Computer</button><button type="button" class="ph-role" data-action="pick-phone" data-i="${i}">Phone</button><button type="button" class="ph-role" data-action="pick-thumb" data-i="${i}">Thumbnail</button></div>`}
       ${ro ? '' : `<div class="ph-tools"><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="-1" aria-label="Move photo ${i + 1} earlier"${i ? '' : ' disabled'}>←</button><button class="ph-btn" data-action="photo-move" data-i="${i}" data-d="1" aria-label="Move photo ${i + 1} later"${i < photos.length - 1 ? '' : ' disabled'}>→</button><button class="ph-btn danger" data-action="remove-photo" data-i="${i}" aria-label="Remove photo ${i + 1}">✕</button></div>`}</div>
       <input type="text" class="slot-caption" data-i="${i}" value="${esc(p.caption || '')}" placeholder="Describe this photo" maxlength="160" ${ro ? 'disabled' : ''} aria-label="Caption for photo ${i + 1}">
       ${isWedding(entry)
@@ -962,7 +973,7 @@
       if(o && o.measured && /^Best/.test(o.tag)) b.push(`<span class="phb is-tip" title="${esc(sugText(o))}">★ ${esc(o.tag)}</span>`);
       box.innerHTML = b.join('');
       const roles = $(`[data-roles="${i}"]`);
-      if(roles){ const [bc, bt] = roles.children; bc.classList.toggle('is-on', isC); bc.setAttribute('aria-pressed', isC); bc.textContent = isC ? '✓ Cover' : 'Cover'; bt.classList.toggle('is-on', isT); bt.setAttribute('aria-pressed', isT); bt.textContent = isT ? '✓ Thumbnail' : 'Thumbnail'; }
+      if(roles){ const [bc, bp, bt] = roles.children, pc = (e.cover_phone || {}).url, isP = !!pc && (pc === p.url || pc === p.sm); bp.classList.toggle('is-on', isP); bp.setAttribute('aria-pressed', isP); bp.textContent = isP ? '✓ Phone' : 'Phone'; bc.classList.toggle('is-on', isC); bc.setAttribute('aria-pressed', isC); bc.textContent = isC ? '✓ Computer' : 'Computer'; bt.classList.toggle('is-on', isT); bt.setAttribute('aria-pressed', isT); bt.textContent = isT ? '✓ Thumbnail' : 'Thumbnail'; }
     });
   }
   function renderPicks(){
@@ -972,10 +983,32 @@
     const covI = photos.findIndex(p => isCoverPh(e, p));
     const cn = covI + 1, tn = photos.findIndex(p => th && (th === p.url || th === p.sm)) + 1;
     // One place to choose: the Cover / Thumbnail buttons under each photo. This bar only shows the result.
-    bar.innerHTML = `<div class="pick-slot"><span class="pick-img is-wide">${cov ? `<img src="${esc(cov)}" alt="">` : '<em>No cover yet</em>'}</span><span class="pick-txt"><b>Cover${cn ? ` · photo ${cn}` : ''}</b><small>The big photo at the top of the work page.</small></span></div>`
+    // Two sizes to post by (Alain 2026-12-23): the work page shows the cover wide on computers and upright on phones.
+    const ph = (e.cover_phone || {}).url || '', phN = photos.findIndex(p => ph && (ph === p.url || ph === p.sm)) + 1;
+    // The top of the page: the highlight video (first in step 3) or the cover photo. Asked only when there is a video.
+    const v0 = caseVideos(e)[0], canTop = !!v0 && (v0.type === 'file' || !!(hostedVideos && hostedVideos[platformKeyA(v0.url)]) || ['YouTube', 'Google Drive', 'Vimeo'].includes(videoInfo(v0.url).kind));
+    const top = canTop && e.top !== 'photo' ? 'video' : 'photo';
+    const topPick = canTop ? `<div class="pick-top"><b>Top of the page</b><span class="seg" role="group" aria-label="What shows at the top of the page">`
+      + [['video', 'Highlight video'], ['photo', 'Cover photo']].map(([k, n]) => `<button type="button" class="seg-btn${top === k ? ' is-active' : ''}" aria-pressed="${top === k}" data-action="pick-top" data-top="${k}"${ro ? ' disabled' : ''}>${n}</button>`).join('')
+      + `</span><small>${top === 'video' ? 'The first video under Videos plays at the top. The cover photos below still show at the bottom of the page.' : 'The computer and phone covers below show at the top. The video stays further down the page.'}</small></div>` : '';
+    bar.innerHTML = topPick + `<p class="pick-rule"><b>Photo sizes to post</b><span>Computer: <b>2000 × 1080 px</b> (wide)</span><span>Phone: <b>1080 × 1350 px</b> (upright)</span><small>Keep faces and products in the middle, with a little space around them.</small></p>`
+      + `<div class="pick-slot"><span class="pick-img is-wide">${cov ? `<img src="${esc(cov)}" alt="" data-fit="wide">` : '<em>No cover yet</em>'}</span><span class="pick-txt"><b>Computer cover${cn ? ` · photo ${cn}` : ''}</b><small>Best: 2000 × 1080 px, wide. ${top === 'video' ? 'Shown at the bottom of the page and when it is shared.' : 'The big photo at the top of the work page.'}</small><small class="pick-warn" hidden></small></span></div>`
+      + `<div class="pick-slot"><span class="pick-img is-tall">${ph || cov ? `<img src="${esc(ph || cov)}" alt=""${ph ? ' data-fit="phone"' : ''}>` : '<em>None</em>'}</span><span class="pick-txt"><b>Phone cover${phN ? ` · photo ${phN}` : ph ? ' · uploaded' : ''}</b><small>Best: 1080 × 1350 px, upright. ${ph ? 'Shown on phones.' : cov ? 'Not chosen: phones cut the computer cover like this.' : 'Shown on phones.'}</small><small class="pick-warn" hidden></small>`
+      + (ro ? '' : `<span class="pick-acts"><label class="link small pick-up">Upload a phone photo<input type="file" accept="image/*" data-phone-file hidden></label>${ph ? '<button type="button" class="link small" data-action="phone-reset">Remove</button>' : ''}</span>`) + `</span></div>`
       + `<div class="pick-slot"><span class="pick-img is-tall">${th ? `<img src="${esc(th)}" alt="">` : '<em>None</em>'}</span><span class="pick-txt"><b>Thumbnail${tn ? ` · photo ${tn}` : th ? ' · uploaded' : ''}</b><small>${!e.card_custom && th && covI >= 0 && tn === cn ? 'Same as the cover. ' : ''}The card on the home page and the Work page.</small>`
       + (ro ? '' : `<span class="pick-acts">${e.card_custom ? '<button type="button" class="link small" data-action="thumb-reset">Use the cover</button>' : ''}<label class="link small pick-up">Upload a different one<input type="file" accept="image/*" data-thumb-file hidden></label></span>`) + `</span></div>`
-      + (ro || !photos.length ? '' : `<p class="pick-how muted small">To change them, tap <b>Cover</b> or <b>Thumbnail</b> under any photo below.</p>`);
+      + (ro || !photos.length ? '' : `<p class="pick-how muted small">To change them, tap <b>Computer</b>, <b>Phone</b> or <b>Thumbnail</b> under any photo below.</p>`);
+    $$('img[data-fit]', bar).forEach(img => {
+      const check = () => {
+        const w = img.naturalWidth, h = img.naturalHeight, out = img.closest('.pick-slot').querySelector('.pick-warn'); if(!w || !out) return;
+        const wide = img.dataset.fit === 'wide';
+        const msg = wide && h >= w ? `This photo is upright (${w} × ${h}): computers cut off the top and bottom.`
+          : !wide && w > h ? `This photo is wide (${w} × ${h}): phones cut off the sides.`
+          : w < (wide ? 1600 : 900) ? `Smaller than advised (${w} × ${h} px): it may look soft.` : '';
+        out.textContent = msg; out.hidden = !msg;
+      };
+      if(img.complete) check(); else img.addEventListener('load', check);
+    });
     const strip = $('#pick-strip'); if(strip){ strip.hidden = true; strip.innerHTML = ''; }
   }
   function photoMenu(i){
@@ -1067,6 +1100,7 @@
           + (filmThumbOpen === i ? `<div class="film-thumb-strip">${(entry.photos || []).map(ph => { const u = sitePath(ph.sm || ph.url); return `<button type="button" class="film-thumb-opt${v.poster === u ? ' is-on' : ''}" data-action="film-thumb-set" data-i="${i}" data-src="${esc(u)}" aria-label="Use this photo as the thumbnail"><img src="${esc(ph.sm || ph.url)}" alt="" loading="lazy"></button>`; }).join('')}</div>` : '')}
         ${ro ? '' : `<div class="film-tools"><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="-1" aria-label="Move video ${i + 1} up"${i ? '' : ' disabled'}>↑</button><button class="ph-btn" data-action="film-move" data-i="${i}" data-d="1" aria-label="Move video ${i + 1} down"${i < list.length - 1 ? '' : ' disabled'}>↓</button><button class="link danger" data-action="remove-film" data-i="${i}">Remove</button></div>`}</div>`;
     }).join('') : '<p class="muted small">No videos yet. The video section stays hidden on the site until you add one.</p>';
+    renderPicks();   // the "Top of the page" choice follows the videos
   }
   // A still from the uploaded video (about 1 second in), used as its poster so the page loads no video until play.
   function videoPoster(file){
@@ -1898,6 +1932,7 @@
       const same = u => u && (u === p.url || u === p.sm);
       let note = '';
       if(entry.cover && same(entry.cover.url)){ const n = entry.photos[Math.min(i, entry.photos.length - 1)]; entry.cover = n ? {url: n.url, sm: n.sm || '', pos: '50% 50%', contain: false} : null; note = n ? ' The next photo is now the cover.' : ' This work has no cover now.'; }
+      if(entry.cover_phone && same(entry.cover_phone.url)) entry.cover_phone = null;
       if(entry.card && same(entry.card.url)){ const n = entry.cover || entry.photos[0]; entry.card = n ? {url: n.sm || n.url} : null; delete entry.card_custom; }
       if(/\/storage\/v1\/object\/public\/media\//.test(p.url) && !Object.values(content.case_studies || {}).some(e => e && (e.photos || []).some(x => x.url === p.url))) api.removeFile(p.url).catch(()=>{});
       rebuildCaseList(); renderCases(); saveCases('Photo removed.' + note);
@@ -1941,6 +1976,9 @@
     else if(a === 'pick-scroll'){ const sc = $('#pick-strip .pick-scroll'); if(sc) sc.scrollBy({left: +t.dataset.d * sc.clientWidth * 0.8, behavior: 'smooth'}); }
     else if(a === 'pick-thumb'){ const entry = caseEntry(), ph = (entry.photos || [])[+t.dataset.i]; if(ph){ entry.card = {url: ph.sm || ph.url}; entry.card_custom = 1; rebuildCaseList(); photoMenu(-1); renderDetails(!isAdmin(), entry); paintGrid(); saveCases('Thumbnail saved. Live on the website.'); } }
     else if(a === 'thumb-reset'){ const entry = caseEntry(); delete entry.card_custom; const sd = caseSeed[caseSlug]; entry.card = (sd && sd.card) ? JSON.parse(JSON.stringify(sd.card)) : (entry.cover ? {url: entry.cover.sm || entry.cover.url} : null); rebuildCaseList(); renderDetails(!isAdmin(), entry); paintGrid(); saveCases('The thumbnail now follows the cover.'); }
+    else if(a === 'pick-top'){ const entry = caseEntry(); entry.top = t.dataset.top; renderPicks(); saveCases(entry.top === 'video' ? 'The video is at the top. Live on the website.' : 'The cover photo is at the top. Live on the website.'); }
+    else if(a === 'pick-phone'){ const entry = caseEntry(), ph = (entry.photos || [])[+t.dataset.i]; if(ph){ entry.cover_phone = {url: ph.url}; photoMenu(-1); paintGrid(); renderPicks(); saveCases('Phone cover saved. Live on the website.'); } }
+    else if(a === 'phone-reset'){ const entry = caseEntry(); entry.cover_phone = null; paintGrid(); renderPicks(); saveCases('Phones now use the computer cover.'); }
     else if(a === 'pick-cover'){ const entry = caseEntry(), ph = (entry.photos || [])[+t.dataset.i]; if(ph){ entry.cover = {url: ph.url, sm: ph.sm || '', pos: '50% 50%', contain: false}; if(!entry.card_custom) entry.card = {url: ph.sm || ph.url}; rebuildCaseList(); photoMenu(-1); renderDetails(!isAdmin(), entry); paintGrid(); saveCases('Cover photo saved. Live on the website.'); } }
     else if(a === 'reset-details'){ const sd = caseSeed[caseSlug]; if(!sd){ toast('This work was added in the dashboard, so there is no earlier version.'); return; } if(!confirm('Put back the text and photos this work had when it moved into the dashboard?')) return; const keep = caseEntry(); content.case_studies[caseSlug] = Object.assign(JSON.parse(JSON.stringify(sd)), {seeded: 1, v: 2, published: keep.published}); rebuildCaseList(); renderCases(); saveCases('Restored.'); }
     else if(a === 'remove-review'){ ['#review-quote', '#review-name', '#review-role'].forEach(x => { $(x).value = ''; }); $('#review-count').textContent = '0 / 600'; setDirty(true); }

@@ -114,12 +114,39 @@ def stub(target, title, note):
             f'<body><p><a href="../{target}/index.html">{esc(note)}</a></p></body></html>\n')
 
 
+def top_still(c):
+    """The still of the highlight video, when it is at the top of the page instead of the cover photo (as site.js picks it)."""
+    vids = c.get('videos') if isinstance(c.get('videos'), list) else [c['video']] if isinstance(c.get('video'), dict) else []
+    v = next((x for x in vids if isinstance(x, dict) and x.get('url')), None)
+    if c.get('top') == 'photo' or not v or re.search(r'instagram\.com/', v['url']):
+        return ''
+    own = v.get('poster') or ''
+    if own and not v.get('poster_auto') and (v.get('poster_gallery') or not re.search(r'\.(mp4|webm|mov|m4v)(\?|$)', v['url'], re.I)):
+        return own
+    cv = c.get('cover') if isinstance(c.get('cover'), dict) else {}
+    u = cv.get('url') or ''
+    if u and any(u in (p.get('url'), p.get('sm')) and (p.get('w') or 0) > (p.get('h') or 0) for p in c.get('photos') or [] if p):
+        return u
+    return own or u
+
+
+def phone_of(c):
+    p = c.get('cover_phone')
+    return (p.get('url') or '') if isinstance(p, dict) else ''
+
+
 def cover_preload(c, img):
     """Preload the case-study cover in the same sizes site.js offers it, so the browser fetches it once, early."""
     cv = c.get('cover') if isinstance(c.get('cover'), dict) else {}
     u = cv.get('url') or ''
+    still = top_still(c)
+    if still:
+        return f'<link rel="preload" as="image" data-seo href="{esc(still)}" fetchpriority="high">'
     if not u:
         return f'<link rel="preload" as="image" data-seo href="{esc(img)}" fetchpriority="high">' if img else ''
+    if phone_of(c):
+        return (f'<link rel="preload" as="image" data-seo href="{esc(phone_of(c))}" media="(max-width: 734px)" fetchpriority="high">'
+                f'<link rel="preload" as="image" data-seo href="{esc(u)}" media="(min-width: 735px)" fetchpriority="high">')
     if cv.get('sm'):
         ss = f'{cv["sm"]} 800w, ' + (f'{cv["md"]} 1400w, ' if cv.get('md') else '') + f'{u} 2000w'
         return f'<link rel="preload" as="image" data-seo href="{esc(cv["sm"])}" imagesrcset="{esc(ss)}" imagesizes="(max-width: 760px) 266px, 100vw" fetchpriority="high">'
@@ -137,10 +164,15 @@ def static_cover(c):
     words = h.rsplit(' ', 1)
     h1 = esc(h)   # 2026-12-09: no coloured word in headlines
     img = ''
-    if u:
+    if top_still(c):
+        img = f'<figure class="cv-pic"><img src="{esc(top_still(c))}" alt="{esc(title)}" fetchpriority="high" referrerpolicy="no-referrer"></figure>'
+    elif u:
         ss = (f' srcset="{esc(cv["sm"])} 800w, ' + (f'{esc(cv["md"])} 1400w, ' if cv.get('md') else '') + f'{esc(u)} 2000w" sizes="(max-width: 760px) 266px, 100vw"') if cv.get('sm') else ''
-        img = (f'<figure class="cv-pic"><img src="{esc(u)}"{ss} alt="{esc(title)}" fetchpriority="high"'
-               f' style="object-position:{esc(cv.get("pos") or "50% 50%")}"></figure>')
+        pic = (f'<img src="{esc(u)}"{ss} alt="{esc(title)}" fetchpriority="high"'
+               f' style="object-position:{esc(cv.get("pos") or "50% 50%")}">')
+        if phone_of(c):
+            pic = f'<picture><source media="(max-width: 734px)" srcset="{esc(phone_of(c))}">{pic}</picture>'
+        img = f'<figure class="cv-pic">{pic}</figure>'
     return (f'<section class="cs3-hero cv cs3-static"><div class="cv-text">' + (f'<p class="cs3-client cv-label">{eyebrow}</p>' if eyebrow else '')
             + f'<h1>{h1}</h1>' + (f'<p class="cs3-lead cv-lead">{esc(c["summary"])}</p>' if c.get('summary') else '') + f'</div>{img}</section>')
 
@@ -289,16 +321,16 @@ def video_posters(out, cases, pub):
                     for n in (name, sm):
                         with open(os.path.join(cache, n), 'rb') as a, open(os.path.join(out, 'img', 'w', n), 'wb') as b:
                             b.write(a.read())
-                    v['poster'] = '/img/w/' + name
+                    v['poster'], v['poster_auto'] = '/img/w/' + name, 1
                     done += 1
                 except Exception as e:
                     print(f'build_posts: Drive poster skipped ({e}): {u}', file=sys.stderr)
             elif re.search(r'instagram\.com/(?:[\w.]+/)?(?:reel|reels|p|tv)/', u) and photos:
                 p = photos[(i * 3 + 1) % len(photos)]
-                v['poster'] = p.get('sm') or p['url']
+                v['poster'], v['poster_auto'] = p.get('sm') or p['url'], 1
                 done += 1
         if isinstance(c.get('video'), dict) and vids and c['video'].get('url') == vids[0].get('url') and vids[0].get('poster'):
-            c['video']['poster'] = vids[0]['poster']
+            c['video']['poster'], c['video']['poster_auto'] = vids[0]['poster'], vids[0].get('poster_auto')
     return done
 
 

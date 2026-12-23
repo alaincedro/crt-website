@@ -959,3 +959,20 @@ body.has-savebar .toast{bottom:92px}
 .cm-pp-o{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:14px;cursor:pointer}
 .cm-pp-o:has(input:checked){border-color:var(--magenta);background:var(--surface-2)}
 .cm-pp-o input{accent-color:var(--magenta)}
+
+/* case study photo sizes (2026-12-23) */
+.pick-bar{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.pick-rule{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;padding:12px 14px;border:1px solid var(--magenta);border-radius:14px;font-size:13px}
+.pick-rule>b{width:100%}
+.pick-rule small{width:100%;color:var(--muted)}
+.pick-how{grid-column:1/-1}
+.pick-img.is-wide{aspect-ratio:1180/640}
+.pick-warn{color:var(--magenta)!important;font-weight:600}
+.pick-warn[hidden]{display:none}
+.ph-role[data-action="pick-thumb"]{grid-column:1/-1}
+/* phones: the step row scrolls inside the screen instead of widening the whole editor */
+.ce-steps ol{position:relative;min-width:0;max-width:100%}
+/* video or photo at the top of a work page */
+.pick-top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.pick-top small{width:100%;color:var(--muted);font-size:13px}
+.pick-top .seg-btn{padding:10px 16px}

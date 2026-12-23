@@ -37,7 +37,7 @@ def badge(items):
     if not shown: return '<div class="pd-gbadge" data-gr></div>'   # empty box kept: site.js fills it from the dashboard
     one = lambda x: (f'<a class="pd-gbadge-i" href="{E(x["url"])}" target="_blank" rel="noopener" data-track="google_reviews">'
                      f'<span class="st" aria-hidden="true">★★★★★</span><b>{float(x["rating"]):.1f}</b> on Google'
-                     + (f'<span class="who"> · {E(x["name"])}</span>' if len(shown) > 1 else '')
+                     + (f'<span class="d"> · </span><span class="who">{E(x["name"])}</span>' if len(shown) > 1 else '')
                      + (f'<span class="n"> · {x["count"]} reviews ›</span></a>' if x['count'] >= 5 else '<span class="n"> · See on Google ›</span></a>'))   # "1 review" undersells; the count shows from 5 (2026-12-23 audit)
     return '<div class="pd-gbadge" data-gr>' + ''.join(one(x) for x in shown) + '</div>'
 

@@ -497,7 +497,7 @@ window.crtCMS = (function(){
     const fits = o => !SEC || !['business', 'events', 'weddings'].includes(o.cat) || o.cat === SEC;
     const mine = list.filter(o => offerPagesOf(o).includes(OFFER_PAGE_KEY) && fits(o)); if(!mine.length) return;
     const line = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : '', off && String(o.title || '').indexOf(off + '%') < 0 ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };   // the title already saying "save 30%" is enough (2026-12-23)
-    const html = `<section class="pd-offer-strip" data-cms aria-label="Offers"><div class="pd-in"><div class="pd-ostrip-grid pd-n${Math.min(mine.length, 2)}">` + mine.map((o, i) => `<article class="pd-ocard pd-ocard-s${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><div class="pd-os-copy">${o.badge ? `<span class="pd-os-badge">${esc(o.badge)}</span>` : ''}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}</div><div class="pd-os-act">${line(o) ? `<p class="pd-oprice">${esc(line(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="offer_card">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></div></article>`).join('') + '</div></div></section>';
+    const html = `<section class="pd-offer-strip" data-cms aria-label="Offers"><div class="pd-in"><div class="pd-ostrip-grid pd-n${Math.min(mine.length, 2)}">` + mine.map((o, i) => `<article class="pd-ocard pd-ocard-s${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><div class="pd-os-copy">${o.badge ? `<span class="pd-os-badge">${esc(o.badge)}</span>` : ''}<h2 class="pd-os-t"><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h2>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}</div><div class="pd-os-act">${line(o) ? `<p class="pd-oprice">${esc(line(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="offer_card">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></div></article>`).join('') + '</div></div></section>';
     const first = main.querySelector(':scope > section'); if(first) first.insertAdjacentHTML('afterend', html); else main.insertAdjacentHTML('afterbegin', html);
   }
   function apply(){ [seo, offers, packages, availability, printShop, faq, bar, offerCards, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
@@ -912,6 +912,18 @@ document.addEventListener('click', e => {
       return crtWaUrl(lines.join('\n'));
     };
 
+    // /book/ after sending: the steps fold away and the thank-you with the summary stays in view. It used to reset the
+    // form, the page collapsed and people landed on the footer without seeing any confirmation (2026-12-23).
+    const bookingSent = (f, st, who) => {
+      f.classList.add('is-sent');
+      st.textContent = 'We have your request. We usually reply within 2 hours, on the contact you gave us.';
+      const sm = f.querySelector('.bk4-sum'); if(sm && !f.querySelector('.bk-again')) sm.insertAdjacentHTML('afterend', '<a class="bk-again" href="' + location.pathname + '">Make another booking ›</a>');
+      const h = f.querySelector('.pd-bk-title'); if(h){ h.textContent = 'Thank you' + (who ? ', ' + who : '') + '.'; h.after(st); }
+      try{ localStorage.removeItem('crt-print-request'); }catch(e){}
+      const card = f.querySelector('.bk-summary') || st;
+      st.tabIndex = -1; st.focus({preventScroll: true});
+      window.scrollTo({top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 88), behavior: 'auto'});
+    };
     // Choice 1 (default): email the enquiry to our inbox.
     form.addEventListener('submit', function(e){
       e.preventDefault();
@@ -927,6 +939,7 @@ document.addEventListener('click', e => {
           if(!l) throw new Error('not sent');
           const name = (data.get('name') || '').toString().split(' ')[0];
           show('ok', '<strong>Thank you' + (name ? ', ' + name.replace(/[<>&]/g,'') : '') + '!</strong> Your enquiry has reached us.');
+          if(form.matches('[data-book-form]')){ bookingSent(form, status, name.replace(/[<>&]/g,'')); return; }   // keeps the summary on screen
           form.reset();
           const sf = form.querySelector('[name="service"]'), of = form.querySelector('[name="offer"]');
           if(sf) sf.value = info.service; if(of) of.value = info.offer;
@@ -1482,7 +1495,7 @@ document.addEventListener('click', e => {
       ['services', 'industries', 'days'].forEach(k => { if(Array.isArray(live[k])) c[k] = live[k]; });   // days: wedding days covered
       if(live.review && live.review.quote) c.review = live.review;
       if(live.credits && live.credits.length) c.credits = live.credits;
-      ['published', 'category', 'kicker', 'cover', 'gallery_title'].forEach(k => { if(live[k] !== undefined) c[k] = live[k]; });
+      ['published', 'category', 'kicker', 'cover', 'cover_phone', 'top', 'gallery_title'].forEach(k => { if(live[k] !== undefined) c[k] = live[k]; });
       return c;
     }
     // Videos (any number per work). Links load nothing until play (a poster + play button, like lite-youtube),
@@ -1507,15 +1520,15 @@ document.addEventListener('click', e => {
     const isFileUrl = (v, url) => v.type === 'file' || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(url);
     const caseVideos = c => (Array.isArray(c.videos) ? c.videos : (c.video && c.video.url ? [c.video] : [])).map(v => {
       const url = v && safeUrl(v.url); if(!url) return null;
-      if(isFileUrl(v, url)) return Object.assign({}, v, {type: 'file', url});
+      if(isFileUrl(v, url)) return Object.assign({}, v, {type: 'file', url, own: !!v.poster_gallery});
       const h = videoMap && videoMap[platformKey(url)];
-      if(h && h.url) return {type: 'file', url: h.url, poster: h.poster || '', w: h.w, h: h.h, title: v.title};
+      if(h && h.url){ const pe = videoSrc(url); const chosen = !!(v.poster && !v.poster_auto && safeUrl(v.poster)); return {type: 'file', url: h.url, sd: h.sd || '', loop: h.loop || '', own: chosen, poster: (chosen && safeUrl(v.poster)) || h.poster || (v.poster && safeUrl(v.poster)) || (pe && pe.poster) || '', w: h.w, h: h.h, title: v.title}; }
       // Linked videos (Drive, YouTube, Vimeo, Instagram), 2026-12-02: shown like an uploaded video (same frame, poster
       // and play button); the platform's player loads only on play, with its own links and buttons covered.
       const e = videoSrc(url); if(!e) return null;
       // (Drive refuses to serve its files to a <video> on another site, 403, so Drive stays an embed, cropped to the picture.)
 
-      return {type: 'embed', kind: e.kind, url: e.src, poster: (v.poster && safeUrl(v.poster)) || e.poster || '', vertical: !!e.vertical || e.kind === 'ig', title: v.title};
+      return {type: 'embed', kind: e.kind, url: e.src, own: !!(v.poster && !v.poster_auto && safeUrl(v.poster)), poster: (v.poster && safeUrl(v.poster)) || e.poster || '', vertical: !!e.vertical || e.kind === 'ig', title: v.title};
     }).filter(Boolean);
     // Gallery videos (2026-12-02, Alain): a still from the video itself with the play icon; a tap opens the video in the
     // pop-up, like the photos. Uploaded: its own poster (or its first frame). Drive / YouTube: the platform's still of
@@ -1530,18 +1543,42 @@ document.addEventListener('click', e => {
         : kind === 'file' ? `<video class="vf-still" src="${esc(url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>`
         : kind === 'ig' ? `<iframe class="vf-frame film-ig vf-still" src="${esc(url)}" loading="lazy" tabindex="-1" aria-hidden="true" scrolling="no" referrerpolicy="no-referrer" title=""></iframe>` : '';
       return `<figure class="vf-item pt-m" data-a="${ar}"><div class="cs-film-frame vf-embed is-${esc(kind)}${vertical ? ' is-vertical' : ''}">${kind === 'ig' && !poster ? still : ''}`
-        + `<button type="button" class="vf${kind === 'ig' && !poster ? ' vf-over' : ''}" data-vf="${esc(url)}" data-vf-kind="${esc(kind)}" data-vf-title="${esc(nm)}" data-vf-poster="${esc(poster)}" data-vf-a="${ar}" aria-label="Play ${esc(nm)}">`
+        + `<button type="button" class="vf${kind === 'ig' && !poster ? ' vf-over' : ''}" data-vf="${esc(url)}"${v.sd ? ` data-vf-sd="${esc(v.sd)}"` : ''} data-vf-kind="${esc(kind)}" data-vf-title="${esc(nm)}" data-vf-poster="${esc(poster)}" data-vf-a="${ar}" aria-label="Play ${esc(nm)}">`
         + `${kind === 'ig' && !poster ? '' : still}<span class="vf-play" aria-hidden="true"></span></button></div></figure>`;
     }
     document.addEventListener('contextmenu', ev => { if(ev.target.closest && ev.target.closest('.cs3-gallery video')) ev.preventDefault(); });
-    function videosHTML(list){
+    function videosHTML(list, off = 0){
       if(!list.length) return '';
-      return `<div class="pt-just pt-vids">${list.map((v, i) => videoHTML(v, i)).join('')}</div>`;
+      return `<div class="pt-just pt-vids">${list.map((v, i) => videoHTML(v, i + off)).join('')}</div>`;
     }
+    // The top of a work page (Alain 2026-12-23): the highlight video (the first one) or the cover photo, as chosen in
+    // the dashboard (c.top; video when there is one). A video the site hosts has a short silent preview that plays by
+    // itself (never the whole file); others show a still with a play button. Instagram has no still, so the photo stays.
+    function videoCover(v, c, cover){
+      const url = v.type === 'embed' ? v.url : safeUrl(v.url);
+      // the still: the thumbnail chosen for the video, else the cover photo when it is wide (people, not a random
+      // frame), else the video's own frame
+      const coverPh = cover && (c.photos || []).find(p => p && (p.url === cover.url || p.sm === cover.url));
+      const own = v.poster && safeUrl(v.poster), coverUrl = cover ? safeUrl(cover.url) : '';
+      const still = (v.own && own) || (coverPh && coverPh.w > coverPh.h && coverUrl) || own || coverUrl;
+      const vertical = v.type === 'embed' ? !!v.vertical : !!(v.w && v.h && v.h > v.w * 1.1);
+      const ar = vertical ? .5625 : (v.w && v.h ? +(v.w / v.h).toFixed(4) : 1.7778);
+      const nm = T(v.title, 80) || 'Highlight video';
+      const quiet = !!v.loop && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData);
+      const first = (v.own && own) || own || still;   // the preview starts from its own first frame, so nothing jumps
+      const media = quiet ? `<video class="cs3-loop" src="${esc(safeUrl(v.loop))}"${first ? ` poster="${esc(first)}"` : ''} autoplay muted loop playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>`
+        : still ? `<img src="${esc(still)}" alt="${esc(c.title)}" fetchpriority="high" referrerpolicy="no-referrer" style="object-position:${esc(still === coverUrl ? T(cover.pos, 20) || '50% 50%' : '50% 50%')}">`
+        : `<video src="${esc(url)}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>`;
+      return `<figure class="cs3-cover is-video${vertical ? ' is-vertical' : ''}">${media}`
+        + `<button type="button" class="vf" data-vf="${esc(url)}"${v.sd ? ` data-vf-sd="${esc(v.sd)}"` : ''} data-vf-kind="${esc(v.type === 'embed' ? v.kind : 'file')}" data-vf-title="${esc(nm)}" data-vf-poster="${esc(still)}" data-vf-a="${ar}" aria-label="Play ${esc(nm)}">`
+        + `${quiet ? '<span class="cs3-sound">Play with sound</span>' : '<span class="vf-play" aria-hidden="true"></span>'}</button></figure>`;
+    }
+    // the silent loop rests while the video is open with sound
+    document.addEventListener('crt:video-closed', () => { const v = document.querySelector('video.cs3-loop'); if(v){ const p = v.play(); if(p && p.catch) p.catch(() => {}); } });
     // play: swap the poster for the player (only now does YouTube / Vimeo / Drive load anything)
     main.addEventListener('click', ev => {
       const b = ev.target.closest && ev.target.closest('button.vf'); if(!b || !window.crtVideoPop) return;
-      ev.preventDefault(); window.crtVideoPop.open(b);
+      ev.preventDefault(); const loop = main.querySelector('video.cs3-loop'); if(loop) loop.pause(); window.crtVideoPop.open(b);
     });
     // Gallery rows: two portraits side by side, a landscape across, or a portrait next to a landscape (same as before).
     // Photo tour (2026-12-02), as on an Airbnb listing's "Show all photos": a row of labelled thumbnails, one per
@@ -1662,13 +1699,18 @@ document.addEventListener('click', e => {
       const cover = c.cover && safeUrl(c.cover.url) ? c.cover : null;
       // One cover image at the top of every work page (Alain 2026-12-01: no photo grid); "Show all photos" jumps to the gallery.
       const allBtn = (() => { const b = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''); return (c.photos || []).some(p => p && safeUrl(p.url) && (!cover || b(p.url) !== b(cover.url))); })() ? `<a class="cs3-all" href="#cs3-gallery" data-track="case_all_photos"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 1.5h4v4h-4zM6 1.5h4v4H6zM10.5 1.5h4v4h-4zM1.5 6h4v4h-4zM6 6h4v4H6zM10.5 6h4v4h-4zM1.5 10.5h4v4h-4zM6 10.5h4v4H6zM10.5 10.5h4v4h-4z"/></svg>Show all photos</a>` : '';
-      const coverHTML = cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}"><img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${cover.md && safeUrl(cover.md) ? esc(safeUrl(cover.md)) + ' 1400w, ' : ''}${esc(safeUrl(cover.url))} 2000w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">${allBtn}</figure>` : '';
+      // phones get their own upright photo when one was chosen in the dashboard (2026-12-23)
+      const phoneUrl = c.cover_phone && safeUrl(c.cover_phone.url), forPhone = img => phoneUrl ? `<picture><source media="(max-width: 734px)" srcset="${esc(phoneUrl)}">${img}</picture>` : img;
+      const allVids = caseVideos(c);
+      const topVideo = c.top !== 'photo' && allVids[0] && allVids[0].kind !== 'ig' ? allVids[0] : null;
+      const coverHTML = topVideo ? videoCover(topVideo, c, cover) : cover ? `<figure class="cs3-cover${cover.contain ? ' is-contain' : ''}">` + forPhone(`<img src="${esc(safeUrl(cover.url))}"${cover.sm && safeUrl(cover.sm) ? ` srcset="${esc(safeUrl(cover.sm))} 800w, ${cover.md && safeUrl(cover.md) ? esc(safeUrl(cover.md)) + ' 1400w, ' : ''}${esc(safeUrl(cover.url))} 2000w" sizes="(max-width: 1240px) 100vw, 1200px"` : ''} alt="${esc(c.title)}" fetchpriority="high" style="object-position:${esc(T(cover.pos, 20) || '50% 50%')}">`) + `${allBtn}</figure>` : '';
       const facts = [[K.facts[0], T(f.client) && T(f.client).toLowerCase() !== T(c.title).toLowerCase() ? f.client : ''], [K.facts[1], f.location], [K.facts[2], kind === 'wedding' || kind === 'event' ? f.date : (String(f.date || '').match(/\b(19|20)\d\d\b/) || [f.date])[0]], [K.facts[3], f.services]].filter(([, v]) => T(v));
       const results = (c.results || []).map(r => T(r, 300)).filter(Boolean).slice(0, 4);
       const base = x => String(x || '').split('/').pop().replace(/-\d{3,4}(?=\.)/, ''), seen = new Set(cover ? [base(cover.url)] : []);
       const allPhotos = (c.photos || []).filter(p => p && safeUrl(p.url));
       const photos = allPhotos.filter(p => { const k = base(p.url); if(seen.has(k)) return false; seen.add(k); return true; });
-      const vids = caseVideos(c), video = videosHTML(vids);
+      // the video at the top is not shown a second time further down
+      const vids = topVideo ? allVids.slice(1) : allVids, video = videosHTML(vids, topVideo ? 1 : 0), filmTitle = topVideo ? 'More videos.' : K.film;
       const galTitle = T(c.gallery_title, 120) && !/^the work, up close\.?$/i.test(T(c.gallery_title)) ? T(c.gallery_title, 120) : '';
       const rv = null;   // 2026-12-09 (Alain): client reviews show on the home page only, not on work pages
       const credits = (c.credits || []).filter(x => x && T(x.name) && T(x.role));
@@ -1691,7 +1733,7 @@ document.addEventListener('click', e => {
       const card = `<aside class="cs3-card" aria-label="Book something like this"><p class="cs3-card-k">Want something like this?</p><p class="cs3-card-n">${esc(off[0])}</p>${off[1] ? `<p class="cs3-card-p">${esc(off[1])}</p>` : ''}
         <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_card_whatsapp">Chat on WhatsApp</a>
         <a class="cs3-card-call" href="${u('/call/')}" data-track="case_card_call">or book a 20-minute call <span aria-hidden="true">›</span></a></aside>`;   // one action per decision (2026-12-09): no separate Book button
-      const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(K.film)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
+      const filmHTML = video || preview ? `<section class="cs3-film"><div class="cs2-wrap"><div class="cs2-sec-head"><span class="cs2-label">${K.reels ? vids.length + (vids.length === 1 ? ' reel' : ' reels') : vids.length > 1 ? vids.length + ' videos' : 'Highlight video'}</span><h2>${esc(filmTitle)}</h2></div>${video || `<div class="cs-film-frame">${ph('Videos', 'Add YouTube, Vimeo, Google Drive or Instagram links, or upload files, in /admin')}</div>`}</div></section>` : '';
       main.classList.remove('kind-wedding', 'kind-event', 'kind-brand', 'kind-social', 'kind-web', 'kind-photo'); main.classList.add('kind-' + kind);
       const keepImg = main.querySelector('.cs3-static .cv-pic img');   // the cover written into the page: reused, so it isn't fetched and painted twice
       // ---- Pen design (2026-12-10): hero, story, gallery (justified rows, nothing cropped), video, optional blocks, more work, closing card.
@@ -1754,7 +1796,7 @@ ${story.length ? `<section class="pd-case-story"><div class="pd-in">${story.leng
   </div></section>` : ''}
 ${siteHTML()}
 ${photos.length || preview ? `<section class="pd-case-gal cs3-gallery" id="cs3-gallery"><div class="pd-in">${H2(PD.gal[0], PD.gal[1], galTitle)}${photos.length ? galBody : ph('Photos', 'Add photos in the dashboard')}</div></section>` : ''}
-${vids.length || preview ? `<section class="pd-case-film" id="cs3-film"><div class="pd-in">${(() => { const [a2, b2] = split2(K.film); return H2(a2, b2, ''); })()}${video || ph('Video', 'Add a video link in the dashboard')}</div></section>` : ''}
+${vids.length || preview ? `<section class="pd-case-film" id="cs3-film"><div class="pd-in">${(() => { const [a2, b2] = split2(filmTitle); return H2(a2, b2, ''); })()}${video || ph('Video', 'Add a video link in the dashboard')}</div></section>` : ''}
 ${soc.length ? `<section class="pd-case-social" id="pd-social"><div class="pd-in">${H2('Cut for the feed,', 'not just the website.', T(c.social.caption, 200))}<div class="pd-social-row">${soc.map(x => { const im = safeUrl(x.url || x); return `<figure class="pd-phone"><span class="pd-ph-top"><i></i><b>${esc(T(c.social.handle, 40))}</b></span><img src="${esc(im)}" alt="" loading="lazy" decoding="async"></figure>`; }).join('')}</div></div></section>` : ''}
 ${hasId ? `<section class="pd-case-id" id="pd-identity"><div class="pd-in">${H2('The mark,', 'the colours, the type.', '')}<div class="pd-id-row">${idn.logo && safeUrl(idn.logo) ? `<figure class="pd-id-logo"><img src="${esc(safeUrl(idn.logo))}" alt="${esc(T(c.title, 80))} logo" loading="lazy" decoding="async"></figure>` : ''}<div class="pd-id-col">${idCols.length ? `<div class="pd-id-tile"><p>Colour</p><div class="pd-swatches">${idCols.map(h => `<span style="background:${esc(h)}"><b>${esc(h.toUpperCase())}</b></span>`).join('')}</div></div>` : ''}${T(idn.typeface) ? `<div class="pd-id-tile"><p>Typeface</p><div class="pd-type"><span class="aa" style="font-family:'${esc(T(idn.typeface, 40))}',Archivo,sans-serif">Aa</span><span><b>${esc(T(idn.typeface, 40))}</b>${T(idn.weights) ? `<small>${esc(T(idn.weights, 60))}</small>` : ''}</span></div></div>` : ''}</div></div></div></section>` : ''}
 ${hasInp ? `<section class="pd-case-inplace" id="pd-inplace"><div class="pd-in">${H2('The identity,', 'out in the world.', '')}<div class="pd-inp-row">${inpPh.length ? `<div class="pd-inp-ph">${inpPh.map(x => `<img src="${esc(safeUrl(x.url || x))}" alt="" loading="lazy" decoding="async">`).join('')}</div>` : ''}${inpDel.length ? `<div class="pd-inp-del"><p>Deliverables</p><ul>${inpDel.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}</div></div></section>` : ''}
@@ -1765,7 +1807,7 @@ ${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>M
   return `<li><a class="pd-mcard" href="${esc(href(s))}"><span class="pd-mimg">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 60vw, 220px')} alt="" loading="lazy" decoding="async">` : ''}</span><b>${esc(s.title)}</b>${s.kicker ? `<span>${esc(s.kicker)}</span>` : ''}</a></li>`; }).join('')}</ul>
   <a class="pd-quiet pd-center" href="${u('/work/')}">See all our work ${CHEVR}</a></div></section>` : ''}
 ${(() => { const P = {wedding: ['/weddings/', 'our wedding packages', '/wedding-photography-prices-kigali/', 'the wedding price guide'], event: ['/events/', 'our event packages', '/event-photography-prices-kigali/', 'the event price guide'], brand: ['/branding-graphic-design/', 'our branding service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], social: ['/social-media-content/', 'our social media plans', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], web: ['/web-digital/', 'our website service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], photo: ['/commercial-photography-video/', 'our product photo and video service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], shoot: ['/photoshoots/', 'our photoshoots', '/photoshoots/#faq', 'photoshoot prices']}[kindOf(c)]; return P ? `<section class="pd-case-plan"><div class="pd-in"><p>Planning something similar? See ${'<a href="' + u(P[0]) + '">' + P[1] + '</a>'} or ${'<a href="' + u(P[2]) + '">' + P[3] + '</a>'}.</p></div></section>` : ''; })()}
-<section class="pd-close2 pd-case-close"><div class="pd-pcard2">${cover ? `<img src="${esc(safeUrl(cover.sm || cover.url))}" alt="" loading="lazy" decoding="async">` : ''}<h2>${esc(PD.close)}</h2><div class="pd-actions">
+<section class="pd-close2 pd-case-close"><div class="pd-pcard2">${cover ? forPhone(`<img src="${esc(safeUrl(cover.sm || cover.url))}" alt="" loading="lazy" decoding="async">`) : ''}<h2>${esc(PD.close)}</h2><div class="pd-actions">
   <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_close_whatsapp">Chat on WhatsApp</a>
   <a class="pd-outline-light" href="${u('/call/')}" data-track="case_close_call">${CALI}<span>Book a 20-minute call</span></a></div></div></section>`);
       // website page viewer
@@ -1787,6 +1829,7 @@ ${(() => { const P = {wedding: ['/weddings/', 'our wedding packages', '/wedding-
       if(!main.dataset.case3) document.title = `${T(c.title, 80)}${T(c.headline) ? ': ' + T(c.headline, 120).replace(/\.$/, '') : ''} | CRT Media Agency`;
       if(keepImg){ const ni = main.querySelector('.cs3-cover img'); if(ni && ni.src === keepImg.src){ ['srcset', 'sizes', 'alt', 'style'].forEach(k => { const v = ni.getAttribute(k); if(v == null) keepImg.removeAttribute(k); else keepImg.setAttribute(k, v); }); ni.replaceWith(keepImg); } }
       main.classList.add('is-drawn');
+      const loop = main.querySelector('video.cs3-loop'); if(loop){ loop.muted = true; const p = loop.play(); if(p && p.catch) p.catch(() => {}); }
       if(window.crtAccentWord) window.crtAccentWord(main.querySelector('.cs3-hero h1'));
       justifyAll();
       const dsc = main.querySelector('.cs3-desc'); if(dsc){ const inn = dsc.querySelector('.cs3-desc-in'), mb = dsc.querySelector('.cs3-desc-more');
@@ -2890,7 +2933,7 @@ window.crtCMS.after(function(){
     const by = {}; let onRequest = false, any = false;
     parts.forEach(x => { if(x.total){ by[x.per] = (by[x.per] || 0) + x.total; any = true; } if(x.onRequest) onRequest = true; });
     const pers = Object.keys(by).sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
-    lines.innerHTML = parts.map(x => (multi ? `<li class="bk-lh"><span>${escT(x.name)}</span></li>` : `<li><span>Service</span><b>${escT(x.name)}</b></li>`)
+    lines.innerHTML = parts.map(x => (multi ? `<li class="bk-lh"><span>${escT(x.name)}</span></li>` : '')
       + x.rows.map(([k, v]) => v ? `<li><span>${escT(k)}</span><b>${escT(v)}</b></li>` : `<li class="bk-empty">${escT(k)}.</li>`).join('')).join('');
     totalEl.textContent = any ? 'From ' + pers.map(k => money(by[k], k)).join(' + ') + (onRequest ? ' + items on request' : '')
       : (complete || parts.some(x => x.s === 'custom') ? (parts.some(x => x.pk && x.pk.value === 'days') ? 'Pick your days' : 'Priced on request') : '—');
@@ -2901,8 +2944,18 @@ window.crtCMS.after(function(){
       gen = ['BOOKING', ...parts.flatMap((x, i) => (i ? [''] : []).concat(x.L)), '', 'Estimate: ' + totalEl.textContent].join('\n');
       if(det) det.value = gen + (own ? '\n\nNotes: ' + own : '');
     }
+    salePrices();
     try{ const u = new URL(location.href); u.searchParams.set('s', list.join(',')); const pk1 = !multi && parts[0].pk; if(pk1) u.searchParams.set('p', pk1.value); else u.searchParams.delete('p'); history.replaceState(null, '', u); }catch(e){}
     needDone();
+  }
+  // the package cards show the offer price while the offer is ticked, like the Weddings page (2026-12-23)
+  function salePrices(){
+    const e = root.querySelector('input[name="bk-early"]:checked'), pct = e && !e.closest('[hidden]') ? (+e.dataset.pct || 0) : 0;
+    root.querySelectorAll('input[name="bk-p-weddings"]').forEach(i => {
+      const em = i.closest('label').querySelector('em'), p = +i.dataset.price; if(!em || !p) return;
+      const full = 'From ' + fmt(p);
+      em.innerHTML = pct ? 'From ' + fmt(p - Math.round(p * pct / 100)) + ' <s>' + fmt(p) + '</s>' : full;
+    });
   }
   function needDone(){ const n = root.querySelector('.bk-need'); if(n && complete) n.hidden = true; }
   // Tesla-style: the big photo follows the chosen service; the bottom bar mirrors the estimate
@@ -2911,7 +2964,7 @@ window.crtCMS.after(function(){
   const vImg = root.querySelector('[data-bk-img]'), vCap = root.querySelector('[data-bk-cap]'), barT = root.querySelector('[data-bk-bar-total]');
   function visual(){
     const v = VIS[svc()]; if(vImg && v){ const src = '../assets/work/cases/' + v[0] + '.webp'; if(!vImg.src.endsWith(src.slice(2))){ vImg.classList.add('is-swap'); setTimeout(() => { vImg.onload = vImg.onerror = () => vImg.classList.remove('is-swap'); vImg.src = src; setTimeout(() => vImg.classList.remove('is-swap'), 1500); }, 160); } if(vCap) vCap.textContent = v[1]; }
-    if(barT) barT.textContent = totalEl.textContent;
+    if(barT){ barT.textContent = totalEl.textContent; const bar = barT.closest('.bk-bar'); if(bar) bar.classList.toggle('is-empty', totalEl.textContent === '—'); }
   }
   // the Print request list (built on /print/) as one part of the booking
   function printPart(){
@@ -2944,8 +2997,10 @@ window.crtCMS.after(function(){
   const phone = () => window.matchMedia('(max-width: 734px)').matches;
   document.querySelectorAll('footer.ft .ft-grp').forEach(g => {
     const h = g.querySelector('.ft-h'); if(!h) return;
-    h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', 'false');
-    const toggle = () => { if(!phone()) return; const o = g.classList.toggle('is-open'); h.setAttribute('aria-expanded', String(o)); };
+    const b = document.createElement('span'); b.append(...h.childNodes); h.append(b);
+    const mode = () => { if(phone()){ b.setAttribute('role', 'button'); b.tabIndex = 0; b.setAttribute('aria-expanded', String(g.classList.contains('is-open'))); } else ['role', 'tabindex', 'aria-expanded'].forEach(a => b.removeAttribute(a)); };
+    mode(); window.matchMedia('(max-width: 734px)').addEventListener('change', mode);
+    const toggle = () => { if(!phone()) return; const o = g.classList.toggle('is-open'); b.setAttribute('aria-expanded', String(o)); };
     h.addEventListener('click', toggle);
     h.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } });
   });
@@ -3426,7 +3481,10 @@ window.crtVideoPop = (function(){
     fr.style.setProperty('--a', a);
     if(kind === 'file'){
       const v = document.createElement('video');
-      v.src = src; v.controls = true; v.autoplay = true; v.playsInline = true; v.disablePictureInPicture = true;
+      // phones and data-saver visitors get the light copy (tools/host_videos.py makes both)
+      const light = b.dataset.vfSd && (matchMedia('(max-width: 760px)').matches || (navigator.connection && navigator.connection.saveData));
+      v.src = light ? b.dataset.vfSd : src; v.controls = true; v.autoplay = true; v.playsInline = true; v.disablePictureInPicture = true;
+      requestAnimationFrame(() => { const p = v.play(); if(p && p.catch) p.catch(() => {}); });   // one tap = playing
       v.setAttribute('controlslist', 'nodownload noplaybackrate noremoteplayback'); v.setAttribute('disableremoteplayback', '');
       if(b.dataset.vfPoster) v.poster = b.dataset.vfPoster;
       v.addEventListener('loadedmetadata', () => { if(v.videoWidth && v.videoHeight){ fr.style.setProperty('--a', v.videoWidth / v.videoHeight); fr.classList.toggle('is-vertical', v.videoHeight > v.videoWidth); } });
@@ -3440,7 +3498,7 @@ window.crtVideoPop = (function(){
     }
     stage.appendChild(fr);
     countEl.textContent = (idx + 1) + ' / ' + list.length;
-    box.querySelectorAll('.lb-nav').forEach(n => n.hidden = list.length < 2);
+    box.querySelectorAll('.lb-nav').forEach(n => n.hidden = list.length < 2); countEl.hidden = list.length < 2;
   }
   function go(d){ if(list.length < 2) return; idx = (idx + d + list.length) % list.length; warmed = null; render(); }
   const collect = b => { const scope = b.closest('.pt-vids, .pt-sec, .cs3-gallery') || document; list = [...scope.querySelectorAll('button.vf[data-vf]')]; idx = Math.max(0, list.indexOf(b)); };
@@ -3460,6 +3518,7 @@ window.crtVideoPop = (function(){
   }
   function close(){
     box.classList.remove('is-open'); document.documentElement.classList.remove('lb-open'); warmed = null;
+    document.dispatchEvent(new CustomEvent('crt:video-closed'));
     setTimeout(() => { box.hidden = true; stage.innerHTML = ''; }, 200);
     if(last && last.focus) last.focus();
   }
@@ -3503,7 +3562,7 @@ document.addEventListener('error', e => {
     // the listing on the left
     const cur = s && rs.find(r => r.checked);
     L.svc.textContent = s ? nameOf(i) : 'What would you like to book?';
-    L.pk.textContent = cur ? cur.dataset.name + (cur.dataset.price ? ' · ' + fmt(+cur.dataset.price) + (cur.dataset.per || '') : '') : s === 'custom' ? 'A custom project' : s === 'print' ? 'Your print list' : s ? 'Choose a package' : 'Choose a service and a package';
+    L.pk.textContent = cur ? cur.dataset.name : s === 'custom' ? 'A custom project' : s === 'print' ? 'Your print list' : s ? 'Choose a package' : 'Choose a service and a package';
     const sm2 = cur && cur.closest('label').querySelector('small');
     L.line.textContent = sm2 ? sm2.textContent : s === 'custom' ? 'Tell us what you need, and we reply with a price.' : s === 'print' ? 'The products you picked on the Print page.' : s ? (i.dataset.line || '') : 'Your package and what it includes show here.';
   }
@@ -3603,7 +3662,7 @@ document.addEventListener('click', ev => {
       const v = rows && rows[0] && rows[0].value; if(!Array.isArray(v)) return;   // nothing saved yet: keep the built numbers
       const shown = v.filter(x => x && x.name && +x.rating > 0 && +x.count > 0 && /^https:\/\//.test(x.url || ''));
       box.innerHTML = shown.map(x => `<a class="pd-gbadge-i" href="${esc(x.url)}" target="_blank" rel="noopener" data-track="google_reviews"><span class="st" aria-hidden="true">★★★★★</span><b>${(+x.rating).toFixed(1)}</b> on Google`
-        + (shown.length > 1 ? `<span class="who"> · ${esc(x.name)}</span>` : '')
+        + (shown.length > 1 ? `<span class="d"> · </span><span class="who">${esc(x.name)}</span>` : '')
         + `<span class="n"> · ${+x.count >= 5 ? (+x.count) + ' reviews' : 'See on Google'} ›</span></a>`).join('');
     }).catch(() => {});
 })();

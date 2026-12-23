@@ -45,6 +45,13 @@ jobs:
           key: photo-sizes-v1-${{ github.run_id }}
           restore-keys: photo-sizes-v1-
 
+      # Light copies of the site's Google Drive videos, kept between runs so each is converted only once.
+      - uses: actions/cache@v4
+        with:
+          path: .vidcache
+          key: videos-v1-${{ github.run_id }}
+          restore-keys: videos-v1-
+
       - name: Prepare site folder
         run: |
           cp -R docs _site
@@ -63,6 +70,14 @@ jobs:
           find _site -name '*.html' -not -path '_site/admin/*' -exec sed -i -E "s#(site\.min\.css|site\.js|crt-config\.js|reviews\.css|reviews\.js|deck\.js|css/[a-z0-9-]+\.css)\?v=[A-Za-z0-9]+#\1?v=${GITHUB_SHA::7}#g" {} +
           touch _site/.nojekyll
           test -f _site/index.html
+
+      # Drive videos are served from crt.rw, so they play on the first tap. Anything that fails keeps Drive's player.
+      - name: Host Drive videos
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          python3 tools/host_videos.py --out _site --cache .vidcache --minutes 35
 
       - uses: actions/configure-pages@v5
 
