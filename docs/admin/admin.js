@@ -777,7 +777,7 @@
   // The work page layout (same rule as site.js kindOf): from the Section and the main service only, so every work
   // added here gets the right page with no code. The photo menu below follows it.
   const KIND_NAME = {wedding: 'Wedding', shoot: 'Photoshoot', event: 'Event', brand: 'Branding & design', social: 'Social media', web: 'Website', photo: 'Business photo & video'};
-  const KIND_NOTE = {wedding: 'Film first, then the photos grouped by wedding day.', shoot: 'Graduations, birthdays and portraits: the photos as a photo tour; the booking card offers a photoshoot.', event: 'Highlight video first, then the photos.',
+  const KIND_NOTE = {wedding: 'Video first, then the photos grouped by wedding day.', shoot: 'Graduations, birthdays and portraits: the photos as a photo tour; the booking card offers a photoshoot.', event: 'Highlight video first, then the photos.',
     brand: 'Designs shown whole: “Design files” first, then “In use”.', social: 'Three parts: Reels (the videos), Photos and Graphics (posts, flyers, posters).',
     web: 'Screenshots shown whole, page by page.', photo: 'The photos as a photo tour; videos after the story.'};
   function kindOfEntry(e){

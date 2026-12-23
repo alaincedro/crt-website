@@ -883,7 +883,7 @@ body.has-savebar .toast{bottom:92px}
 
 /* Work editor: which page layout this work gets (2026-12-02) */
 .kind-note{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:10px 14px;border:1px solid #ddd;border-radius:12px;background:#f7f7f7}
-.kind-note b{font-size:14px;color:#222}
+.kind-note b{font-size:14px;color:var(--ink)}
 
 /* Photos step: sort many photos at once (2026-12-02) */
 .ph-sort{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
