@@ -121,7 +121,7 @@
     async updateLead(id, patch){
       if(!LIVE){ Object.assign(demo.leads.find(l=>l.id===id), patch); return; }
       let {error} = await sb.from('leads').update(patch).eq('id', id);
-      if(error && /follow_up|replied_at|activity/.test(error.message || '')){   // before admin/leads-v2.sql: save the rest
+      if(error && /follow_up|replied_at|activity/.test(error.message || '')){   // before redesign/admin-setup/leads-v2.sql: save the rest
         v2 = false; const $u = document.getElementById('leads-upgrade'); if($u) $u.hidden = false;
         const rest = Object.assign({}, patch); delete rest.follow_up; delete rest.replied_at; delete rest.activity;
         if(!Object.keys(rest).length) return; ({error} = await sb.from('leads').update(rest).eq('id', id));
@@ -470,7 +470,7 @@
       <div class="case-main"><strong>${esc(c.title)}</strong><span class="muted small">${esc(c.group)}</span></div>
       <div class="case-status">${caseStatus(c).map(([k, t]) => `<span class="badge ${k}">${esc(t)}</span>`).join('') || '<span class="muted small">Nothing added yet</span>'}</div>
       <div class="case-go"><span class="btn secondary small">Edit</span><a class="link small" href="${esc(caseHref(c))}" target="_blank" rel="noopener" aria-label="View ${esc(c.title)} on the site">View ↗</a></div></div>`).join('')
-      : '<p class="muted" style="padding:18px">No case study matches that search.</p>';
+      : `<p class="muted" style="padding:18px">${CASES.length ? 'No case study matches that search.' : 'No work yet.</p><p style="padding:0 18px 18px"><button type="button" class="btn" data-action="add-work">+ Add work</button>'}</p>`;
   }
   function showCaseView(view){
     $('#case-list').hidden = view !== 'list'; $('#case-editor').hidden = view !== 'edit';
@@ -487,7 +487,7 @@
   // Type of work (Alain 2026-12-11): chosen first; the editor then shows only the tools that kind of work needs,
   // in its own words, and the website uses the matching page layout (site.js KINDS, entry.kind).
   const WORK_TYPES = {
-    wedding: {label: 'Wedding', desc: 'Photos and the wedding film, day by day.', cat: 'weddings', svc: 'photography', facts: ['Couple', 'Where', 'When', 'Coverage'], photos: ['Wedding photos', 'Add the photos, mark which day each one belongs to, then pick a cover.'], videos: ['Wedding film', 'The wedding film and any short clips.'], groups: [], blocks: 2},
+    wedding: {label: 'Wedding', desc: 'Photos and the wedding video, day by day.', cat: 'weddings', svc: 'photography', facts: ['Couple', 'Where', 'When', 'Coverage'], photos: ['Wedding photos', 'Add the photos, mark which day each one belongs to, then pick a cover.'], videos: ['Wedding film', 'The wedding film and any short clips.'], groups: [], blocks: 2},
     event: {label: 'Event', desc: 'A conference, launch or party: photos and the highlight video.', cat: 'events', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Event photos', 'Add the photos, then pick a cover.'], videos: ['Highlight video', 'The highlight video and any extra clips.'], groups: [], blocks: 2},
     photo: {label: 'Business photo & video', desc: 'Products, food, teams or places for a business.', cat: 'business', svc: 'photography', facts: ['Client', 'Where', 'Year', 'Services'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Promo videos and clips.'], groups: [], blocks: 2},
     shoot: {label: 'Photoshoot', desc: 'A graduation, birthday or private shoot.', cat: 'photoshoots', svc: 'photography', facts: ['Client', 'Where', 'When', 'Coverage'], photos: ['Photos', 'Add the photos, then pick a cover.'], videos: ['Videos', 'Optional clips from the shoot.'], groups: [], blocks: 1},
@@ -1019,7 +1019,7 @@
     pendingPhotos = pendingPhotos.filter(j => !jobs.includes(j) || j.error);
     if(caseSlug === slug) renderCases();
     if(ok) await saveCases(ok + ' photo' + (ok === 1 ? '' : 's') + ' added. Live on the site.' + (bad ? ' ' + bad + ' failed.' : ''));
-    else toast('Upload failed: ' + ((jobs[0].error && jobs[0].error.message) || 'please try again') + (/bucket/i.test(String(jobs[0].error && jobs[0].error.message)) ? '. Run admin/supabase-setup.sql again to create the media storage.' : ''));
+    else toast('Upload failed: ' + ((jobs[0].error && jobs[0].error.message) || 'please try again') + (/bucket/i.test(String(jobs[0].error && jobs[0].error.message)) ? '. Run redesign/admin-setup/supabase-setup.sql again to create the media storage.' : ''));
   }
   function movePhoto(from, to){
     const entry = caseEntry(), list = entry.photos || [];
@@ -1118,7 +1118,7 @@
     if(typeof undo === 'function'){ const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Undo'; b.onclick = () => { undo(); t.classList.remove('show'); }; t.append(' ', b); }
     t._h = setTimeout(()=>t.classList.remove('show'), typeof undo === 'function' ? 6000 : 2600);
   }
-  function fail(e){ console.error(e); if(e && /row-level security|violates row level|Unauthorized|not authorized/i.test(e.message || '')){ toast('Not saved: your account is missing a permission in Supabase. Run admin/dashboard-fix.sql once in Supabase (SQL Editor), then try again.'); return; } if(e && (e.code === '23514' || /site_content_key_check/.test(e.message || ''))){ toast('Not saved: the database needs a one-time update. Run admin/dashboard-fix.sql in Supabase (SQL Editor), then publish again.'); return; } toast('Something went wrong: ' + (e && e.message ? e.message : 'please try again')); }
+  function fail(e){ console.error(e); if(e && /row-level security|violates row level|Unauthorized|not authorized/i.test(e.message || '')){ toast('Not saved: your account is missing a permission in Supabase. Run redesign/admin-setup/dashboard-fix.sql once in Supabase (SQL Editor), then try again.'); return; } if(e && (e.code === '23514' || /site_content_key_check/.test(e.message || ''))){ toast('Not saved: the database needs a one-time update. Run redesign/admin-setup/dashboard-fix.sql in Supabase (SQL Editor), then publish again.'); return; } toast('Something went wrong: ' + (e && e.message ? e.message : 'please try again')); }
   function show(id){ ['view-login','view-noaccess','view-app','view-code','view-password','view-app-setup'].forEach(v => { const el = $('#'+v); if(el) el.hidden = v !== id; }); }
   function when(iso){
     const d = new Date(iso), diff = (Date.now() - d) / 1000;
@@ -1508,8 +1508,8 @@
       const notConnected = /not_connected/.test(e.message);
       $('#inbox-setup').hidden = false;
       $('#inbox-setup-msg').innerHTML = notConnected
-        ? 'The inbox isn’t connected yet. Follow <code>admin/INBOX-SETUP.txt</code> to connect Zoho Mail (about 10 minutes, once).'
-        : 'Couldn’t load email: ' + esc(e.message) + '. If this keeps happening, check the Zoho connection in <code>admin/INBOX-SETUP.txt</code>.';
+        ? 'The inbox isn’t connected yet. Follow <code>redesign/admin-setup/INBOX-SETUP.txt</code> to connect Zoho Mail (about 10 minutes, once).'
+        : 'Couldn’t load email: ' + esc(e.message) + '. If this keeps happening, check the Zoho connection in <code>redesign/admin-setup/INBOX-SETUP.txt</code>.';
       inbox = []; renderInbox();
     }
   }
@@ -1840,8 +1840,12 @@
     else if(a === 'save-lead') saveLead();
     else if(a === 'wa-reply'){ const l = leads.find(x => x.id === openId); if(l && l.status === 'new'){ $('#d-status').value = 'replied'; } }
     else if(a === 'delete-lead'){
-      if(!confirm('Delete this lead permanently?')) return;
-      try{ await api.deleteLead(openId); leads = leads.filter(l => l.id !== openId); closeDrawer(); renderLeads(); toast('Lead deleted'); }catch(err){ fail(err); }
+      // Gmail-style: gone at once, Undo for 6 s, then really deleted (2026-12-23). Closing the page inside 6 s keeps the lead.
+      const l = leads.find(x => x.id === openId); if(!l) return;
+      const at = leads.indexOf(l); let undone = false;
+      leads = leads.filter(x => x !== l); closeDrawer(); renderLeads();
+      toast('Lead deleted', () => { undone = true; leads.splice(Math.min(at, leads.length), 0, l); renderLeads(); });
+      setTimeout(async () => { if(undone) return; try{ await api.deleteLead(l.id); }catch(err){ leads.splice(Math.min(at, leads.length), 0, l); renderLeads(); fail(err); } }, 6200);
     }
     else if(a === 'save-prices'){ e.preventDefault(); savePrices(); }
     else if(a === 'add-testimonial'){

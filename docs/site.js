@@ -156,7 +156,7 @@ window.crtPrices = (function(){
 // preview sends drafts by postMessage as you type.
 // ---------------------------------------------------------------
 window.crtCMS = (function(){
-  const KEY = 'crt-cms-v1', COLS = ['offers', 'packages', 'availability', 'print', 'hero', 'seo'];
+  const KEY = 'crt-cms-v1', COLS = ['offers', 'packages', 'availability', 'print', 'seo'];   // 'hero' removed 2026-12-23: the home hero comes from live offers (redesign/home_hero.py)
   const CFG = window.CRT_CONFIG || {};
   const PREVIEW = /[?&]cms_preview=1/.test(location.search);
   let pub = null, live = null, ready = false, waiting = [];
@@ -192,8 +192,9 @@ window.crtCMS = (function(){
       let html = '';
       if(spot) html += `<article class="offer-spotlight" data-cat="${esc(spot.cat)}" data-cms><a class="spot-art${/\.svg$/.test(spot.cover || '') ? ' icon-cover' : ''}" href="${esc(url(pageOf(spot)))}" tabindex="-1" aria-hidden="true"><img src="${esc(url(spot.cover))}"${crtSrcset(spot.cover, '(max-width: 760px) 100vw, 60vw')} alt="" width="800" height="500" decoding="async"></a><div class="spot-body"><div class="spot-tags">${spot.badge ? `<span class="spot-badge">${esc(spot.badge)}</span>` : ''}<span class="offer2-cat">${esc(spot.label || catName[spot.cat] || '')}</span></div><h2><a href="${esc(url(pageOf(spot)))}">${esc(spot.title)}</a></h2><p class="spot-hook">${esc(spot.hook)}</p>${incl(spot, 'spot-incl')}${proof(spot, 'offer2-proof')}<div class="spot-foot"><p class="spot-price">${price(spot)}</p><div class="spot-actions"><a class="btn" href="${esc(url(pageOf(spot)))}" data-track="deal_cta">${esc(spot.cta || 'See the offer')}</a><a class="btn secondary" href="${wa(spot.title)}" target="_blank" rel="noopener" data-track="deal_whatsapp">Ask on WhatsApp ↗</a></div></div></div></article>`;
       // Pen design (2026-12-10): colour cards (title, line, price, one button to the offer page), magenta and navy in turn
-      const pdLine = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.badge, o.price ? ((o.price_label ? o.price_label + ' ' : (o.badge ? 'from ' : 'From ')) + fmt(o.price) + (o.per ? ' / ' + o.per : '')) : '', off ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };
-      html += '<div class="offer2-grid pd-ogrid" data-cms>' + rest.map((o, i) => `<article class="offer2 pd-ocard${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}<span class="pd-osp"></span>${pdLine(o) ? `<p class="pd-oprice">${esc(pdLine(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></article>`).join('') + '</div>';
+      // the badge is its own pill, not part of the price line; "save 30%" only when the title doesn't already say it (2026-12-23)
+      const pdLine = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : '', off && String(o.title || '').indexOf(off + '%') < 0 ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };
+      html += '<div class="offer2-grid pd-ogrid" data-cms>' + rest.map((o, i) => `<article class="offer2 pd-ocard${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}">${o.badge ? `<span class="pd-os-badge">${esc(o.badge)}</span>` : ''}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}<span class="pd-osp"></span>${pdLine(o) ? `<p class="pd-oprice">${esc(pdLine(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="deal_cta">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></article>`).join('') + '</div>';
       root.querySelectorAll('.offer-spotlight,.offer2-grid,.offer-none').forEach(el => el.remove());
       root.insertAdjacentHTML('beforeend', show.length ? html : '<p class="offer-none" data-cms>New offers are on the way. <a href="../book/">Book any package ›</a></p>');
       const n = c => show.filter(o => c === 'all' || o.cat === c).length;
@@ -239,7 +240,7 @@ window.crtCMS = (function(){
     const o = list.find(x => slug ? (slugOf(x.link) || crtOfferSlug(x)) === slug : (q && String(x.id) === q));
     if(!o || !on(o)){
       const soon = o && o.start && day < o.start && o.live !== false;
-      main.innerHTML = `<section class="pd-hero offer-gone" role="status"><h1><span class="l1">This offer</span><span class="l2">${soon ? 'opens soon.' : 'has ended.'}</span></h1><p class="sub">See what’s on today, or book any package with a clear price.</p><div class="pd-actions"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/" data-book-ok>Book a package</a></div></section>`;
+      main.innerHTML = `<section class="pd-hero offer-gone" role="status"><h1><span class="l1">This offer</span> <span class="l2">${soon ? 'opens soon.' : 'has ended.'}</span></h1><p class="sub">See what’s on today, or book any package with a clear price.</p><div class="pd-actions"><a class="btn" href="/offers/">See today’s offers</a><a class="btn secondary" href="/book/" data-book-ok>Book a package</a></div></section>`;
       document.title = (soon ? 'Offer opens soon' : 'Offer ended') + ' | CRT Media Agency';
       if(!document.querySelector('meta[name="robots"]')) document.head.insertAdjacentHTML('beforeend', '<meta name="robots" content="noindex">');
       document.querySelectorAll('.mobile-booking').forEach(el => el.hidden = true);
@@ -466,73 +467,6 @@ window.crtCMS = (function(){
     }
   }
 
-  // ---- home hero: every live campaign (its dates include today) takes a turn: the main one first for 8 s, the others 5 s, with a soft cross-fade.
-  // Dots pick a campaign; the pause button stops it (WCAG 2.2.2). It also holds while the pointer or keyboard focus is
-  // on the hero, while the tab is hidden, and never starts by itself for visitors who ask for reduced motion.
-  const HERO_MAIN_MS = 8000, HERO_MS = 5000;   // the dashboard allows one main campaign
-  function hero(){
-    const list = items('hero'), sec = document.querySelector('.hero-home, .pd-home-hero2'); if(!list || !sec) return;
-    const rank = c => /business|brand|event|compan/i.test((c.title || '') + ' ' + (c.title_sub || '')) ? 0 : (c.main ? 1 : 2);   // business first (2026-12-08 audit)
-    const live = list.filter(on).sort((a, b) => rank(a) - rank(b)).slice(0, 1); if(!live.length) return;   // one slide, full width (Alain 2026-12-08); the others stay saved in /admin
-    const PDH = sec.classList.contains('pd-home-hero2');   // Pen home hero (2026-12-10): two-tone headline, line under it, photo below
-    const h1 = sec.querySelector('h1'), lead = sec.querySelector(PDH ? '.sub' : '.lead'), btn = sec.querySelector(PDH ? '.pd-actions .btn' : '.hm-copy .btn'), img = sec.querySelector('.hm-bg'), copy = sec.querySelector('.hm-copy');
-    const S = sec._cmsHero || (sec._cmsHero = {i: 0, timer: 0, paused: matchMedia('(prefers-reduced-motion: reduce)').matches, hold: false});
-    clearTimeout(S.timer); S.live = live; if(S.i >= live.length) S.i = 0;
-    const draw = c => {
-      // 2026-12-09 final plan: the hero is one photo, one headline and one line. Admin text shows as plain words (no
-      // second headline line, no coloured *words*); the buttons stay WhatsApp + "See the work".
-      if(h1 && c.title && PDH){   // Pen: the last phrase (after the last comma or full stop) is the magenta second line
-        const cl = v => String(v || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim(), t = cl(c.title), sub = cl(c.title_sub), k = Math.max(t.lastIndexOf(', '), t.lastIndexOf('. '));
-        const a = sub ? t : (k > 0 ? t.slice(0, k + 1) : t), b = sub || (k > 0 ? t.slice(k + 2) : '');
-        h1.innerHTML = '<span class="l1">' + esc(a) + '</span>' + (b ? '<span class="l2">' + esc(b) + '</span>' : '');
-      } else if(h1 && c.title) h1.textContent = String(c.title).replace(/\*/g, '').trim();
-      if(btn && PDH && c.cta) btn.textContent = String(c.cta).trim();
-      if(btn && PDH && c.cta_link){ btn.href = url(c.cta_link); if(/^https?:/i.test(c.cta_link) && !/crt\.rw/i.test(c.cta_link)){ btn.target = '_blank'; btn.rel = 'noopener'; } else { btn.removeAttribute('target'); btn.removeAttribute('rel'); } }
-      if(lead && c.lead){ lead.textContent = String(c.lead).replace(/\*/g, '').trim(); lead.hidden = false; }
-      if(img && c.image && img.dataset.cmsSrc !== c.image){ img.dataset.cmsSrc = c.image;
-        // the page's own hero photo (with its phone size) is reused when a campaign shows the same picture
-        const S0 = S.orig || (S.orig = {src: img.getAttribute('src'), srcset: img.getAttribute('srcset')}), pth = u => { try{ return new URL(u, location.href).pathname; }catch(e){ return u; } };
-        if(pth(url(c.image)) === pth(S0.src)){ if(S0.srcset) img.setAttribute('srcset', S0.srcset); img.src = S0.src; }
-        else { if(img.parentElement && img.parentElement.tagName === 'PICTURE'){ img.parentElement.querySelectorAll('source').forEach(x => x.remove()); img.parentElement.classList.remove('h3-crop'); }   // the phone crop belongs to the page's own photo
-          img.removeAttribute('srcset'); const z = crtSized(c.image); if(z){ img.srcset = z.md + ' 1400w, ' + url(c.image) + ' 2000w'; img.sizes = '100vw'; } img.src = url(c.image); }
-        img.alt = c.image_alt || img.alt || ''; }
-      sec.setAttribute('data-cms', c.id || '');
-      sec.querySelectorAll('.cms-hero-dot').forEach((d, i) => { const now = i === S.i; d.classList.remove('is-on'); if(now){ d.style.setProperty('--hero-ms', ms() + 'ms'); void d.offsetWidth; d.classList.add('is-on'); } d.setAttribute('aria-current', now ? 'true' : 'false'); });   // restarts the line's fill
-    };
-    const go = (n, fade) => {
-      S.i = (n + S.live.length) % S.live.length; const c = S.live[S.i];
-      if(!fade){ draw(c); return; }
-      sec.classList.add('cms-hero-out');
-      setTimeout(() => { draw(c); sec.classList.remove('cms-hero-out'); }, 280);
-    };
-    const ms = () => S.live[S.i] && S.live[S.i].main ? HERO_MAIN_MS : HERO_MS;
-    // a one-shot timer per slide (each lasts its own time); while held it keeps the time left, like the line's paused fill
-    const tick = () => { if(S.paused) return; if(S.hold || document.hidden){ arm(1000); return; } go(S.i + 1, true); arm(ms()); };
-    function arm(t){ clearTimeout(S.timer); S.left = t; S.due = Date.now() + t; if(S.live.length > 1 && !S.paused) S.timer = setTimeout(tick, t); }
-    let nav = sec.querySelector('.cms-hero-nav');
-    if(live.length > 1){
-      const pre = () => { const own = img ? new URL(img.getAttribute('src') || '', location.href).pathname : ''; live.forEach(c => { if(c.image && new URL(url(c.image), location.href).pathname !== own){ const im = new Image(); im.src = url(c.image); } }); };   // after the page has loaded, never the photo already on screen
-      if(document.readyState === 'complete') pre(); else window.addEventListener('load', pre, {once: true});   // no blank frame on the first turn
-      if(!nav){
-        nav = document.createElement('div'); nav.className = 'cms-hero-nav'; nav.setAttribute('data-cms', '');
-        (sec.querySelector('.hm-grid') || sec).appendChild(nav);   // pinned to the bottom of the photo, out of the words' way (tesla.com)
-        nav.addEventListener('click', e => {
-          const d = e.target.closest('.cms-hero-dot'), p = e.target.closest('.cms-hero-pause');
-          if(d){ go(+d.dataset.i, true); restart(); }
-          if(p){ S.paused = !S.paused; paintPause(); restart(); nav.classList.toggle('is-held', S.paused || S.hold); }
-        });
-        const held = () => { nav.classList.toggle('is-held', S.paused || S.hold); if(S.paused) return; if(S.hold){ clearTimeout(S.timer); S.left = Math.max(0, S.due - Date.now()); } else arm(S.left || ms()); };
-        sec.addEventListener('mouseenter', () => { S.hold = true; held(); }); sec.addEventListener('mouseleave', () => { S.hold = false; held(); });
-        sec.addEventListener('focusin', () => { S.hold = true; held(); }); sec.addEventListener('focusout', () => { S.hold = false; held(); });
-      }
-      nav.innerHTML = live.map((c, i) => `<button type="button" class="cms-hero-dot" data-i="${i}" aria-label="Show ${esc([c.title, c.title_sub].filter(Boolean).join(' ').replace(/\s+/g, ' ') || c.name || '')}"></button>`).join('')
-        + '<button type="button" class="cms-hero-pause"></button>';
-      nav.hidden = false;
-    } else if(nav) nav.hidden = true;
-    function paintPause(){ const p = sec.querySelector('.cms-hero-pause'); if(!p) return; p.setAttribute('aria-label', S.paused ? 'Play the campaigns' : 'Pause the campaigns'); p.setAttribute('aria-pressed', String(S.paused)); p.innerHTML = S.paused ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z"/></svg>' : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"/></svg>'; }
-    function restart(){ S.left = 0; arm(ms()); }
-    paintPause(); go(S.i, false); restart();
-  }
 
   // ---- questions: the "Before you book" list on any page (added before the closing section when the page has none)
   // Questions were taken off the website (2026-11-24): clear any list a page or an older cache still carries.
@@ -558,12 +492,15 @@ window.crtCMS = (function(){
   function offerCards(){
     const list = liveOffers(); const main = document.querySelector('main'); if(!list || !main || !OFFER_PAGE_KEY) return;
     main.querySelectorAll('.pd-offer-strip').forEach(x => x.remove());
-    const mine = list.filter(o => offerPagesOf(o).includes(OFFER_PAGE_KEY)); if(!mine.length) return;
-    const line = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : '', off ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };
+    // never another section's offer (a wedding offer on a product-photo page, 2026-12-23 audit), whatever the page list says
+    const SEC = {business: 'business', 'commercial-photography-video': 'business', 'branding-graphic-design': 'business', 'social-media-content': 'business', 'web-digital': 'business', events: 'events', weddings: 'weddings', print: 'print'}[OFFER_PAGE_KEY];
+    const fits = o => !SEC || !['business', 'events', 'weddings'].includes(o.cat) || o.cat === SEC;
+    const mine = list.filter(o => offerPagesOf(o).includes(OFFER_PAGE_KEY) && fits(o)); if(!mine.length) return;
+    const line = o => { const off = o.was && o.price && o.was > o.price ? Math.round((o.was - o.price) / o.was * 100) : 0; return [o.price ? (o.price_label || 'From') + ' ' + fmt(o.price) + (o.per ? ' / ' + o.per : '') : '', off && String(o.title || '').indexOf(off + '%') < 0 ? 'save ' + off + '%' : ''].filter(Boolean).join(' · '); };   // the title already saying "save 30%" is enough (2026-12-23)
     const html = `<section class="pd-offer-strip" data-cms aria-label="Offers"><div class="pd-in"><div class="pd-ostrip-grid pd-n${Math.min(mine.length, 2)}">` + mine.map((o, i) => `<article class="pd-ocard pd-ocard-s${i % 2 ? ' is-navy' : ''}" data-cat="${esc(o.cat)}"><div class="pd-os-copy">${o.badge ? `<span class="pd-os-badge">${esc(o.badge)}</span>` : ''}<h3><a href="${esc(url(pageOf(o)))}">${esc(o.title)}</a></h3>${o.hook ? `<p class="pd-otext">${esc(o.hook)}</p>` : ''}</div><div class="pd-os-act">${line(o) ? `<p class="pd-oprice">${esc(line(o))}</p>` : ''}<a class="pd-octa" href="${esc(url(pageOf(o)))}" data-track="offer_card">${esc(String(o.cta || 'See the offer').replace(/\s*[→›↗]\s*$/, ''))}</a></div></article>`).join('') + '</div></div></section>';
     const first = main.querySelector(':scope > section'); if(first) first.insertAdjacentHTML('afterend', html); else main.insertAdjacentHTML('afterbegin', html);
   }
-  function apply(){ [seo, hero, offers, packages, availability, printShop, faq, bar, offerCards, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
+  function apply(){ [seo, offers, packages, availability, printShop, faq, bar, offerCards, sweep].forEach(f => { try{ f(); }catch(e){ console.error(e); } }); if(window.crtPrices) window.crtPrices.apply(); document.dispatchEvent(new CustomEvent('crt:cms')); }
   function done(){ if(ready) return; apply(); ready = true; waiting.splice(0).forEach(f => { try{ f(); }catch(e){ console.error(e); } }); }
   try{ pub = JSON.parse(localStorage.getItem(KEY) || 'null'); if(pub) Object.keys(pub).forEach(c => { if(pub[c] && Array.isArray(pub[c].items)) pub[c].items = crtFix(c, pub[c].items); }); }catch(e){}
   if(pub || PREVIEW) done();
@@ -867,17 +804,27 @@ document.addEventListener('click', e => {
   const CONSENT_KEY = 'crt_consent';
   const getConsent = ()=>{ try{ return localStorage.getItem(CONSENT_KEY); }catch(e){ return null; } };
   const setConsent = v=>{ try{ if(v === null) localStorage.removeItem(CONSENT_KEY); else localStorage.setItem(CONSENT_KEY, v); }catch(e){} };
+  // Tracking queues are set up at once (so clicks in the first seconds still count); the two scripts download
+  // only after the page has loaded, so ~220 KB of third-party code never competes with the first paint.
+  // Only on crt.rw: local previews stay out of the numbers (2026-12-23).
+  const addScript = src=>{ const s=document.createElement('script'); s.async=true; s.src=src; document.head.appendChild(s); };
   function loadTracking(){
+    const scripts = [];
     if(GA_ID){
-      const s=document.createElement('script'); s.async=true; s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(s);
       window.dataLayer=window.dataLayer||[]; window.gtag=function(){dataLayer.push(arguments);}; gtag('js', new Date()); gtag('config', GA_ID, {anonymize_ip:true});
+      scripts.push('https://www.googletagmanager.com/gtag/js?id='+GA_ID);
     }
-    if(META_PIXEL_ID){
-      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    if(META_PIXEL_ID && !window.fbq){
+      const n = window.fbq = function(){ n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if(!window._fbq) window._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
       fbq('init', META_PIXEL_ID); fbq('track','PageView');
+      scripts.push('https://connect.facebook.net/en_US/fbevents.js');
     }
+    const go = ()=> scripts.forEach(addScript);
+    const later = ()=> ('requestIdleCallback' in window) ? requestIdleCallback(go, {timeout:3000}) : setTimeout(go, 1);
+    if(document.readyState === 'complete') later(); else window.addEventListener('load', later, {once:true});
   }
-  if((GA_ID || META_PIXEL_ID) && !window.__CRT_EDIT && getConsent() !== 'no') loadTracking();
+  if((GA_ID || META_PIXEL_ID) && !window.__CRT_EDIT && getConsent() !== 'no' && /(^|\.)crt\.rw$/.test(location.hostname)) loadTracking();
   // Privacy page: one button turns tracking off (or back on) for this browser.
   const resetBtns = document.querySelectorAll('[data-consent-reset]');
   const label = ()=> resetBtns.forEach(b=>{ b.textContent = getConsent() === 'no' ? 'Turn tracking back on' : 'Turn tracking off'; });
@@ -1426,7 +1373,8 @@ document.addEventListener('click', e => {
     // Prices exactly as written in the pages today. Don't edit these here; edit them in /admin.
     const BASE = {basic:1200000, standard:2000000, premium:3000000, vip:4500000};
     const fmt = n => Number(n).toLocaleString('en-US');
-    const url = CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/site_content?select=key,value';
+    // only the keys this block reads (2026-12-23: it used to download the whole table, ~295 KB, on every page)
+    const url = CFG.SUPABASE_URL.replace(/\/$/,'') + '/rest/v1/site_content?select=key,value&key=in.(testimonials,prices_v2,wedding_packages)';
     fetch(url, {headers:{...crtSbH(CFG.SUPABASE_ANON_KEY)}})
       .then(r => r.ok ? r.json() : [])
       .then(rows => {
@@ -1606,7 +1554,7 @@ document.addEventListener('click', e => {
     // Work backbones (2026-12-02): one template, six kinds, chosen only from what the dashboard holds
     // (the work's section and its main service), so a work added in /admin gets the right layout with no code.
     const KINDS = {
-      wedding: {steps: ['Their story', 'How we covered it', 'What they received'], facts: ['Couple', 'Where', 'When', 'Coverage'], filmFirst: true, film: 'Their wedding film.', fit: 'cover'},
+      wedding: {steps: ['Their story', 'How we covered it', 'What they received'], facts: ['Couple', 'Where', 'When', 'Coverage'], filmFirst: true, film: 'Their wedding video.', fit: 'cover'},
       event:   {steps: ['The event', 'How we covered it', 'What we delivered'], facts: ['Client', 'Where', 'When', 'Coverage'], filmFirst: true, film: 'The highlight video.', fit: 'cover'},
       brand:   {steps: ['The challenge', 'The idea', 'What we delivered'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: false, film: 'In motion.', fit: 'contain', designsFirst: true},
       social:  {steps: ['The challenge', 'The system', 'What we deliver'], facts: ['Client', 'Where', 'Year', 'Services'], filmFirst: true, film: 'Reels.', fit: 'feed', reels: true},
@@ -1801,8 +1749,8 @@ document.addEventListener('click', e => {
   ${coverHTML || ''}
   ${facts.length ? `<dl class="pd-case-meta">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(T(v, 200))}</dd></div>`).join('')}</dl>` : ''}
 </div></section>
-${story.length ? `<section class="pd-case-story"><div class="pd-in">${H2('The brief,', 'and the result.', 'What they needed and what we delivered.')}
-  <div class="pd-story-cards pd-n${story.length}">${story.map(([t, d, cls]) => `<article class="pd-story ${cls}">${cls === 'is-photo' && firstPh ? `<img src="${esc(firstPh)}" alt="" loading="lazy" decoding="async">` : ''}<h3>${esc(t)}.</h3><p>${d}</p></article>`).join('')}</div>
+${story.length ? `<section class="pd-case-story"><div class="pd-in">${story.length > 1 || story[0][2] !== 'is-grey' ? H2('The brief,', 'and the result.', 'What they needed and what we delivered.') : (w => H2(w.slice(0, -1).join(' '), w[w.length - 1] + '.', ''))(story[0][0].split(' '))}
+  <div class="pd-story-cards pd-n${story.length}">${story.map(([t, d, cls]) => `<article class="pd-story ${cls}">${cls === 'is-photo' && firstPh ? `<img src="${esc(firstPh)}" alt="" loading="lazy" decoding="async">` : ''}${story.length > 1 || cls !== 'is-grey' ? `<h3>${esc(t)}.</h3>` : ''}<p>${d}</p></article>`).join('')}</div>
   </div></section>` : ''}
 ${siteHTML()}
 ${photos.length || preview ? `<section class="pd-case-gal cs3-gallery" id="cs3-gallery"><div class="pd-in">${H2(PD.gal[0], PD.gal[1], galTitle)}${photos.length ? galBody : ph('Photos', 'Add photos in the dashboard')}</div></section>` : ''}
@@ -1816,7 +1764,7 @@ ${pick.length ? `<section class="pd-case-more cs2-more"><div class="pd-in"><h2>M
   const im = (s.card && safeUrl(s.card)) || (s.cover && safeUrl(s.cover)) || '';
   return `<li><a class="pd-mcard" href="${esc(href(s))}"><span class="pd-mimg">${im ? `<img src="${esc(im)}"${crtSrcset(im, '(max-width: 600px) 60vw, 220px')} alt="" loading="lazy" decoding="async">` : ''}</span><b>${esc(s.title)}</b>${s.kicker ? `<span>${esc(s.kicker)}</span>` : ''}</a></li>`; }).join('')}</ul>
   <a class="pd-quiet pd-center" href="${u('/work/')}">See all our work ${CHEVR}</a></div></section>` : ''}
-${(() => { const P = {wedding: ['/weddings/', 'wedding photography and video', '/wedding-photography-prices-kigali/', 'wedding photography prices in Kigali'], event: ['/events/', 'event photography and video', '/event-photography-prices-kigali/', 'event photography prices in Kigali'], brand: ['/branding-graphic-design/', 'branding and graphic design', '/business-photo-video-branding-prices-kigali/', 'branding and design prices'], social: ['/social-media-content/', 'social media content', '/business-photo-video-branding-prices-kigali/', 'social media prices'], web: ['/web-digital/', 'website design', '/business-photo-video-branding-prices-kigali/', 'website prices'], photo: ['/commercial-photography-video/', 'commercial photography and video', '/business-photo-video-branding-prices-kigali/', 'photo and video prices'], shoot: ['/photoshoots/', 'photoshoots in Kigali', '/photoshoots/#faq', 'photoshoot prices (from 150,000 RWF)']}[kindOf(c)]; return P ? `<section class="pd-case-plan"><div class="pd-in"><p>Planning something similar? See our <a href="${u(P[0])}">${P[1]}</a> and <a href="${u(P[2])}">${P[3]}</a>.</p></div></section>` : ''; })()}
+${(() => { const P = {wedding: ['/weddings/', 'our wedding packages', '/wedding-photography-prices-kigali/', 'the wedding price guide'], event: ['/events/', 'our event packages', '/event-photography-prices-kigali/', 'the event price guide'], brand: ['/branding-graphic-design/', 'our branding service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], social: ['/social-media-content/', 'our social media plans', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], web: ['/web-digital/', 'our website service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], photo: ['/commercial-photography-video/', 'our product photo and video service', '/business-photo-video-branding-prices-kigali/', 'the business price guide'], shoot: ['/photoshoots/', 'our photoshoots', '/photoshoots/#faq', 'photoshoot prices']}[kindOf(c)]; return P ? `<section class="pd-case-plan"><div class="pd-in"><p>Planning something similar? See ${'<a href="' + u(P[0]) + '">' + P[1] + '</a>'} or ${'<a href="' + u(P[2]) + '">' + P[3] + '</a>'}.</p></div></section>` : ''; })()}
 <section class="pd-close2 pd-case-close"><div class="pd-pcard2">${cover ? `<img src="${esc(safeUrl(cover.sm || cover.url))}" alt="" loading="lazy" decoding="async">` : ''}<h2>${esc(PD.close)}</h2><div class="pd-actions">
   <a class="btn" href="https://wa.me/250796356035?text=${encodeURIComponent('Hi CRT, I saw ' + T(c.title, 80) + ' on your website and would like something similar.')}" target="_blank" rel="noopener" data-track="case_close_whatsapp">Chat on WhatsApp</a>
   <a class="pd-outline-light" href="${u('/call/')}" data-track="case_close_call">${CALI}<span>Book a 20-minute call</span></a></div></div></section>`);
@@ -2917,13 +2865,14 @@ window.crtCMS.after(function(){
     const g = group(s), pk = g && g.querySelector('input[name="bk-p-' + s + '"]:checked');
     if(g) g.querySelectorAll('[data-only="days"]').forEach(el => { el.hidden = !(pk && pk.value === 'days'); if(el.hidden) el.querySelector('input').checked = false; });
     const xs = g ? [...g.querySelectorAll('input[name="bk-x-' + s + '"]:checked')] : [];
-    const early = s === 'weddings' && root.querySelector('input[name="bk-early"]:checked') && pk && pk.dataset.price;
+    const earlyIn = root.querySelector('input[name="bk-early"]:checked'), earlyPct = earlyIn && !earlyIn.closest('[hidden]') ? (+earlyIn.dataset.pct || 30) : 0;   // follows the live offer (redesign/offer_prices.py)
+    const early = s === 'weddings' && earlyPct && pk && pk.dataset.price;
     const per = pk ? pk.dataset.per || '' : '', days = pk && pk.value === 'days';
     let total = 0, onRequest = false; const rows = [], L = ['Service: ' + name];
     if(pk){ const pr = pk.dataset.price; rows.push([pk.dataset.name, pr ? money(+pr, per) : (days ? 'Pick your days below' : 'Priced on request')]); if(pr) total += +pr; else if(!days) onRequest = true;
       L.push('Package: ' + pk.dataset.name + ' · ' + (pr ? money(+pr, per) : (days ? 'days chosen below' : 'priced on request'))); }
     else rows.push(['Choose a package', '']);
-    if(early){ const off = Math.round(+pk.dataset.price * 0.3); total -= off; rows.push(['Early booking, 30% off', '−' + fmt(off)]); L.push('Offer: Early booking, 30% off · −' + fmt(off)); }
+    if(early){ const off = Math.round(+pk.dataset.price * earlyPct / 100), nm = (earlyIn.closest('label').querySelector('strong') || {}).textContent || 'Offer'; total -= off; rows.push(['Offer, ' + earlyPct + '% off', '−' + fmt(off)]); L.push('Offer: ' + nm + ' · −' + fmt(off)); }
     xs.forEach(x => { const pr = x.dataset.price; rows.push([x.dataset.name, pr === '' ? 'On request' : (+pr ? '+' + fmt(+pr) : 'Free')]); if(pr === '') onRequest = true; else total += +pr; });
     if(xs.length) L.push('Extras:', ...xs.map(x => '- ' + x.dataset.name + ' · ' + (x.dataset.price === '' ? 'on request' : (+x.dataset.price ? '+' + fmt(+x.dataset.price) : 'free'))));
     return {s, name, ok: !!pk, rows, L, total, per, onRequest, offer: pk ? pk.dataset.name + (early ? ' (early booking)' : '') : '', pk};
@@ -3598,12 +3547,63 @@ document.addEventListener('error', e => {
   // WhatsApp button stays hidden until that button has scrolled out of view; on other pages it is always there.
   const root = document.documentElement; let io = null;
   const watch = () => {   // run again once the dashboard content is drawn (offer pages, offers list)
-    if(!('IntersectionObserver' in window) || window.scrollY > 0) return;
-    const cta = [...document.querySelectorAll('main a.btn, main .pd-op-wa, main .pd-outline-light')].find(a => { const r = a.getBoundingClientRect(); return r.width > 0 && r.top < window.innerHeight && r.bottom > 0; });
+    if(!('IntersectionObserver' in window)) return;
+    // the first screen's button; a page opened part-way down (an anchor, a restored scroll) still watches it (2026-12-23)
+    const top = window.scrollY;
+    const cta = [...document.querySelectorAll('main a.btn, main .pd-op-wa, main .pd-outline-light')].find(a => { const r = a.getBoundingClientRect(); return r.width > 0 && r.top + top < window.innerHeight && r.bottom + top > 0; });
     if(io){ io.disconnect(); io = null; }
     if(!cta){ root.classList.remove('hero-on'); return; }
-    root.classList.add('hero-on');
+    root.classList.toggle('hero-on', top === 0);
     io = new IntersectionObserver(es => es.forEach(e => root.classList.toggle('hero-on', e.isIntersecting)), {rootMargin: '-64px 0px 0px 0px'}); io.observe(cta);
   };
   watch(); document.addEventListener('crt:cms', watch);
+  // ...and while the page's closing card (with its own WhatsApp button) is on screen, so the two never show together (2026-12-23)
+  let io2 = null;
+  const watchEnd = () => {
+    if(!('IntersectionObserver' in window)) return;
+    const end = document.querySelector('main .pd-close2 a[href*="wa.me"], main .pd-pclose a[href*="wa.me"], main .pd-hello a[href*="wa.me"], main .pd-close2 a[href*="whatsapp.com"], main .pd-pclose a[href*="whatsapp.com"]');
+    if(io2){ io2.disconnect(); io2 = null; }
+    if(!end){ root.classList.remove('end-on'); return; }
+    io2 = new IntersectionObserver(es => es.forEach(e => root.classList.toggle('end-on', e.isIntersecting)), {rootMargin: '-64px 0px 0px 0px'}); io2.observe(end);
+  };
+  watchEnd(); document.addEventListener('crt:cms', watchEnd);
+  // ...and while any other WhatsApp button is on screen (package cards, home bands, offer cards): one WhatsApp button
+  // in view at a time (owner rule, 2026-12-23 audit)
+  let io3 = null; const seen = new Set();
+  const watchAll = () => {
+    if(!('IntersectionObserver' in window)) return;
+    if(io3){ io3.disconnect(); seen.clear(); root.classList.remove('wa-on'); }
+    const btns = [...document.querySelectorAll('main a[href*="wa.me"], main a[href*="whatsapp.com"]')].filter(a => a.matches('.btn, .pd-btn, .pd-op-wa, .pd-outline-light, .pd-octa'));
+    if(!btns.length) return;
+    io3 = new IntersectionObserver(es => { es.forEach(e => { if(e.isIntersecting) seen.add(e.target); else seen.delete(e.target); }); root.classList.toggle('wa-on', seen.size > 0); }, {rootMargin: '-64px 0px 0px 0px'});
+    btns.forEach(b => io3.observe(b));
+  };
+  watchAll(); document.addEventListener('crt:cms', watchAll);
+})();
+// Sale lines under package prices (redesign/offer_prices.py, 2026-12-23): gone the day after the offer ends, even
+// if the daily deploy has not rebuilt the page yet. Kigali date (UTC+2).
+(function(){
+  const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  document.querySelectorAll('[data-pd-sale][data-end]').forEach(el => { if(today > el.dataset.end){ el.hidden = true; el.querySelectorAll('input[type="checkbox"]').forEach(i => { i.checked = false; i.dispatchEvent(new Event('change', {bubbles: true})); }); } });
+})();
+// Weddings page video (2026-12-23): plays in the same pop-up player as the case studies. Case pages have their own handler.
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('.pd-wvideo button.vf'); if(!b || !window.crtVideoPop) return;
+  ev.preventDefault(); window.crtVideoPop.open(b);
+});
+// Google ratings under "In our clients' words." (2026-12-23): numbers typed in admin -> Content -> Reviews & client
+// logos -> Google ratings (site_content.google_reviews) show at once, without a rebuild. The page ships with the last
+// built numbers (redesign/google_reviews.py), so nothing moves when they match. Same rules as the build.
+(function(){
+  const box = document.querySelector('.pd-gbadge[data-gr]'), CFG = window.CRT_CONFIG || {};
+  if(!box || !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_content?select=value&key=eq.google_reviews', {headers: {...crtSbH(CFG.SUPABASE_ANON_KEY)}})
+    .then(r => r.ok ? r.json() : []).then(rows => {
+      const v = rows && rows[0] && rows[0].value; if(!Array.isArray(v)) return;   // nothing saved yet: keep the built numbers
+      const shown = v.filter(x => x && x.name && +x.rating > 0 && +x.count > 0 && /^https:\/\//.test(x.url || ''));
+      box.innerHTML = shown.map(x => `<a class="pd-gbadge-i" href="${esc(x.url)}" target="_blank" rel="noopener" data-track="google_reviews"><span class="st" aria-hidden="true">★★★★★</span><b>${(+x.rating).toFixed(1)}</b> on Google`
+        + (shown.length > 1 ? `<span class="who"> · ${esc(x.name)}</span>` : '')
+        + `<span class="n"> · ${+x.count >= 5 ? (+x.count) + ' reviews' : 'See on Google'} ›</span></a>`).join('');
+    }).catch(() => {});
 })();

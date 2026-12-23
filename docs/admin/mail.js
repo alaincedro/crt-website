@@ -66,7 +66,7 @@
   }
   async function loadBoxes(){
     const {data, error} = await A.sb.from('mailboxes').select('local,display_name,members,catch_all,forward_to').order('local');
-    if(error){ $('#mail-nav').innerHTML = `<p class="muted small">${/does not exist|relation/i.test(error.message) ? 'Mail isn’t set up yet: run <code>admin/mail-setup.sql</code> once.' : esc(error.message)}</p>`; return; }
+    if(error){ $('#mail-nav').innerHTML = `<p class="muted small">${/does not exist|relation/i.test(error.message) ? 'Mail isn’t set up yet: run <code>redesign/admin-setup/mail-setup.sql</code> once.' : esc(error.message)}</p>`; return; }
     boxes = data || []; if(!box || !boxes.some(b => b.local === box)) box = (boxes[0] || {}).local || null;
     await countUnread(); paintNav(); load();
   }
@@ -200,7 +200,7 @@
       <p class="muted small">Through Resend (free for 3,000 emails a month). Paste the API key once; it stays locked on the server.</p>
       <form class="mb-add" id="mb-key"><input name="key" type="password" placeholder="${s.sender ? '•••••••• saved (type to replace)' : 're_…'}" autocomplete="off"><button class="btn small">Save key</button></form>
       <h3>Receiving ${s.received ? `<span class="role-chip is-on">${s.received} received</span>` : (s.webhook ? '<span class="role-chip is-on">Ready, nothing received yet</span>' : '<span class="role-chip is-off">Not connected</span>')}</h3>
-      <p class="muted small">Also through Resend (free). In Resend: Domains → ${DOMAIN} → turn on <b>Receiving</b> and add the MX record it shows at your DNS. Then Webhooks → Add endpoint → paste this address, choose the event <b>email.received</b>, and paste the endpoint's <b>Signing secret</b> below. Full steps: <code>admin/MAIL-SETUP.txt</code>.</p>
+      <p class="muted small">Also through Resend (free). In Resend: Domains → ${DOMAIN} → turn on <b>Receiving</b> and add the MX record it shows at your DNS. Then Webhooks → Add endpoint → paste this address, choose the event <b>email.received</b>, and paste the endpoint's <b>Signing secret</b> below. Full steps: <code>redesign/admin-setup/MAIL-SETUP.txt</code>.</p>
       ${s.endpoint ? `<label class="mb-url">Webhook address<input readonly value="${esc(s.endpoint)}" onclick="this.select()"></label>` : ''}
       <form class="mb-add" id="mb-hook"><input name="secret" type="password" placeholder="${s.webhook ? '•••••••• saved (type to replace)' : 'whsec_…'}" autocomplete="off"><button class="btn small">Save signing secret</button></form>
       ${worker ? `<details class="mb-alt"><summary>Prefer Cloudflare for receiving? (also free)</summary><p class="muted small">In Cloudflare → Workers &amp; Pages → Create → Worker, paste this code, then Email Routing → Catch-all → Send to Worker.</p><pre class="code mb-code" id="mb-worker">${esc(worker)}</pre><div class="row-end"><button type="button" class="btn secondary small" data-mail="copy-worker">Copy worker code</button><button type="button" class="link" data-mail="new-key">Make a new receiving key</button></div></details>` : ''}

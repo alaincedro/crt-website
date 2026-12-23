@@ -288,7 +288,7 @@
     if(!loaded){
       shell();
       try{ await db.load(); loaded = true; sortEntries(); render(); db.live(); }
-      catch(err){ $('#tab-finance').insertAdjacentHTML('beforeend', '<div class="panel"><p><b>The books are not set up yet.</b> Run <code>admin/finance-setup.sql</code> in Supabase (see FINANCE-SETUP.txt).</p></div>'); A.fail(err); }
+      catch(err){ $('#tab-finance').insertAdjacentHTML('beforeend', '<div class="panel"><p><b>The books are not set up yet.</b> Run <code>redesign/admin-setup/finance-setup.sql</code> in Supabase (see FINANCE-SETUP.txt).</p></div>'); A.fail(err); }
     }
   }
   const ready = () => { A = window.CRT_ADMIN; if(!A.isAdmin()) $$('[data-admin-only]').forEach(el => el.hidden = true); };
@@ -326,6 +326,11 @@
     else if(a === 'export') exportCsv();
     else if(a === 'new-invoice') invoiceForm();
     else if(a === 'paid') markPaid(Number(t.dataset.inv));
-    else if(a === 'delete' && editing){ if(!confirm('Delete this entry? It is also removed from the Google Sheet.')) return; try{ await db.remove(editing.id); entries = entries.filter(x => x.id !== editing.id); $('#fin-dialog').close(); render(); A.toast('Deleted'); }catch(err){ A.fail(err); } }
+    else if(a === 'delete' && editing){   // gone at once with Undo for 6 s, then removed here and from the Google Sheet (2026-12-23)
+      const it = editing, at = entries.indexOf(it); let undone = false;
+      entries = entries.filter(x => x !== it); $('#fin-dialog').close(); render();
+      A.toast('Entry deleted', () => { undone = true; entries.splice(Math.max(0, Math.min(at, entries.length)), 0, it); render(); });
+      setTimeout(async () => { if(undone) return; try{ await db.remove(it.id); }catch(err){ entries.splice(Math.max(0, Math.min(at, entries.length)), 0, it); render(); A.fail(err); } }, 6200);
+    }
   });
 })();

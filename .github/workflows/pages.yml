@@ -52,6 +52,8 @@ jobs:
           # If Pillow can't be installed, the build still runs and photos keep one size.
           python3 -m pip install --quiet pillow==11.0.0 || echo "Pillow not installed: photos keep one size"
           python3 tools/build_posts.py --out _site --images .imgcache
+          # Google ratings on the home page, refreshed every run (secret GOOGLE_PLACES_KEY; without it the saved numbers stay).
+          GOOGLE_PLACES_KEY="${{ secrets.GOOGLE_PLACES_KEY }}" python3 tools/google_reviews.py _site || echo "google_reviews skipped"
           # Minify site.js (the repo keeps the readable source). If that fails, the readable file ships.
           npx --yes terser@5.31.0 docs/site.js -c -m --comments false -o _site/site.min.tmp.js && mv _site/site.min.tmp.js _site/site.js || echo "terser failed: shipping the readable site.js"
           # CSS split: each page type waits only for the CSS its pages use (css/<type>.css); the full

@@ -106,12 +106,16 @@
   const qi = q.querySelector('input');
   const field = () => { const p = $('#tab-' + cur); if(!p || PROXY[cur]) return null; return [...p.querySelectorAll('input[type="search"],input[placeholder^="Search"],input[placeholder^="Find"]')].find(shown) || null; };
   const target = () => PROXY[cur] ? $(PROXY[cur]) : null;
-  const label = () => { const has = PROXY[cur] || field(); qi.placeholder = has ? LABEL[cur] || 'Search' : 'Search leads'; qi.setAttribute('aria-label', qi.placeholder); const t = target(); qi.value = t ? t.value : ''; };
+  const label = () => { const has = PROXY[cur] || field() || cur === 'content' || cur === 'finance'; qi.placeholder = has ? LABEL[cur] || 'Search' : 'Search leads'; qi.setAttribute('aria-label', qi.placeholder); const t = target(); qi.value = t ? t.value : ''; };
   q.addEventListener('submit', e => e.preventDefault());
   q.addEventListener('click', () => { if(document.activeElement !== qi) qi.focus(); });
   qi.addEventListener('focus', () => { const f = field(); if(f){ f.focus(); if(f.select) f.select(); } });
   qi.addEventListener('input', () => {
-    if(!PROXY[cur] && !field()){ tab('leads'); cur = 'leads'; label(); }
+    if(!PROXY[cur] && !field()){
+      // Content and Finance draw their own box a moment later: wait for it instead of jumping to Leads mid-typing
+      if(cur === 'content' || cur === 'finance'){ const v = qi.value; setTimeout(() => { const f = field(); if(f){ f.value = v; f.dispatchEvent(new Event('input', {bubbles: true})); f.focus(); } }, 300); return; }
+      tab('leads'); cur = 'leads'; label();
+    }
     const t = target(); if(!t) return;
     t.value = qi.value; t.dispatchEvent(new Event('input', {bubbles: true}));
   });
@@ -119,7 +123,7 @@
   // "/" and the old search shortcuts land here instead of the hidden boxes
   ['#search', '#case-search'].forEach(s => { const el = $(s); if(el) el.addEventListener('focus', () => { if(!shown(el)) qi.focus(); }); });
   document.addEventListener('click', e => { if(e.target.closest('[data-action="lt-clear"]')) setTimeout(label, 0); });
-  document.addEventListener('crt:tab', e => { cur = e.detail; close(); setTimeout(label, 60); });
+  document.addEventListener('crt:tab', e => { cur = e.detail; close(); setTimeout(label, 60); setTimeout(label, 500); });   // second pass: Content draws its own search box a little later
 
   // ---- keyboard: C opens New (like Drive), when not typing
   document.addEventListener('keydown', e => {

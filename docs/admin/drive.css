@@ -96,6 +96,7 @@ html .page-head h1{font-size:22px;font-weight:400;font-family:var(--display)}
 /* ---------- Collapsed sidebar (the menu button), and tablets ---------- */
 html.drv-mini{--side:76px}
 html.drv-mini .sidebar .tab span,html.drv-mini .drv-new span{display:none}
+.sidebar .tab .l-sm{display:none}
 html.drv-mini .sidebar .tab{justify-content:center;padding:0;width:48px;margin:0 auto}
 html.drv-mini .sidebar .tab-count{position:absolute;top:2px;right:2px;font-size:10px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--magenta);color:var(--on-primary);display:grid;place-items:center}
 html.drv-mini .sidebar .tab{position:relative}
@@ -130,6 +131,14 @@ html.drv-mini .sidebar .brand img{height:20px}
   html .cmd kbd{display:none}
   html .wrap{margin:0;border-radius:16px 16px 0 0;padding:16px 14px 96px}
   .drv-right .drv-hide-sm{display:none}
+  /* 7 tabs fit a 375px phone: narrower icon pills, equal widths, one-line labels; Settings was off-screen (2026-12-23) */
+  html .sidebar .tabs{gap:0;justify-content:space-between}
+  html .sidebar .tab{flex:1 1 0;min-width:0}
+  html .sidebar .tab span{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  html .sidebar .tab svg{padding:4px 12px}
+  html .sidebar .tab-count{right:calc(50% - 22px)}
+  html .sidebar .tab .l-lg{display:none}
+  html .sidebar .tab .l-sm{display:inline}
 }
 
 /* ---------- Search you type into (top bar), Drive chips, quiet tables ---------- */
@@ -169,3 +178,12 @@ html body.on-content .appbar,html body.on-settings .appbar,html body.on-mail .ap
 html .lf-card.is-ok,html .lf-card.is-warn,html .lf-card.is-bad{border-left-color:var(--line-2)}
 html #tab-inbox .gm-search{display:none}
 html #tab-inbox .gm-top{justify-content:flex-end}
+@media(max-width:360px){
+  html .sidebar .tab svg{padding:4px 8px}
+  html .sidebar .tab span{font-size:10px}
+  html .sidebar .tab-count{right:calc(50% - 18px)}
+}
+/* top bar fits narrow phones: the search shrinks instead of pushing the avatar off-screen (2026-12-23) */
+html .appbar .drv-q{min-width:0}
+html .appbar .drv-q input{min-width:0;width:100%}
+@media(min-width:361px) and (max-width:760px){html .sidebar .tab[data-tab="analytics"] .l-lg{display:inline}html .sidebar .tab[data-tab="analytics"] .l-sm{display:none}}

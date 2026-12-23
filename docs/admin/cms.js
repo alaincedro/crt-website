@@ -29,7 +29,7 @@
   const C = {
     offers: {
       title: 'Offers', one: 'offer', group: 'Sell', icon: 'tag', dated: true,
-      where: 'The Offers page, the bar under the menu (if chosen) and each offer’s own page. Deleting, hiding or ending an offer removes it from all of them, and every link to it disappears.',
+      where: 'The first screen of the home page (up to 2 live offers, the one ending soonest first; with none live it shows Weddings), the Offers page, the bar under the menu (if chosen) and each offer’s own page. Deleting, hiding or ending an offer removes it from all of them, and every link to it disappears.',
       page: it => it && it.title ? (/^\/offer-[a-z0-9-]+\/?$/i.test(it.link || '') ? it.link : '/offer/?o=' + encodeURIComponent(it.id || '')) : '/offers/',
       label: it => it.title || 'Untitled offer', meta: it => name(CAT, it.cat) + ' · ' + (it.price ? rwf(it.price) : 'Price on request') + (it.home ? ' · Home ribbon' : '') + (it.bar ? ' · Section ribbon' : '') + (offerPages(it).length ? ' · ' + offerPages(it).length + ' page' + (offerPages(it).length > 1 ? 's' : '') : ''),
       fields: [
@@ -83,18 +83,6 @@
         ['live', 'Show on the Print page', 'toggle']],
       blank: () => ({name: '', cat: 'business', line: '', image: '', mock: '', price: null, options: [{name: 'Service', values: ['Design and print', 'Print only (your design)']}], unit_one: 'item', unit_many: 'items', live: true})
     },
-    hero: {
-      title: 'Home hero', one: 'campaign', group: 'Pages', icon: 'star', dated: true,
-      where: 'The top of the home page: the headline (the second line shows in pink), the line under it, the button and the photo below. One campaign shows at a time: when several are live, one about businesses or events first, then the main one.', page: () => '/',
-      label: it => it.name || it.title || 'Untitled campaign', meta: it => (it.main ? 'Main · ' : '') + it.title + (it.title_sub ? ' ' + it.title_sub : ''),
-      fields: [
-        ['Campaign'], ['name', 'Campaign name (only you see it)', 'text', {req: 1}],
-        ['title', 'Headline', 'text', {req: 1, max: 60}], ['title_sub', 'Headline, second line', 'text', {max: 60}], ['lead', 'Line under the headline', 'text', {max: 110}],
-        ['cta', 'Button words', 'text', {max: 24}], ['cta_link', 'Button goes to', 'text', {hint: 'For example /book/?s=weddings or /offers/#weddings.'}],
-        ['image', 'Photo', 'image', {hint: 'Shown under the headline in a wide rounded frame. Landscape, at least 1600px wide.'}], ['image_alt', 'Picture description', 'text', {hint: 'What the picture shows, for screen readers and Google.'}],
-        ['When it shows'], ['main', 'Main campaign', 'toggle', {hint: 'Only one campaign can be the main one; turning this on turns it off on the others.'}], ['live', 'Show on the website', 'toggle'], ['start', 'Starts', 'date'], ['end', 'Ends', 'date', {hint: 'After it ends it leaves the rotation by itself. With none live, the built-in headline shows.'}]],
-      blank: () => ({name: '', title: '', title_sub: '', lead: '', cta: 'Book', cta_link: '/book/', image: '', image_alt: '', main: false, live: false, start: '', end: ''})
-    },
     // Articles (2026-12-17): Claude writes posts and guides here; Alain approves. Publishing an article set to
     // "Ready for Alain" emails alain@crt.rw from hello@crt.rw once (see notifyArticles). Not read by the website.
     articles: {
@@ -121,7 +109,7 @@
   // Offer cards on pages (2026-12-11): the pages an offer can show a card on. Not chosen yet = its section's page.
   const OFFER_PAGES = [['business', 'Businesses'], ['events', 'Events'], ['weddings', 'Weddings'], ['commercial-photography-video', 'Photo & video'], ['branding-graphic-design', 'Branding & design'], ['social-media-content', 'Social media'], ['web-digital', 'Websites'], ['print', 'Print']];
   const offerPages = it => Array.isArray(it.pages) ? it.pages : (['business', 'events', 'weddings'].includes(it.cat) ? [it.cat] : []);
-  const ORDER = ['offers', 'packages', 'availability', 'print', 'hero', 'seo', 'articles'];   // questions removed from the website (2026-11-24)
+  const ORDER = ['offers', 'packages', 'availability', 'print', 'seo', 'articles'];   // 'hero' removed 2026-12-23 (home hero = live offers)   // questions removed from the website (2026-11-24)
   const ICON = {
     tag: '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
@@ -205,6 +193,7 @@
   async function publish(c){
     if(ro || !drafts[c]) return;
     const bad = check(c); if(bad){ A.toast(bad); return; }
+    const what = changes(c);
     const prev = store[c] && store[c].items ? {at: store[c].at, by: store[c].by, items: store[c].items} : null;
     const value = {items: drafts[c], at: new Date().toISOString(), by: (A.me && (A.me.name || A.me.email)) || 'Team', history: [prev, ...((store[c] && store[c].history) || [])].filter(Boolean).slice(0, 10)};
     try{
@@ -212,7 +201,8 @@
       store[c] = value; delete drafts[c]; keepDrafts();
       if(!A.LIVE) sessionStorage.setItem(DEMO, JSON.stringify(store));
       try{ const k = 'crt-cms-v1', cache = JSON.parse(localStorage.getItem(k) || '{}') || {}; cache[c] = {items: value.items}; localStorage.setItem(k, JSON.stringify(cache)); }catch(e){}
-      A.toast(C[c].title + ' published. Live on the website now.');
+      // Undo puts the previous version back live (same as History → Restore)
+      A.toast(C[c].title + ' published' + (what ? ': ' + what : '') + '.', prev ? () => { drafts[c] = clone(prev.items); publish(c); } : null);
       if(c === 'packages') syncPrices(prev ? prev.items : defaults.packages, value.items);
       if(c === 'articles') notifyArticles();
       paint();
@@ -282,15 +272,25 @@
     const go = () => { const w = box.clientWidth, h = box.clientHeight - 38, s = Math.min(1, w / 1280); f.style.width = '1280px'; f.style.height = Math.round(h / s) + 'px'; f.style.transform = 'scale(' + s + ')'; };
     go(); if('ResizeObserver' in window){ if(ro2) ro2.disconnect(); ro2 = new ResizeObserver(go); ro2.observe(box); }
   }
+  // What Publish will change, in plain words: "2 edited (Weddings, Valentine) · 1 new · 1 removed" (2026-12-23)
+  function changes(c){
+    const before = published(c) || defaults[c] || [], after = drafts[c] || [], lab = it => C[c].label ? C[c].label(it) : (it.title || it.name || 'item');
+    const key = (it, i) => it && it.id != null ? 'id:' + it.id : 'i:' + i, B = new Map(before.map((it, i) => [key(it, i), it])), Aft = new Map(after.map((it, i) => [key(it, i), it]));
+    const added = [...Aft].filter(([k]) => !B.has(k)).map(([, it]) => lab(it)), removed = [...B].filter(([k]) => !Aft.has(k)).map(([, it]) => lab(it));
+    const edited = [...Aft].filter(([k, it]) => B.has(k) && JSON.stringify(B.get(k)) !== JSON.stringify(it)).map(([, it]) => lab(it));
+    const names = l => l.length ? ' (' + l.slice(0, 3).join(', ') + (l.length > 3 ? ' +' + (l.length - 3) : '') + ')' : '';
+    const parts = [edited.length && edited.length + ' edited' + names(edited), added.length && added.length + ' new' + names(added), removed.length && removed.length + ' removed' + names(removed)].filter(Boolean);
+    return parts.length ? parts.join(' · ') : (dirty(c) ? 'Order changed' : '');
+  }
   function paintHead(){
     const h = $('#cm-head'); if(!h) return; const sch = C[col], s = store[col], d = dirty(col);
-    const state = d ? `<span class="cm-state is-dirty">● Unpublished changes</span>` : (s && s.at ? `<span class="cm-state">Published ${ago(s.at)}${s.by ? ' by ' + esc(s.by) : ''}</span>` : `<span class="cm-state is-built">Showing the built-in version</span>`);
+    const state = d ? `<span class="cm-state is-dirty" title="${esc(changes(col))}">● Unpublished: ${esc(changes(col))}</span>` : (s && s.at ? `<span class="cm-state">Published ${ago(s.at)}${s.by ? ' by ' + esc(s.by) : ''}</span>` : `<span class="cm-state is-built">Showing the built-in version</span>`);
     h.innerHTML = `<div class="cm-title"><span class="cm-ico">${icon(sch.icon)}</span><div><h2>${esc(sch.title)}</h2><p>${esc(sch.where)}</p></div></div>
       <div class="cm-actions">${state}
         ${s && s.history && s.history.length ? '<button type="button" class="btn secondary small" data-cm="history">History</button>' : ''}
         <button type="button" class="btn secondary small${preview ? ' is-on' : ''}" data-cm="preview" aria-pressed="${preview}">Live preview</button>
         ${d ? '<button type="button" class="btn secondary small" data-cm="discard">Discard</button>' : ''}
-        <button type="button" class="btn small" data-cm="publish"${d && !ro ? '' : ' disabled'} title="${d ? 'Put your changes live (⌘S)' : 'No changes to publish'}">Publish</button></div>`;
+        <button type="button" class="btn small" data-cm="publish"${d && !ro ? '' : ' disabled'} title="${d ? esc('Put live (⌘S): ' + changes(col)) : 'No changes to publish'}">Publish</button></div>`;
   }
   function paintNavDot(){ if(window.CRT_CONTENT_NAV) window.CRT_CONTENT_NAV(); }
 
@@ -327,7 +327,7 @@
   // ------------------------------------------------------------------ editor
   // ---- Cover photo of a page (2026-12-02): one picture per page, chosen here; works, offers and home keep their own places.
   let coverOpen = false;
-  const coverOwner = p => p === '/' ? ['the Home hero', 'hero'] : /^\/work-/.test(p) ? ['Case studies (this work’s Cover button)', 'cases'] : /^\/offer-/.test(p) ? ['Offers (the offer’s page picture)', 'offers'] : /^\/(book|build|contact)\//.test(p) ? ['nowhere: this page has no cover', ''] : null;
+  const coverOwner = p => p === '/' ? ['Offers (the home page’s first screen shows the live offers’ photos)', 'offers'] : /^\/work-/.test(p) ? ['Case studies (this work’s Cover button)', 'cases'] : /^\/offer-/.test(p) ? ['Offers (the offer’s page picture)', 'offers'] : /^\/(book|build|contact)\//.test(p) ? ['nowhere: this page has no cover', ''] : null;
   function coverField(it, dis){
     const own = coverOwner(it.path || '/'), v = it.cover || '';
     const words = `<button type="button" class="btn secondary small" data-cm="words" data-path="${esc(it.path || '/')}">Edit this page’s words</button>`;
@@ -416,7 +416,7 @@
   function overview(){
     const offers = current('offers'), liveOffers = offers.filter(o => status(o, 'offers')[1] === 'on'), ending = liveOffers.filter(o => o.end).sort((a, b) => a.end < b.end ? -1 : 1);
     const soon = current('availability').filter(x => x.date >= day).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
-    const pending = ORDER.filter(dirty), heroes = current('hero').filter(h => status(h, 'hero')[1] === 'on').sort((a, b) => !!b.main - !!a.main), hero = heroes[0];
+    const pending = ORDER.filter(dirty);
     const recent = ORDER.filter(c => store[c] && store[c].at).sort((a, b) => store[a].at < store[b].at ? 1 : -1).slice(0, 5);
     const card = (c, body, act) => `<article class="cm-card"><header><span class="cm-ico">${icon(C[c].icon)}</span><h3>${esc(C[c].title)}</h3><button type="button" class="link" data-open="${c}">Open ›</button></header>${body}${act || ''}</article>`;
     return `
@@ -424,7 +424,12 @@
       <div class="cm-cards">
         ${card('offers', `<p class="cm-big">${liveOffers.length}<small> live</small></p><ul class="cm-mini">${(ending.length ? ending : liveOffers).slice(0, 3).map(o => `<li><span>${esc(o.title)}</span><em>${o.end ? 'ends ' + fdate(o.end) : 'running'}</em></li>`).join('')}</ul>`, ro ? '' : '<button type="button" class="btn secondary small" data-quick="offers">+ New offer</button>')}
         ${card('availability', soon.length ? `<ul class="cm-mini">${soon.map(x => `<li><span>${new Date(x.date + 'T12:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'})}</span><em>${x.status === 'booked' ? 'Booked' : 'Almost full'}</em></li>`).join('')}</ul>` : '<p class="muted small">No dates marked yet. Mark booked days so visitors can check theirs.</p>', ro ? '' : '<button type="button" class="btn secondary small" data-open="availability">Mark a date</button>')}
-        ${card('hero', `<p class="cm-hero-now"><small>${heroes.length > 1 ? heroes.length + ' campaigns taking turns' + (hero.main ? ' · main 8 s, others 5 s' : ', 5 s each') : 'Showing now'}</small><b>${esc(hero ? hero.title + (hero.title_sub ? ' ' + hero.title_sub : '') : 'The built-in headline')}</b>${hero && hero.end ? `<em>until ${fdate(hero.end)}</em>` : ''}</p>`, ro ? '' : '<button type="button" class="btn secondary small" data-quick="hero">+ New campaign</button>')}
+        ${(() => {   // the home page's first screen = live offers (redesign/home_hero.py, 2026-12-17); the old Home hero editor no longer reaches it
+          // same pick as redesign/home_hero.py pick(): published + live, spotlight first, then soonest end, then a page photo
+          const key = o => [o.spotlight ? 0 : 1, o.end || '9999', o.hero ? 0 : 1].join('|');
+          const lead = (published('offers') || []).filter(o => status(o, 'offers')[1] === 'on').sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0).slice(0, 2);
+          return `<article class="cm-card"><header><span class="cm-ico">${icon('star')}</span><h3>Home page</h3><button type="button" class="link" data-open="offers">Offers ›</button></header><p class="cm-hero-now"><small>First screen</small><b>${esc(lead.length ? lead.map(o => o.title).join(' · ') : 'Weddings (no live offer)')}</b><em>${lead.length ? 'Your published live offers, ending soonest first. Shown after the next site update.' : 'Publish a live offer to put it here.'}</em>${dirty('offers') ? '<em class="is-warn">You have unpublished offer changes.</em>' : ''}</p></article>`;
+        })()}
         ${card('packages', `<p class="cm-big">${current('packages').filter(x => x.kind === 'package' && x.live !== false).length}<small> packages · ${current('packages').filter(x => x.kind === 'extra' && x.live !== false).length} extras</small></p>`)}
         ${card('print', `<p class="cm-big">${current('print').filter(x => x.live !== false).length}<small> products</small></p>`)}
       </div>

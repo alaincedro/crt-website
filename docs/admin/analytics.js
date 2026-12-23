@@ -4,7 +4,7 @@
    Sources:  website traffic → Cloudflare Web Analytics, read on the server by public.site_traffic()
              contact clicks  → public.site_events (anonymous button clicks sent by site.js)
              enquiries/work  → public.leads and public.calls (already in the dashboard)
-   Setup: admin/analytics-setup.sql once, then Connect (main admin) with a read-only Cloudflare token. */
+   Setup: redesign/admin-setup/analytics-setup.sql once, then Connect (main admin) with a read-only Cloudflare token. */
 (function(){
   'use strict';
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

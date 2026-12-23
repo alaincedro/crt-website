@@ -1,6 +1,6 @@
 /* CRT admin: Settings → Call booking (2026-11-25, replaced cal.com).
    When people can book a call on crt.rw/call/ (site_content.call_settings), the days you are closed,
-   and the calls coming up (public.calls, see admin/calls-setup.sql). */
+   and the calls coming up (public.calls, see redesign/admin-setup/calls-setup.sql). */
 (function(){
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
@@ -25,7 +25,7 @@
     const box = $('#set-calls'); if(!box) return;
     const dis = ro() ? ' disabled' : '', H = S.hours || {};
     const howTxt = {whatsapp: 'WhatsApp call', phone: 'Phone call', video: 'Video link'};
-    const list = calls === null ? '<p class="notice small">Run <code>admin/calls-setup.sql</code> once in Supabase (SQL Editor) to turn on call booking.</p>'
+    const list = calls === null ? '<p class="notice small">Run <code>redesign/admin-setup/calls-setup.sql</code> once in Supabase (SQL Editor) to turn on call booking.</p>'
       : !A.LIVE ? '<p class="muted small">Booked calls show here in the live dashboard.</p>'
       : calls.filter(c => c.status === 'booked').length ? '<ul class="cb-list">' + calls.filter(c => c.status === 'booked').map(c => `<li data-call="${c.id}">
           <div class="cb-when"><b>${esc(when(c.starts_at))}</b><small>${esc(c.minutes)} min · ${esc(howTxt[c.how] || c.how)}</small></div>

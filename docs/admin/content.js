@@ -34,7 +34,7 @@
   // ------------------------------------------------------------------ data
   async function load(){
     if(A.LIVE){
-      const {data, error} = await A.sb.from('site_content').select('key,value').in('key', ['page_edits', 'site_settings', 'client_logos', 'client_list', 'price_map', 'prices_v2']);
+      const {data, error} = await A.sb.from('site_content').select('key,value').in('key', ['page_edits', 'site_settings', 'client_logos', 'client_list', 'price_map', 'prices_v2', 'google_reviews']);
       if(error) throw error;
       (data || []).forEach(r => { store[r.key] = r.value || {}; });
     } else {
@@ -134,7 +134,7 @@
     const html =
       sect('', [['cms:overview', 'Overview', '', false, 'home']]) +
       sect('Sell', [cms('offers'), cms('packages'), ['prices', 'All prices', '', false, 'tag'], cms('availability'), cms('print')]) +
-      sect('Pages', [cms('articles'), cms('seo'), ['page', 'Page words', '', dirty(), 'q'], cms('hero')]) +
+      sect('Pages', [cms('articles'), cms('seo'), ['page', 'Page words', '', dirty(), 'q']]) +
       sect('Site', [['trust', 'Reviews & client logos', '', false, 'star'], ['site', 'Announcement bar', '', false, 'q']]);
     if(!$('#ct-k', nav) && M) nav.insertAdjacentHTML('afterbegin', '<button type="button" class="ct-k" id="ct-k"><span>Find anything</span><kbd>⌘K</kbd></button>');
     let list = $('#ct-list', nav);
@@ -537,8 +537,11 @@
       <p class="muted small">Shown in the logo strip on the home page, in this order. Upload an SVG or a PNG with a see-through background. Tick “White logo” for a logo drawn in white, so it shows on light backgrounds too. A logo with a link shows “See the work ›” on the home page.</p>
       <ul class="lg-list">${rows || '<li class="lg-row"><span class="muted small">No logos yet.</span></li>'}</ul>
       <div class="row-end">${ro ? '' : '<button type="button" class="btn secondary" data-lgo="add">+ Add a client</button>'}<a class="link small" href="/" target="_blank" rel="noopener">See it on the home page ↗</a>${ro ? '' : '<button type="button" class="btn" data-lgo="save">Save logos</button>'}</div>`;
+    p.insertAdjacentHTML('beforeend', grHTML());
     if(!logoBound && !ro){
       logoBound = true;
+      p.addEventListener('click', e => { const b = e.target.closest('[data-gr]'); if(!b) return;
+        if(b.dataset.gr === 'save') saveGR(); else if(b.dataset.gr === 'add'){ grDraft = grRead(); grDraft.push({name: '', rating: '', count: '', url: ''}); buildLogos(); } });
       const row = t => { const r = t.closest('.lg-row'); return r && r.dataset.i != null ? logoDraft[+r.dataset.i] : null; };
       p.addEventListener('input', e => { const l = row(e.target); if(!l) return; const a = e.target.dataset.lgo;
         if(a === 'name') l.name = e.target.value; if(a === 'url') l.link = e.target.value.trim(); });
@@ -562,6 +565,32 @@
         else if(a === 'save') saveLogos();
       });
     }
+  }
+  // ---- Google ratings (2026-12-23): star rating + number of reviews per Google listing, shown under "In our clients'
+  // words." on the home page (site.js reads them live; redesign/google_reviews.py bakes them in at each build).
+  // Free: no paid Google API. Update the count when a new review comes in. A row with no reviews is not shown.
+  const GR_DEFAULT = [{name: 'CRT Media Agency', rating: 5, count: 1, url: 'https://www.google.com/maps/search/CRT+Media+Agency+Kigali'}, {name: 'Unicorn Studio - Kigali', rating: 5, count: 6, url: 'https://www.google.com/maps/place/Unicorn+Studio+-+Kigali/@-1.9509048,30.059744,17z/data=!4m6!3m5!1s0x19dca7a5ee9bfa59:0x8b81e000b13a4ce'}];
+  let grDraft = null;
+  function grHTML(){
+    if(!grDraft) grDraft = clone(Array.isArray(store.google_reviews) && store.google_reviews.length ? store.google_reviews : GR_DEFAULT);
+    const dis = ro ? ' disabled' : '';
+    return `<h2 style="margin-top:32px">Google ratings</h2>
+      <p class="muted small">Shown under “In our clients’ words.” on the home page. When a new Google review comes in, update the rating and the number of reviews here and press Save. A listing with no reviews is not shown; under 5 reviews the site shows “See on Google” instead of the number.</p>
+      <ul class="lg-list gr-list">${grDraft.map((x, i) => `<li class="lg-row" data-gri="${i}">
+        <span class="lg-name"><input data-grf="name" value="${esc(x.name || '')}" placeholder="Listing name" aria-label="Listing name"${dis}></span>
+        <span><input data-grf="rating" type="number" min="1" max="5" step="0.1" value="${esc(x.rating ?? '')}" placeholder="Stars, e.g. 4.9" aria-label="Star rating" style="width:130px"${dis}></span>
+        <span><input data-grf="count" type="number" min="0" step="1" value="${esc(x.count ?? '')}" placeholder="Reviews" aria-label="Number of reviews" style="width:110px"${dis}></span>
+        <span class="lg-pick"><input data-grf="url" type="text" inputmode="url" value="${esc(x.url || '')}" placeholder="https://… (the Google listing)" aria-label="Link to the Google listing"${dis}></span>
+      </li>`).join('')}</ul>
+      <div class="row-end">${ro ? '' : '<button type="button" class="btn secondary" data-gr="add">+ Add a listing</button><button type="button" class="btn" data-gr="save">Save ratings</button>'}</div>`;
+  }
+  const grRead = () => [...document.querySelectorAll('.gr-list [data-gri]')].map(r => { const g = k => (r.querySelector(`[data-grf="${k}"]`) || {}).value || ''; return {name: g('name').trim(), rating: g('rating'), count: g('count'), url: g('url').trim()}; });
+  async function saveGR(){
+    const rows = grRead().filter(x => x.name);
+    const bad = rows.find(x => (x.rating !== '' && !(+x.rating >= 1 && +x.rating <= 5)) || (x.count !== '' && !(+x.count >= 0)) || (x.url && !/^https:\/\//.test(x.url)) || (+x.count > 0 && (!x.rating || !x.url)));
+    if(bad){ A.toast('Check ' + bad.name + ': stars from 1 to 5, a whole number of reviews, and a link starting with https:// when it has reviews.'); return; }
+    const list = rows.map(x => ({name: x.name.slice(0, 80), rating: x.rating === '' ? null : Math.round(+x.rating * 10) / 10, count: x.count === '' ? 0 : Math.floor(+x.count), url: x.url}));
+    try{ await save('google_reviews', list); grDraft = clone(list); await buildLogos(); A.toast(A.LIVE ? 'Ratings saved. Live on the home page.' : 'Saved in this demo. Nothing was published.'); }catch(err){ A.fail(err); }
   }
   async function saveLogos(){
     const bad = logoDraft.find(l => !String(l.name || '').trim() || !l.src);
