@@ -1848,3 +1848,5 @@ html body:not(#pd):not(#pd) .pd-gproof .pd-gbadge{justify-content:center!importa
 html body:not(#pd):not(#pd) .pd-gproof .pd-gbadge:empty,html body:not(#pd):not(#pd) .pd-gproof:has(.pd-gbadge:empty){display:none!important}
 /* Google rating links: 44px tap targets */
 html body:not(#pd):not(#pd) .pd-gbadge-i{min-height:44px!important;display:inline-flex!important;align-items:center!important}
+/* logo strip without a visible heading (Alain 2026-12-23 "remove the text on the logos"); the heading stays for screen readers */
+html body:not(#pd):not(#pd) .home-logos .lm-label{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;padding:0!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
